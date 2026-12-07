@@ -440,7 +440,7 @@ def test_run_gui_studio_door_swallows_its_own_failure(monkeypatch):
         "epy_export._ui.app_header.install_header",
         _fake_install_header,
     )
-    import epy_slides.epy_studio_connect as studio_connect
+    import epy_slides.epy_suite_connect as studio_connect
 
     opened = []
     monkeypatch.setattr(

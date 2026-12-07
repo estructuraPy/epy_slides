@@ -15,7 +15,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from epy_slides.epy_studio_connect._manifest import manifest
+from epy_slides.epy_suite_connect._studio._manifest import manifest
 
 __all__ = ["launch_hint", "register", "unregister"]
 

@@ -30,3 +30,24 @@ def get_suite_info() -> dict:
         "version": getattr(_pkg, "__version__", "0.0.0"),
         "author": getattr(_pkg, "__author__", ""),
     }
+
+from ._studio import (  # noqa: E402, F401
+    Handoff,
+    StudioConnectError,
+    StudioManifest,
+    available,
+    command,
+    content,
+    diff,
+    handoff,
+    launch_hint,
+    manifest,
+    open_app,
+    register,
+    restore,
+    unregister,
+    version_diff,
+    versions,
+)
+
+__all__ = [*globals().get("__all__", []), *["Handoff", "StudioConnectError", "StudioManifest", "available", "command", "content", "diff", "handoff", "launch_hint", "manifest", "open_app", "register", "restore", "unregister", "version_diff", "versions"]]
