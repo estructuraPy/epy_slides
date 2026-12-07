@@ -2,7 +2,7 @@
 
 from pathlib import Path
 
-from epy_slides.epy_studio_connect import content, diff, restore, versions
+from epy_slides.epy_studio_connect import content, diff, restore, version_diff, versions
 from epy_kepygit import KepyGit
 
 
@@ -15,5 +15,6 @@ def test_versions_content_diff_and_restore(tmp_path: Path) -> None:
     assert [item["version"] for item in history] == [1, 2]
     assert content(db, "doc", 1) == "A\n\nB"
     assert "+C" in diff(db, "doc", 1, 2)
+    assert "-B" in version_diff(db, "doc", 2)
     assert restore(db, "doc", 1) == 3
     assert content(db, "doc", 3) == "A\n\nB"
