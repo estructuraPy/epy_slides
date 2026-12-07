@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-from epy_slides.epy_studio_connect import _registration as reg
-from epy_slides.epy_studio_connect._manifest import StudioManifest
+from epy_slides.epy_suite_connect._studio import _registration as reg
+from epy_slides.epy_suite_connect._studio._manifest import StudioManifest
 
 _DEMO = StudioManifest(
     app_id="demo",

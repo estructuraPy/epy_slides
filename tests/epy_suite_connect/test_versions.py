@@ -2,11 +2,19 @@
 
 from pathlib import Path
 
-from epy_slides.epy_studio_connect import content, diff, restore, version_diff, versions
 from epy_kepygit import KepyGit
+
+from epy_slides.epy_suite_connect import (
+    content,
+    diff,
+    restore,
+    version_diff,
+    versions,
+)
 
 
 def test_versions_content_diff_and_restore(tmp_path: Path) -> None:
+    """Version, content, diff and restore agree on one document."""
     db = tmp_path / "p.kepy"
     with KepyGit(db) as git:
         git.commit("doc", "A\n\nB")

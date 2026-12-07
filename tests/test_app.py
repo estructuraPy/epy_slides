@@ -804,7 +804,7 @@ def test_build_assistant_does_nothing_when_unavailable(
     window, monkeypatch
 ):
     """No epy_draft panel means no dock and no panel construction."""
-    from epy_slides.epy_studio_connect import assistant as assistant_mod
+    from epy_slides.epy_suite_connect._studio import assistant as assistant_mod
 
     monkeypatch.setattr(assistant_mod, "available", lambda: False)
     monkeypatch.setattr(
@@ -819,7 +819,7 @@ def test_build_assistant_swallows_a_panel_construction_error(
     window, monkeypatch
 ):
     """A broken panel constructor is an optional capability, not a crash."""
-    from epy_slides.epy_studio_connect import assistant as assistant_mod
+    from epy_slides.epy_suite_connect._studio import assistant as assistant_mod
 
     def _broken_panel(**kwargs):
         raise RuntimeError("assistant exploded")
