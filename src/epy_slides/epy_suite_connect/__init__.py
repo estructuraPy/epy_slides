@@ -18,7 +18,7 @@ loaded.
 
 from __future__ import annotations
 
-__all__ = ["get_suite_info"]
+__all__ = ["get_suite_info"]  # noqa: E501
 
 
 def get_suite_info() -> dict:
@@ -50,4 +50,4 @@ from ._studio import (  # noqa: E402, F401
     versions,
 )
 
-__all__ = [*globals().get("__all__", []), *["Handoff", "StudioConnectError", "StudioManifest", "available", "command", "content", "diff", "handoff", "launch_hint", "manifest", "open_app", "register", "restore", "unregister", "version_diff", "versions"]]
+__all__ = [*globals().get("__all__", []), *["Handoff", "StudioConnectError", "StudioManifest", "available", "command", "content", "diff", "handoff", "launch_hint", "manifest", "open_app", "register", "restore", "unregister", "version_diff", "versions"]]  # noqa: E501
