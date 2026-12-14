@@ -20,10 +20,10 @@ from __future__ import annotations
 from pathlib import Path
 
 from epy_export import (
-    APPEARANCES,
     DOCUMENT_TYPES,
     EngineUnavailableError,
     RenderOptions,
+    appearances,
     available,
     render,
 )
@@ -59,7 +59,7 @@ def list_layouts() -> list[str]:
     Returns:
         The nine names, in the family's own order.
     """
-    return list(APPEARANCES)
+    return list(appearances())
 
 
 def list_document_types() -> list[str]:

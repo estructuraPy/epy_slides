@@ -4,7 +4,7 @@ import sys
 from pathlib import Path
 
 import pytest
-from epy_export import APPEARANCES, DOCUMENT_TYPES, RenderOptions, backends
+from epy_export import DOCUMENT_TYPES, RenderOptions, appearances, backends
 
 from epy_slides.epy_suite_connect._adapters import docs_bridge
 
@@ -58,7 +58,7 @@ def test_the_vocabularies_come_from_the_family(
     # in its CONSTRUCTOR: a window that asked the engine could not be
     # built inside the bundle, where the engine cannot be imported.
     monkeypatch.delenv(backends.ENV_DOCS_PYTHON, raising=False)
-    assert docs_bridge.list_layouts() == list(APPEARANCES)
+    assert docs_bridge.list_layouts() == list(appearances())
     assert docs_bridge.list_document_types() == list(DOCUMENT_TYPES)
 
 
