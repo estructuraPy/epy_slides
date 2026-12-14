@@ -43,13 +43,13 @@ pin_system_icu()
 # The course books render their decks by calling the engine directly; these
 # functions lived only behind `_core`. Re-exported so consumers use the public
 # API only.
-from epy_slides._api import SlideDeck  # noqa: E402
 from epy_slides._core._renderer import (  # noqa: E402
     export_pptx,  # noqa: F401
     render_revealjs,  # noqa: F401
 )
 from epy_slides._core._revealjs_theme import reveal_css_for  # noqa: E402, F401
 from epy_slides._core._snippets import parse_front_matter  # noqa: E402, F401
+from epy_slides.deck import SlideDeck  # noqa: E402
 
 if TYPE_CHECKING:
     from epy_slides._core import _themes as themes  # noqa: F401

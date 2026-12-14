@@ -68,7 +68,6 @@ PACKAGING_DIR = ("epy_suite_connect", "_packaging")  # suite tooling, outside th
 NON_MODULE_TESTS = frozenset({
     "test_housekeeper.py",
     "test_import_isolation.py",
-    "test_public_api_freeze.py",
     "test_tutorials.py",
 })
 
