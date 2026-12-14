@@ -10,8 +10,9 @@ Single public API for the suite (mirrors ``epy_reports.Report`` /
     deck.to_pptx("talk.pptx")     # PowerPoint
     deck.to_pdf("talk.pdf")       # one slide per page (needs PySide6)
 
-The GUI application is ``epy_slides.app:main``; the facade below is the
-importable, scriptable entry point and pulls in Qt only for ``to_pdf``.
+The GUI application is ``epy_slides._design._ui.app:main``; the facade
+below is the importable, scriptable entry point and pulls in Qt only for
+``to_pdf``.
 """
 
 from __future__ import annotations
@@ -42,16 +43,16 @@ pin_system_icu()
 # The course books render their decks by calling the engine directly; these
 # functions lived only behind `_core`. Re-exported so consumers use the public
 # API only.
-from epy_slides._core._deck import SlideDeck  # noqa: E402
-from epy_slides._core._revealjs_theme import reveal_css_for  # noqa: E402, F401
-from epy_slides._core.renderer import (  # noqa: E402
+from epy_slides._api import SlideDeck  # noqa: E402
+from epy_slides._core._renderer import (  # noqa: E402
     export_pptx,  # noqa: F401
     render_revealjs,  # noqa: F401
 )
-from epy_slides._core.snippets import parse_front_matter  # noqa: E402, F401
+from epy_slides._core._revealjs_theme import reveal_css_for  # noqa: E402, F401
+from epy_slides._core._snippets import parse_front_matter  # noqa: E402, F401
 
 if TYPE_CHECKING:
-    from epy_slides._core import themes  # noqa: F401
+    from epy_slides._core import _themes as themes  # noqa: F401
 
 
 __all__ = [
@@ -71,11 +72,11 @@ def __getattr__(name: str) -> object:
     ``themes`` builds Qt objects (``QColor``, ``QFont``, ``QPalette``), so
     importing it eagerly made ``import epy_slides`` require PySide6 and
     broke a consumer that only reads a deck (measured: the import-isolation
-    suite failed on ``epy_slides._core.epyson``). The name stays in
+    suite failed on ``epy_slides._core._epyson``). The name stays in
     ``__all__``; the Qt import is paid by whoever touches it.
     """
     if name == "themes":
-        from epy_slides._core import themes
+        from epy_slides._core import _themes as themes
 
         return themes
     raise AttributeError(f"module {__name__!r} has no attribute {name!r}")

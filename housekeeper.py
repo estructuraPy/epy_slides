@@ -9,6 +9,7 @@ Usage:
 from __future__ import annotations
 
 import argparse
+import ast
 import shutil
 import sys
 from pathlib import Path
@@ -59,6 +60,82 @@ def collect_targets(root: Path) -> list[Path]:
         elif path.suffix in EXTENSIONS_TO_DELETE:
             targets.append(path)
     return targets
+
+
+PACKAGE = "epy_slides"
+PACKAGING_DIR = ("epy_suite_connect", "_packaging")  # suite tooling, outside the mirror
+# Declared repo-level meta suites: they mirror something that is not a module under src/.
+NON_MODULE_TESTS = frozenset({
+    "test_housekeeper.py",
+    "test_import_isolation.py",
+    "test_public_api_freeze.py",
+    "test_tutorials.py",
+})
+
+
+def _defines_code(path: Path) -> bool:
+    """Whether a package ``__init__.py`` defines functions or classes of its own."""
+    tree = ast.parse(path.read_text(encoding="utf-8"))
+    return any(isinstance(n, (ast.FunctionDef, ast.ClassDef)) for n in tree.body)
+
+
+def audit_faithful_mirror(lib_root: Path) -> list[str]:
+    """One test file per module, at the mirrored path, and no test file without a module.
+
+    ``src/<lib>/<a>/<b>/_mod.py`` is tested by ``tests/<a>/<b>/test_mod.py``; a
+    root module ``src/<lib>/x.py`` by ``tests/test_x.py``. A package
+    ``__init__.py`` that defines code mirrors ``test_init.py`` at the root or
+    ``test_<folder>.py`` in its folder. An ``.epyson`` data file ``<id>.epyson``
+    under ``_config/<folder>/`` is mirrored by ``tests/_config/<folder>/test_<id>.py``.
+    """
+    pkg = lib_root / "src" / PACKAGE
+    tests = lib_root / "tests"
+    violations: list[str] = []
+    expected: set[Path] = set()
+    for module in sorted(pkg.rglob("*")):
+        if "__pycache__" in module.parts or not module.is_file():
+            continue
+        rel = module.relative_to(pkg)
+        if rel.parts[:2] == PACKAGING_DIR:
+            continue
+        if module.suffix == ".epyson":
+            want = tests / rel.parent / f"test_{module.stem}.py"
+        elif module.suffix != ".py":
+            continue
+        elif module.name == "__init__.py":
+            if len(rel.parts) == 1:
+                want = tests / "test_init.py"
+            elif _defines_code(module):
+                want = tests / rel.parent / f"test_{rel.parent.name.lstrip('_')}.py"
+            else:
+                continue
+        else:
+            want = tests / rel.parent / f"test_{module.stem.lstrip('_')}.py"
+        expected.add(want)
+        if not want.is_file():
+            violations.append(
+                f"src/{PACKAGE}/{rel.as_posix()} lacks {want.relative_to(lib_root).as_posix()}"
+            )
+    if tests.is_dir():
+        for test in sorted(tests.rglob("test_*.py")):
+            if "__pycache__" in test.parts or test in expected:
+                continue
+            if test.parent == tests and test.name in NON_MODULE_TESTS:
+                continue
+            if test.relative_to(tests).parts[:2] == PACKAGING_DIR:
+                continue  # suite tooling run by path, outside the mirror
+            violations.append(f"{test.relative_to(lib_root).as_posix()} mirrors no module")
+    return violations
+
+
+def report_faithful_mirror(violations: list[str]) -> None:
+    """Print the faithful-mirror verdict."""
+    if not violations:
+        print("\n  Faithful mirror: OK (one test file per module, no orphan test file)")
+        return
+    print(f"\n  FAITHFUL-MIRROR VIOLATIONS ({len(violations)} total):")
+    for v in violations:
+        print(f"    [!] {v}")
 
 
 def audit_tests_layout(lib_root: Path) -> list[str]:
@@ -1320,6 +1397,10 @@ def main() -> None:
     tests_layout_violations = audit_tests_layout(LIB_ROOT)
     report_tests_layout(tests_layout_violations)
 
+    # Faithful mirror: one test file per module at the mirrored path
+    faithful_violations = audit_faithful_mirror(LIB_ROOT)
+    report_faithful_mirror(faithful_violations)
+
     # Module-level tests-mirror audit (every real src module has a
     # mirroring test -- suite-wide DNA).
     module_mirror_violations = audit_module_mirror(LIB_ROOT)
@@ -1375,7 +1456,10 @@ def main() -> None:
 
     if args.strict and (
         doc_ref_violations
-        or         module_mirror_violations or tutorials_layout_violations
+        or faithful_violations
+        or tests_layout_violations
+        or module_mirror_violations
+        or tutorials_layout_violations
         or skip_violations
         or shadowed_violations
         or connect_layout_violations

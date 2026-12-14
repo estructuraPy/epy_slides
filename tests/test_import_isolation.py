@@ -1,21 +1,3 @@
-"""Import-isolation gate (headless / no-GUI-toolkit contract).
-
-``epy_slides``'s root package facade (``SlideDeck``) imports only ``pathlib``
-at module level, so a bare ``import epy_slides`` (and building a ``SlideDeck``
-instance) must stay usable with no Qt binding installed at all.
-
-Unlike its sibling ``epy_reports`` (where only ``to_pdf`` needs Qt),
-``epy_slides.to_html`` is NOT Qt-free: the reveal.js render path pulls in
-``epy_slides._core.epyson`` (theme/color helpers such as ``is_dark()``), which
-imports ``PySide6.QtGui.QColor`` at module level for color math. This test
-locks in that real, current coupling as a documented contract rather than
-asserting a Qt-free path that doesn't exist — if the render path is ever
-decoupled from Qt (e.g. ``QColor`` math replaced with a pure-Python color
-util), update ``test_slidedeck_to_html_requires_qt`` to expect success
-instead. The hook runs in a fresh subprocess BEFORE anything imports
-epy_slides, so a cached module can never mask a regression.
-"""
-
 from __future__ import annotations
 
 import os

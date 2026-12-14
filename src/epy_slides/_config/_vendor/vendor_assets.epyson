@@ -1,0 +1,11 @@
+{
+  "manifest_id": "vendor_assets",
+  "version": "1.0.0",
+  "description": "Third-party browser bundles: MathJax, mermaid, nomnoml, plotly and reveal.js (path flattened into the file name).",
+  "audit_status": "n_a",
+  "mathjax": ["tex-svg-full.js"],
+  "mermaid": ["mermaid.min.js", "mermaid_LICENSE", "mermaid_VERSION"],
+  "nomnoml": ["graphre.js", "nomnoml.js", "nomnoml_LICENSE", "nomnoml_VERSION"],
+  "plotly": ["plotly.min.js"],
+  "revealjs": ["revealjs_LICENSE", "revealjs_VERSION", "revealjs_config.d.ts", "revealjs_plugin_highlight.d.ts", "revealjs_plugin_highlight.js", "revealjs_plugin_highlight.mjs", "revealjs_plugin_highlight_monokai.css", "revealjs_plugin_highlight_zenburn.css", "revealjs_plugin_markdown.d.ts", "revealjs_plugin_markdown.js", "revealjs_plugin_markdown.mjs", "revealjs_plugin_math.d.ts", "revealjs_plugin_math.js", "revealjs_plugin_math.mjs", "revealjs_plugin_notes.d.ts", "revealjs_plugin_notes.js", "revealjs_plugin_notes.mjs", "revealjs_plugin_search.d.ts", "revealjs_plugin_search.js", "revealjs_plugin_search.mjs", "revealjs_plugin_zoom.d.ts", "revealjs_plugin_zoom.js", "revealjs_plugin_zoom.mjs", "revealjs_reset.css", "revealjs_reveal.css", "revealjs_reveal.d.ts", "revealjs_reveal.js", "revealjs_reveal.mjs", "revealjs_theme_beige.css", "revealjs_theme_black-contrast.css", "revealjs_theme_black.css", "revealjs_theme_blood.css", "revealjs_theme_dracula.css", "revealjs_theme_league.css", "revealjs_theme_moon.css", "revealjs_theme_night.css", "revealjs_theme_serif.css", "revealjs_theme_simple.css", "revealjs_theme_sky.css", "revealjs_theme_solarized.css", "revealjs_theme_white-contrast.css", "revealjs_theme_white.css", "revealjs_utils_color.d.ts", "revealjs_utils_constants.d.ts", "revealjs_utils_device.d.ts", "revealjs_utils_loader.d.ts", "revealjs_utils_util.d.ts"]
+}

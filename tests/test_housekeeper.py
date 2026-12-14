@@ -1,19 +1,10 @@
-"""Tests for housekeeper.py — the minimal ePy Suite housekeeper.
-
-The module is loaded via importlib.util so it can be exercised without
-having it on sys.path as a regular package.
-"""
-
 from __future__ import annotations
 
+import ast
 import importlib.util
 import sys
 from pathlib import Path
 from typing import Any
-
-# ---------------------------------------------------------------------------
-# Loader helper
-# ---------------------------------------------------------------------------
 
 _HK_PATH = Path(__file__).resolve().parent.parent / "housekeeper.py"
 
@@ -40,11 +31,6 @@ def _load_housekeeper() -> Any:
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
     return mod
-
-
-# ---------------------------------------------------------------------------
-# Sandbox builder
-# ---------------------------------------------------------------------------
 
 
 def _build_sandbox(base: Path) -> dict[str, Path]:
@@ -104,11 +90,6 @@ def _build_sandbox(base: Path) -> dict[str, Path]:
     (base / "pyproject.toml").write_text("[project]")
 
     return paths
-
-
-# ---------------------------------------------------------------------------
-# TestCollectTargets
-# ---------------------------------------------------------------------------
 
 
 class TestCollectTargets:
@@ -177,11 +158,6 @@ class TestCollectTargets:
         assert paths["pytest_cache"] in targets
 
 
-# ---------------------------------------------------------------------------
-# TestMainDryRun
-# ---------------------------------------------------------------------------
-
-
 class TestMainDryRun:
     def _run_main(self, hk, argv: list[str], sandbox: Path) -> None:
         """Patch LIB_ROOT + sys.argv and call main()."""
@@ -242,11 +218,6 @@ class TestMainDryRun:
         self._run_main(hk, [], tmp_path)
         out = capsys.readouterr().out
         assert "clean" in out.lower()
-
-
-# ---------------------------------------------------------------------------
-# TestMainQualityBranch
-# ---------------------------------------------------------------------------
 
 
 class TestMainQualityBranch:
@@ -342,3 +313,116 @@ class TestMainQualityBranch:
             sys.argv = original_argv
 
         assert received["root"] == tmp_path
+
+
+SRC = Path(__file__).resolve().parents[1] / "src"
+
+
+PACKAGE = next(
+    p for p in SRC.iterdir() if p.is_dir() and p.name.startswith("epy_")
+)
+
+
+def _own_imports(path: Path, tree: ast.AST, package: str) -> list[str]:
+    """Dotted names a file imports from its OWN package.
+
+    Absolute and RELATIVE both. Some packages here are written
+    almost entirely in relative imports, and a dead one breaks in
+    exactly the same way -- skipping them would leave the scan
+    reaching nothing in the repositories that need it most.
+    """
+    # The file's own PACKAGE, which is what a relative import counts
+    # from: drop the module name, and for a package __init__ that
+    # name is "__init__" -- the same one step either way.
+    here = path.relative_to(SRC).with_suffix("").parts[:-1]
+    dotted: list[str] = []
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Import):
+            dotted += [
+                alias.name
+                for alias in node.names
+                if alias.name.split(".")[0] == package
+            ]
+        elif isinstance(node, ast.ImportFrom):
+            if node.level:
+                base = here[: len(here) - node.level + 1]
+                if not base:
+                    continue
+                stem = ".".join([*base, node.module or ""]).rstrip(".")
+            elif node.module and node.module.split(".")[0] == package:
+                stem = node.module
+            else:
+                continue
+            dotted += [f"{stem}.{a.name}" for a in node.names]
+    return dotted
+
+
+def _resolves(dotted: str) -> bool:
+    """Whether ``dotted`` is a module, a package, or a name inside one."""
+    target = SRC.joinpath(*dotted.split("."))
+    if target.with_suffix(".py").is_file() or target.is_dir():
+        return True
+    parent = SRC.joinpath(*dotted.split(".")[:-1])
+    leaf = dotted.rsplit(".", 1)[-1]
+    for candidate in (parent.with_suffix(".py"), parent / "__init__.py"):
+        if candidate.is_file():
+            source = candidate.read_text(encoding="utf-8", errors="replace")
+            return leaf in ast.dump(ast.parse(source))
+    return False
+
+
+def _source_files() -> list[Path]:
+    return [
+        path
+        for path in sorted(PACKAGE.rglob("*.py"))
+        if "__pycache__" not in path.parts
+    ]
+
+
+def test_no_source_file_imports_a_module_that_does_not_exist() -> None:
+    # A lazy import inside a function is invisible until that line runs,
+    # and the line that shipped broken was one nothing ran.
+    dead: list[str] = []
+    for path in _source_files():
+        tree = ast.parse(path.read_text(encoding="utf-8"), str(path))
+        for dotted in _own_imports(path, tree, PACKAGE.name):
+            if not _resolves(dotted):
+                dead.append(f"{path.relative_to(SRC)} imports {dotted}")
+    assert not dead, "imports naming nothing on disk: " + "; ".join(dead)
+
+
+def test_the_check_can_see_a_missing_module() -> None:
+    # The control. A resolver that answered True for everything would
+    # pass the test above over any amount of rot.
+    package = PACKAGE.name
+    probe = PACKAGE / "__init__.py"
+    tree = ast.parse(f"from {package}._core import _gone_module")
+    assert _own_imports(probe, tree, package) == [
+        f"{package}._core._gone_module"
+    ]
+    assert not _resolves(f"{package}._core._gone_module")
+
+
+def test_the_check_can_see_a_missing_name_in_a_real_module() -> None:
+    # The second control, and the half that actually shipped: the module
+    # exists, the name in it does not. A module-only resolver says yes.
+    package = PACKAGE.name
+    probe = PACKAGE / "__init__.py"
+    tree = ast.parse(f"from {package} import _a_name_that_is_not_there")
+    assert _own_imports(probe, tree, package) == [
+        f"{package}._a_name_that_is_not_there"
+    ]
+    assert not _resolves(f"{package}._a_name_that_is_not_there")
+
+
+def test_the_scan_reaches_the_files_it_is_meant_to_guard() -> None:
+    # The third control: a green run over zero files is not a green run.
+    seen = sum(
+        len(
+            _own_imports(
+                p, ast.parse(p.read_text(encoding="utf-8")), PACKAGE.name
+            )
+        )
+        for p in _source_files()
+    )
+    assert seen >= 10, f"only {seen} own-package import(s) seen"

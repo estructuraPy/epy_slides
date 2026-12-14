@@ -1,6 +1,9 @@
-"""Package-owned configuration and bundled data for epy_slides.
+"""Bundled package configuration: ``.epyson`` layouts and declared assets.
 
-Currently holds the ``_assets`` sub-package (stylesheets, themes, CSL
-styles, reveal.js/MathJax/mermaid/nomnoml vendor bundles, branding
-images and reference PowerPoint decks) shipped with the wheel.
+Level-2 folders:
+    _layouts   - theme layouts and the shared colour palette.
+    _citations - CSL styles, declared by ``citation_styles.epyson``.
+    _templates - manual texts, stylesheet and reference decks.
+    _vendor    - third-party browser bundles (reveal.js, MathJax, ...).
+    _media     - branding marks and manual screenshots.
 """

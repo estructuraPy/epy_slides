@@ -1,0 +1,404 @@
+from __future__ import annotations
+
+import re
+import tempfile
+import zipfile
+from pathlib import Path
+
+from epy_slides._core import _renderer as renderer
+from epy_slides._core import _themes as themes
+from epy_slides._core._epyson import is_dark
+from epy_slides._core._renderer import (
+    CSL_STYLES,
+    _bibliography_args,
+    _ensure_refs_slide,
+    _resolve_csl,
+    _resolve_reference_pptx,
+    export_pptx,
+    render_revealjs,
+)
+from epy_slides._core._revealjs_theme import reveal_css_for
+from epy_slides._core._template import (
+    DEFAULT_MARGIN,
+    _read_margin,
+    _watermark_css,
+    reveal_config,
+)
+
+
+def test_csl_styles_keys():
+    assert "ieee" in CSL_STYLES
+    assert "apa" in CSL_STYLES
+    assert "chicago" in CSL_STYLES
+
+
+def test_resolve_csl_ieee_returns_file():
+    path = _resolve_csl("ieee", None)
+    assert path is not None
+    assert path.is_file()
+    assert path.suffix == ".csl"
+
+
+def test_resolve_csl_default_is_ieee():
+    path_default = _resolve_csl(None, None)
+    path_ieee = _resolve_csl("ieee", None)
+    assert path_default is not None
+    assert path_ieee is not None
+    assert path_default == path_ieee
+
+
+def test_resolve_csl_apa():
+    path = _resolve_csl("apa", None)
+    assert path is not None
+    assert path.is_file()
+
+
+def test_resolve_csl_chicago():
+    path = _resolve_csl("chicago", None)
+    assert path is not None
+    assert path.is_file()
+
+
+def test_bibliography_args_empty_when_no_bib():
+    args = _bibliography_args({}, None)
+    assert args == []
+
+
+def test_bibliography_args_empty_when_bib_missing(tmp_path):
+    args = _bibliography_args(
+        {"bibliography": "nonexistent.bib"}, tmp_path
+    )
+    assert args == []
+
+
+def test_bibliography_args_with_valid_bib(tmp_path):
+    bib = tmp_path / "refs.bib"
+    bib.write_text(
+        "@misc{a2020, title={X}, year={2020}}\n",
+        encoding="utf-8",
+    )
+    args = _bibliography_args(
+        {"bibliography": "refs.bib"}, tmp_path
+    )
+    assert "--citeproc" in args
+    joined = " ".join(args)
+    assert "refs.bib" in joined
+
+
+def test_ensure_refs_slide_appends_when_missing():
+    source = (
+        "---\nbibliography: refs.bib\n---\n\n## Slide A\n\ntext\n"
+    )
+    meta = {"bibliography": "refs.bib"}
+    result = _ensure_refs_slide(source, meta)
+    assert "## References" in result
+    assert "{#refs}" in result
+
+
+def test_ensure_refs_slide_no_duplicate_when_present():
+    source = (
+        "---\nbibliography: refs.bib\n---\n\n"
+        "## Slide A\n\ntext\n\n"
+        "## References\n\n::: {#refs}\n:::\n"
+    )
+    meta = {"bibliography": "refs.bib"}
+    result = _ensure_refs_slide(source, meta)
+    assert result.count("## References") == 1
+
+
+def test_ensure_refs_slide_noop_when_no_bibliography():
+    source = "## Slide A\n\ntext\n"
+    result = _ensure_refs_slide(source, {})
+    assert result == source
+
+
+def test_render_revealjs_citation_in_section(tmp_path):
+    """A deck with bibliography front matter must render citations inside a.
+
+    <section> (a real reveal.js slide), not dangling after the deck.
+    """
+    bib = tmp_path / "refs.bib"
+    bib.write_text(
+        "@article{navarro2020,\n"
+        "  author  = {Navarro, Angel},\n"
+        "  title   = {Seismic assessment},\n"
+        "  journal = {JOSE},\n"
+        "  year    = {2020},\n"
+        "}\n",
+        encoding="utf-8",
+    )
+    source = (
+        "---\n"
+        "title: Test deck\n"
+        "bibliography: refs.bib\n"
+        "---\n\n"
+        "## Introduction\n\n"
+        "As shown in [@navarro2020], this works.\n"
+    )
+    html = render_revealjs(source, base_dir=tmp_path)
+    # The citation must be resolved (not left as [@navarro2020])
+    assert "[@navarro2020]" not in html
+    # The references entry must be inside a <section>
+    section_pattern = re.compile(
+        r"<section[^>]*>.*?navarro.*?</section>",
+        re.DOTALL | re.IGNORECASE,
+    )
+    assert section_pattern.search(html), (
+        "References were not placed inside a <section> slide. "
+        "Check _ensure_refs_slide."
+    )
+
+
+def test_ensure_refs_slide_noop_when_heading_present_without_div():
+    # A "## References" heading (no {#refs} div) must still suppress the
+    # auto-appended slide — exercising the heading short-circuit branch.
+    source = (
+        "---\nbibliography: refs.bib\n---\n\n"
+        "## Slide A\n\ntext\n\n"
+        "## References\n\nManual list here\n"
+    )
+    result = _ensure_refs_slide(source, {"bibliography": "refs.bib"})
+    assert result.count("## References") == 1
+    assert "{#refs}" not in result
+
+
+def test_resolve_reference_pptx_unknown_theme_is_none():
+    assert _resolve_reference_pptx("definitely-not-a-theme") is None
+
+
+def test_resolve_csl_relative_document_file(tmp_path):
+    # A non-builtin csl name is resolved relative to the document dir.
+    custom = tmp_path / "house.csl"
+    custom.write_text("<style/>", encoding="utf-8")
+    resolved = _resolve_csl("house.csl", tmp_path)
+    assert resolved == custom
+
+
+def test_resolve_csl_relative_missing_is_none(tmp_path):
+    assert _resolve_csl("missing.csl", tmp_path) is None
+
+
+def test_resolve_csl_builtin_resource_missing_returns_none(monkeypatch):
+    # A builtin key whose bundled .csl resource cannot be located falls
+    # through to None (the resource-lookup failure branch).
+    def boom(_package):
+        raise FileNotFoundError("no csl assets")
+
+    monkeypatch.setattr(renderer.resources, "files", boom)
+    assert _resolve_csl("ieee", None) is None
+
+
+def test_resolve_csl_builtin_resource_not_a_file_returns_none(
+    tmp_path, monkeypatch
+):
+    # The bundled key resolves but the on-disk path is not a file: the
+    # function falls through to the trailing ``return None``.
+    import contextlib
+
+    missing = tmp_path / "does_not_exist.csl"
+
+    @contextlib.contextmanager
+    def fake_as_file(_target):
+        yield missing
+
+    monkeypatch.setattr(renderer.resources, "as_file", fake_as_file)
+    assert _resolve_csl("apa", None) is None
+
+
+def test_resolve_reference_pptx_resource_error_returns_none(monkeypatch):
+    # If the reference_pptx package cannot be resolved, return None.
+    def boom(_package):
+        raise ModuleNotFoundError("no reference_pptx")
+
+    monkeypatch.setattr(renderer.resources, "files", boom)
+    assert _resolve_reference_pptx("corporate") is None
+
+
+def test_export_pptx_with_diagram_and_incremental(qapp, tmp_path, monkeypatch):
+    # A deck with a Mermaid diagram and incremental: true drives the diagram
+    # rasterisation branch (mocked to avoid Chromium), the --incremental
+    # flag and the temp-dir cleanup. The diagram render is stubbed so the
+    # source-text fallback is substituted in.
+    rendered: dict = {}
+
+    def fake_render(diagrams, out_dir, *, theme_css="", timeout_ms=10000):
+        rendered["n"] = len(diagrams)
+        return [None] * len(diagrams)
+
+    monkeypatch.setattr(renderer, "render_diagram_pngs", fake_render)
+
+    src = (
+        "---\ntitle: Diag\nincremental: true\n---\n\n"
+        "## Flow\n\n```mermaid\nflowchart LR\nA-->B\n```\n"
+    )
+    out = tmp_path / "diag.pptx"
+    export_pptx(src, out, base_dir=tmp_path, theme_id="corporate")
+    assert out.is_file()
+    assert out.read_bytes()[:2] == b"PK"
+    assert rendered["n"] == 1
+
+
+_DECK = """---
+title: math probe
+---
+
+## Fracciones
+
+$$
+MC = \\frac{m_a}{m_s} \\times 100
+$$
+
+Inline: la fracción $\\frac{a}{b}$ y el producto $x^2$.
+"""
+
+
+def test_revealjs_keeps_tex_for_mathjax():
+    html = render_revealjs(_DECK)
+    # With --mathjax every formula stays TeX inside a math span; pandoc's
+    # legacy HTML math (italic <em> runs) must not appear for equations.
+    assert 'class="math display"' in html
+    assert 'class="math inline"' in html
+
+
+def test_revealjs_fraction_not_degraded():
+    # Without --mathjax, pandoc 3.x legacy HTML math cannot represent \frac
+    # and degrades it to raw TeX outside a math span ("Could not convert TeX
+    # math" warning). With --mathjax the TeX survives verbatim for MathJax.
+    html = render_revealjs(_DECK)
+    assert "\\frac{m_a}{m_s}" in html
+    assert "\\frac{a}{b}" in html
+
+
+_DECK_2 = """---
+title: Deck
+theme: corporate
+---
+
+## One
+
+- a
+- b
+
+## Two
+
+<!-- layout: two-column -->
+
+:::: {.columns}
+::: {.column width="50%"}
+Left
+:::
+::: {.column width="50%"}
+Right
+:::
+::::
+"""
+
+
+def test_export_pptx_is_valid_package():
+    out = Path(tempfile.mkdtemp()) / "deck.pptx"
+    export_pptx(_DECK_2, out, theme_id="corporate")
+    assert zipfile.is_zipfile(out)
+    names = zipfile.ZipFile(out).namelist()
+    assert "ppt/presentation.xml" in names
+    slides = [
+        n
+        for n in names
+        if n.startswith("ppt/slides/slide") and n.endswith(".xml")
+    ]
+    assert len(slides) >= 2
+
+
+def test_export_pptx_falls_back_without_reference():
+    out = Path(tempfile.mkdtemp()) / "deck.pptx"
+    export_pptx(_DECK_2, out, theme_id="does-not-exist")
+    assert zipfile.is_zipfile(out)
+
+
+_DECK_3 = "---\ntitle: T\n---\n\n## A\n\n- x\n\n## B\n"
+
+
+def test_render_produces_reveal_deck():
+    html = render_revealjs(_DECK_3)
+    assert '<div class="reveal">' in html
+    assert '<div class="slides">' in html
+    # title slide + two content slides
+    assert html.count("<section") >= 3
+    assert "new Reveal(" in html
+
+
+def test_render_embeds_theme_css():
+    html = render_revealjs(
+        "## A\n", theme_css=reveal_css_for(themes.get("corporate"))
+    )
+    assert "--r-background-color" in html
+
+
+def test_render_title_from_front_matter():
+    html = render_revealjs(_DECK_3)
+    assert "<title>T</title>" in html
+    assert "title-slide" in html
+
+
+def test_is_dark_light_and_dark():
+    assert is_dark("#ffffff") is False
+    assert is_dark("#0b0b0b") is True
+    assert is_dark([255, 255, 255]) is False
+    assert is_dark("not-a-color") is False
+    assert is_dark(None) is False
+
+
+def test_read_margin_default_and_parsing():
+    assert _read_margin({}) == DEFAULT_MARGIN
+    assert _read_margin({"margin": "0.1"}) == 0.1
+    assert _read_margin({"margin": "8%"}) == 0.08
+    assert _read_margin({"margin": "9"}) == 0.3  # clamped to the max
+    assert _read_margin({"margin": "junk"}) == DEFAULT_MARGIN
+
+
+def test_reveal_config_margin_from_front_matter():
+    cfg = reveal_config(
+        {"margin": "0.12"}, width=960, height=540, for_export=False
+    )
+    assert cfg["margin"] == 0.12
+    default = reveal_config({}, width=960, height=540, for_export=False)
+    assert default["margin"] == DEFAULT_MARGIN
+
+
+def test_watermark_css_absent_is_empty():
+    assert _watermark_css({}) == ""
+
+
+def test_watermark_css_light_theme_uses_multiply():
+    light = reveal_css_for(themes.get("corporate"))
+    css = _watermark_css({"watermark": "logo.png"}, light)
+    assert "mix-blend-mode: multiply" in css
+    assert "grayscale(1)" not in css
+    assert "opacity: 0.12" in css
+    # full-bleed slides always get a difference blend so they never wash out
+    assert "slide-image-fullbleed::after" in css
+    assert "mix-blend-mode: difference" in css
+
+
+def test_watermark_css_dark_theme_inverts():
+    dark_css = "--r-background-color: #101014;"
+    css = _watermark_css({"watermark": "logo.png"}, dark_css)
+    assert "mix-blend-mode: screen" in css
+    assert "invert(1)" in css
+
+
+def test_watermark_opacity_override():
+    light = reveal_css_for(themes.get("corporate"))
+    css = _watermark_css(
+        {"watermark": "logo.png", "watermark-opacity": "0.3"}, light
+    )
+    assert "opacity: 0.3" in css
+
+
+def test_bibliography_args_without_a_resolvable_style_omit_csl(tmp_path):
+    (tmp_path / "refs.bib").write_text("@misc{k, title={T}}", encoding="utf-8")
+    args = _bibliography_args(
+        {"bibliography": "refs.bib", "citation-style": "missing-style.csl"},
+        tmp_path,
+    )
+    assert "--citeproc" in args
+    assert not any(a.startswith("--csl=") for a in args)

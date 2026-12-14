@@ -52,7 +52,7 @@ def _isolated_settings(monkeypatch, tmp_path):
     """
     from PySide6.QtCore import QSettings
 
-    from epy_slides import app as app_module
+    from epy_slides._design._ui import app as app_module
 
     def scratch(organisation: str, name: str = "") -> QSettings:
         return QSettings(
