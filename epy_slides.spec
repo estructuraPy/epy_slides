@@ -4,7 +4,7 @@
 from pathlib import Path as _Path
 import pypandoc
 
-_ICON = str(_Path("src/epy_slides/_core/_packaging/assets_build/epy_slides.ico"))
+_ICON = str(_Path("src/epy_slides/_config/_media/epy_slides.ico"))
 from PyInstaller.utils.hooks import (
     collect_data_files,
     collect_dynamic_libs,
@@ -15,9 +15,9 @@ datas = []
 datas += collect_data_files("pypandoc", include_py_files=False)
 # epy_slides is built from src/ via pathex (it may not be pip-installed), so
 # collect_data_files cannot resolve it reliably — bundle the assets tree
-# explicitly. Keeping the epy_slides/_config/_assets/... layout preserves
+# explicitly. Keeping the epy_slides/_config/<folder>/... layout preserves
 # importlib.resources lookups at runtime.
-_ASSETS = _Path("src/epy_slides/_config/_assets")
+_ASSETS = _Path("src/epy_slides/_config")
 datas += [
     (str(p), str(_Path("epy_slides") / p.relative_to("src/epy_slides").parent))
     for p in _ASSETS.rglob("*")
@@ -37,18 +37,15 @@ binaries.append((_pandoc, "pypandoc/files"))
 
 hiddenimports = []
 hiddenimports += collect_submodules("pypandoc")
-# importlib.resources.files("epy_slides._config._assets.themes") imports
+# importlib.resources.files("epy_slides._config._layouts") imports
 # these packages dynamically; PyInstaller cannot detect that statically.
 hiddenimports += [
     "epy_slides._config",
-    "epy_slides._config._assets",
-    "epy_slides._config._assets.branding",
-    "epy_slides._config._assets.themes",
-    "epy_slides._config._assets.reference_pptx",
-    "epy_slides._config._assets.mathjax",
-    "epy_slides._config._assets.revealjs",
-    "epy_slides._config._assets.mermaid",
-    "epy_slides._config._assets.nomnoml",
+    "epy_slides._config._citations",
+    "epy_slides._config._layouts",
+    "epy_slides._config._media",
+    "epy_slides._config._templates",
+    "epy_slides._config._vendor",
     # Lazy-imported inside _pdf_footer.add_watermark for the grayscale
     # watermark; PyInstaller may miss the in-function import.
     "PIL",
@@ -56,7 +53,7 @@ hiddenimports += [
 ]
 
 a = Analysis(
-    ["src/epy_slides/__main__.py"],
+    ["launch.py"],
     pathex=["src"],
     binaries=binaries,
     datas=datas,

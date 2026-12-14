@@ -1,0 +1,8 @@
+{
+  "manifest_id": "media_assets",
+  "version": "1.0.0",
+  "description": "Branding marks and manual screenshots.",
+  "audit_status": "n_a",
+  "branding": ["epy_slides.ico", "epy_slides.png", "estructurapy.png", "imagotipo_anm.png"],
+  "screenshots": ["dlg_equation.png", "dlg_equation_es.png", "dlg_figure.png", "dlg_figure_es.png", "dlg_new_slide.png", "dlg_new_slide_es.png", "dlg_table.png", "dlg_table_es.png", "dlg_theme.png", "dlg_theme_es.png", "dlg_theme_gallery.png", "dlg_theme_gallery_es.png", "editor.png", "editor_es.png", "presentation_properties.png", "presentation_properties_es.png"]
+}

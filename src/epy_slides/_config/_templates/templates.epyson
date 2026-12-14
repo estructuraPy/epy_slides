@@ -1,0 +1,9 @@
+{
+  "manifest_id": "templates",
+  "version": "1.0.0",
+  "description": "Manual texts, the stylesheet and the per-theme reference PowerPoint decks.",
+  "audit_status": "n_a",
+  "manual": ["welcome.md", "welcome_es.md", "demo.md", "demo_es.md"],
+  "stylesheet": ["style.css"],
+  "reference_pptx": ["academic.pptx", "academic_43.pptx", "classic.pptx", "classic_43.pptx", "corporate.pptx", "corporate_43.pptx", "creative.pptx", "creative_43.pptx", "handwritten.pptx", "handwritten_43.pptx", "minimal.pptx", "minimal_43.pptx", "professional.pptx", "professional_43.pptx", "scientific.pptx", "scientific_43.pptx", "technical.pptx", "technical_43.pptx"]
+}
