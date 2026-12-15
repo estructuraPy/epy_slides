@@ -29,6 +29,7 @@ from xml.etree import ElementTree as ET
 
 from epy_slides._core import _slide_types, _treatments
 from epy_slides._core._epyson import _mix
+from epy_slides._core._pptx_polish import ensure_declared_ns
 from epy_slides._core._themes_base import Theme
 
 _REL_NS = "http://schemas.openxmlformats.org/package/2006/relationships"
@@ -634,7 +635,7 @@ def _style_titles(xml: str, theme: Theme, is_first: bool) -> str:
 
     role = params.get("highlight")
     mark = (
-        None
+        ""
         if role is None
         else (
             "<a:highlight>"
@@ -642,6 +643,10 @@ def _style_titles(xml: str, theme: Theme, is_first: bool) -> str:
             "</a:highlight>"
         )
     )
+    # The deck's own heading colour: the token the web deck paints its
+    # titles with, so the PowerPoint title is not the page ink.
+    ink = theme.css_vars["heading-color"].lstrip("#").upper()
+    fill = f'<a:solidFill><a:srgbClr val="{ink}"/></a:solidFill>'
 
     def fix(match: re.Match[str]) -> str:
         shape = match.group(0)
@@ -653,11 +658,14 @@ def _style_titles(xml: str, theme: Theme, is_first: bool) -> str:
             shape,
         )
         shape = re.sub(r"<a:rPr(?![^>]*\bsz=)", f'<a:rPr sz="{sz}"', shape)
-        if mark is None:
-            return shape
-        return re.sub(
+        shape = re.sub(
             r"<a:rPr\b([^>]*?)\s*/>",
-            lambda m: f"<a:rPr{m.group(1)}>{mark}</a:rPr>",
+            lambda m: f"<a:rPr{m.group(1)}>{fill}{mark}</a:rPr>",
+            shape,
+        )
+        return re.sub(
+            r"<a:rPr\b([^>/]*)>(?!<a:solidFill>)",
+            lambda m: f"<a:rPr{m.group(1)}>{fill}{mark}",
             shape,
         )
 
@@ -737,7 +745,10 @@ def _apply_treatment(
         xml = _style_titles(xml, theme, first)
         if move:
             xml = xml.replace("</p:sld>", move + "</p:sld>", 1)
-        parts[name] = xml.encode("utf-8")
+        # Pandoc uses ``a14:`` for math in a table cell without declaring
+        # it on the slide root; a deck is valid XML only when it does, so
+        # the declaration is made here, not left to the fitting step.
+        parts[name], _ = ensure_declared_ns(xml.encode("utf-8"))
 
 
 def _first_family(stack: str) -> str:
