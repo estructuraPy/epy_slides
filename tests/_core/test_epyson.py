@@ -189,16 +189,20 @@ def test_delete_user_theme_missing_is_noop(isolated_user_dir):
     delete_user_theme("does-not-exist")  # must not raise
 
 
-def test_user_theme_ids_skips_corrupt_files(isolated_user_dir):
+def test_user_theme_ids_names_a_corrupt_file(isolated_user_dir):
     isolated_user_dir.mkdir(parents=True, exist_ok=True)
     (isolated_user_dir / "broken.epyson").write_text("{ not json")
+    with pytest.raises(epyson.UserThemeError, match="broken.epyson"):
+        user_theme_ids()
+
+
+def test_user_theme_ids_lists_a_good_file(isolated_user_dir):
+    isolated_user_dir.mkdir(parents=True, exist_ok=True)
     good = build_epyson(_form_values())
     (isolated_user_dir / "good.epyson").write_text(
         json.dumps({**good, "layout_name": "good"})
     )
-    ids = user_theme_ids()
-    assert "good" in ids
-    assert "broken" not in ids
+    assert "good" in user_theme_ids()
 
 
 def test_safe_stem_slugifies():
@@ -231,18 +235,41 @@ def test_load_all_themes_offers_the_owners_identities(monkeypatch):
     assert set(themes) == set(epy_export.appearances())
 
 
-def test_load_all_themes_skips_corrupt_user_theme(
-    tmp_path, monkeypatch
-):
-    from epy_slides._core import _epyson as epyson
-
+def test_load_all_themes_names_a_corrupt_user_theme(tmp_path, monkeypatch):
     user_dir = tmp_path / "themes"
     user_dir.mkdir()
     (user_dir / "broken.epyson").write_text("{ not json", encoding="utf-8")
     monkeypatch.setattr(epyson, "user_themes_dir", lambda: user_dir)
-    themes = epyson.load_all_themes()
-    # The broken user theme is skipped without raising.
-    assert "broken" not in themes
+    with pytest.raises(epyson.UserThemeError) as err:
+        epyson.load_all_themes()
+    assert "broken.epyson" in str(err.value)
+    assert "delete" in str(err.value)
+
+
+def test_a_theme_without_a_treatment_points_at_the_migration(tmp_path):
+    raw = build_epyson(_form_values())
+    del raw["treatment"]
+    path = tmp_path / "old.epyson"
+    path.write_text(json.dumps(raw), encoding="utf-8")
+    with pytest.raises(epyson.UserThemeError) as err:
+        load_user_theme(path)
+    assert "'treatment'" in str(err.value)
+    assert "migrate_user_theme" in str(err.value)
+    epyson.migrate_user_theme(path, "corporate")
+    assert load_user_theme(path).treatment == "corporate"
+
+
+def test_migrating_to_an_unknown_identity_lists_the_identities(tmp_path):
+    path = tmp_path / "old.epyson"
+    path.write_text("{}", encoding="utf-8")
+    with pytest.raises(epyson.UserThemeError, match="corporate"):
+        epyson.migrate_user_theme(path, "nowhere")
+
+
+def test_migrating_an_unreadable_file_names_it(tmp_path):
+    path = tmp_path / "gone.epyson"
+    with pytest.raises(epyson.UserThemeError, match="gone.epyson"):
+        epyson.migrate_user_theme(path, "corporate")
 
 
 def test_apply_palette_font_fallback_and_unknown_role(qapp, monkeypatch):
