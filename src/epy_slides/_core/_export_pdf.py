@@ -54,6 +54,7 @@ def _readiness_report(js: Callable[[str], object]) -> str:
     ]
     count = js('document.querySelectorAll(".pdf-page").length')
     parts.append(f"pdf-page count={count!r}")
+    parts.append(f"fonts={js('document.fonts.status')!r}")
     return "deck never became ready to print (" + ", ".join(parts) + ")"
 
 
@@ -143,6 +144,10 @@ def render_deck_pdf(
         QUrl,
     )
     from PySide6.QtGui import QPageLayout, QPageSize  # noqa: PLC0415
+    from PySide6.QtWebEngineCore import (  # noqa: PLC0415
+        QWebEnginePage,
+        QWebEngineProfile,
+    )
     from PySide6.QtWebEngineWidgets import QWebEngineView  # noqa: PLC0415
     from PySide6.QtWidgets import QApplication  # noqa: PLC0415
 
@@ -166,7 +171,13 @@ def render_deck_pdf(
     tmp = out_path.with_suffix(".tmp.html")
     tmp.write_text(html, encoding="utf-8")
 
+    # One off-the-record profile and page per render: nothing is cached on
+    # disk, no cookie or storage outlives the export, and a render never
+    # sees what an earlier one left in the shared default profile.
+    profile = QWebEngineProfile()
+    page = QWebEnginePage(profile)
     view = QWebEngineView()
+    view.setPage(page)
     view.setAttribute(Qt.WidgetAttribute.WA_DontShowOnScreen, True)
     view.resize(960, 700)
     view.show()
@@ -192,7 +203,7 @@ def render_deck_pdf(
 
     def js(expr: str) -> object:
         box: dict[str, object] = {"v": None}
-        view.page().runJavaScript(expr, lambda v: box.__setitem__("v", v))
+        page.runJavaScript(expr, lambda v: box.__setitem__("v", v))
         timer = QElapsedTimer()
         timer.start()
         while box["v"] is None and timer.elapsed() < 4000:
@@ -219,6 +230,7 @@ def render_deck_pdf(
         ready_js = (
             "window._reveal_done === true && window._mathjax_done === true"
             " && window._diagrams_done === true"
+            " && document.fonts.status === 'loaded'"
             " && document.querySelectorAll('.pdf-page').length > 0"
         )
         ready_clock = QElapsedTimer()
@@ -238,8 +250,8 @@ def render_deck_pdf(
             state["ok"] = ok
             state["printed"] = True
 
-        view.page().pdfPrintingFinished.connect(on_printed)
-        view.page().printToPdf(str(out_path), layout)
+        page.pdfPrintingFinished.connect(on_printed)
+        page.printToPdf(str(out_path), layout)
         print_clock = QElapsedTimer()
         print_clock.start()
         while (
@@ -248,7 +260,10 @@ def render_deck_pdf(
         ):
             app.processEvents(QEventLoop.ProcessEventsFlag.AllEvents, 30)
     finally:
+        # The profile must outlive its page, and the page its view's use.
         view.deleteLater()
+        page.deleteLater()
+        profile.deleteLater()
         pump(20)
         _remove_temp(tmp, pump)
 
