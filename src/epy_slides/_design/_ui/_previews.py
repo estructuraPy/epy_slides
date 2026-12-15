@@ -1,24 +1,21 @@
-"""Small QPainter previews for the slide-layout picker and theme gallery.
+"""Small QPainter previews for the slide-layout picker.
 
 No web rendering is involved: a *layout* preview is a neutral schematic of the
-slide regions (so the user reads the slide TYPE at a glance), and a *theme*
-preview is a colour/typography swatch built straight from the :class:`Theme`
-palette (so the user reads the visual STYLE). Both are cheap QPainter draws
-that need only a running ``QApplication``, so the pickers stay instant and the
-previews are unit-testable offscreen.
+slide regions (so the user reads the slide TYPE at a glance). It is a cheap
+QPainter draw that needs only a running ``QApplication``, so the picker stays
+instant and the preview is unit-testable offscreen. The visual STYLE (identity)
+is chosen from the shared ``AppearanceGallery`` of ``epy_export`` instead.
 """
 
 from __future__ import annotations
 
 from PySide6.QtCore import QRectF, QSize, Qt
-from PySide6.QtGui import QColor, QFont, QPainter, QPen, QPixmap
+from PySide6.QtGui import QColor, QPainter, QPen, QPixmap
 
 from epy_slides._core import _slide_types as slide_types
-from epy_slides._core._themes_base import Theme
 
 # Default thumbnail sizes used by the pickers.
 LAYOUT_THUMB = QSize(104, 64)
-THEME_THUMB = QSize(176, 108)
 
 # Neutral schematic palette — theme-agnostic on purpose: the layout picker
 # chooses a *type*, not a *style*, so the schematic stays calm and legible.
@@ -172,87 +169,6 @@ def layout_preview(layout_id: str, size: QSize = LAYOUT_THUMB) -> QPixmap:
         p.setPen(pen)
         p.setBrush(Qt.BrushStyle.NoBrush)
         p.drawRoundedRect(card, 5.0, 5.0)
-    finally:
-        p.end()
-    return pix
-
-
-# --------------------------------------------------------------------------- #
-# Theme swatch
-# --------------------------------------------------------------------------- #
-def _color(value: str | None, fallback: str | QColor) -> QColor:
-    """Return a valid ``QColor`` from ``value`` (hex) or ``fallback``."""
-    if value:
-        c = QColor(value)
-        if c.isValid():
-            return c
-    return fallback if isinstance(fallback, QColor) else QColor(fallback)
-
-
-def _primary_family(stack: str | None) -> str:
-    """Return the first family from a CSS ``font-family`` stack string."""
-    if not stack:
-        return ""
-    return stack.split(",")[0].strip().strip('"').strip("'")
-
-
-def theme_preview(theme: Theme, size: QSize = THEME_THUMB) -> QPixmap:
-    """Return a colour/typography swatch thumbnail for ``theme``."""
-    cv = theme.css_vars
-    qp = theme.qt_palette
-    bg = _color(cv.get("bg") or qp.get("Window"), "#ffffff")
-    fg = _color(cv.get("fg") or qp.get("WindowText"), "#222222")
-    muted = _color(cv.get("fg-muted"), fg)
-    heading = _color(cv.get("heading-color") or qp.get("WindowText"), fg)
-    accent = _color(cv.get("link") or qp.get("Highlight"), "#4c6ef5")
-    border = _color(cv.get("border"), "#cccccc")
-    code_bg = _color(cv.get("bg-soft") or cv.get("code-bg"), "#f0f0f0")
-    head_family = _primary_family(
-        cv.get("font-family-headings") or cv.get("font-family-text")
-    )
-
-    pix = QPixmap(size)
-    pix.fill(Qt.GlobalColor.transparent)
-    p = QPainter(pix)
-    try:
-        p.setRenderHint(QPainter.RenderHint.Antialiasing, True)
-        w, h = float(size.width()), float(size.height())
-        m = 3.0
-        card = QRectF(m, m, w - 2 * m, h - 2 * m)
-        _rounded(p, card, bg, 7.0)
-
-        inner = card.adjusted(11, 14, -11, -10)
-        x, y, iw, ih = inner.x(), inner.y(), inner.width(), inner.height()
-
-        font = QFont(head_family) if head_family else QFont()
-        font.setPixelSize(max(12, int(ih * 0.42)))
-        font.setBold(True)
-        p.setFont(font)
-        p.setPen(heading)
-        p.drawText(
-            QRectF(x, y, iw, ih * 0.5),
-            int(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop),
-            "Aa",
-        )
-        _rounded(p, QRectF(x, y + ih * 0.50, iw * 0.42, 3.0), accent, 1.5)
-        _rounded(p, QRectF(x, y + ih * 0.64, iw * 0.90, 3.5), muted, 1.5)
-        _rounded(p, QRectF(x, y + ih * 0.76, iw * 0.72, 3.5), muted, 1.5)
-        _rounded(p, QRectF(x, y + ih * 0.88, iw * 0.30, 6.0), code_bg, 2.0)
-
-        dots = [accent, heading, _color(cv.get("table-header-bg"), accent)]
-        for i, col in enumerate(dots):
-            _rounded(
-                p,
-                QRectF(card.right() - 13 - i * 9, card.y() + 9, 6.0, 6.0),
-                col,
-                3.0,
-            )
-
-        pen = QPen(border)
-        pen.setWidthF(1.0)
-        p.setPen(pen)
-        p.setBrush(Qt.BrushStyle.NoBrush)
-        p.drawRoundedRect(card, 7.0, 7.0)
     finally:
         p.end()
     return pix
