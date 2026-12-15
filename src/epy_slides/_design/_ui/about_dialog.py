@@ -119,14 +119,6 @@ class AboutDialog(QDialog):
         author_name_lbl.setAlignment(Qt.AlignmentFlag.AlignHCenter)
         root.addWidget(author_name_lbl)
 
-        email_lbl = QLabel(
-            '<a href="mailto:ahnavarro@anmingenieria.com">'
-            "ahnavarro@anmingenieria.com</a>"
-        )
-        email_lbl.setOpenExternalLinks(True)
-        email_lbl.setAlignment(Qt.AlignmentFlag.AlignHCenter)
-        root.addWidget(email_lbl)
-
         linkedin_lbl = QLabel(
             '<a href="https://www.linkedin.com/in/ahnavarro">'
             "linkedin.com/in/ahnavarro</a>"

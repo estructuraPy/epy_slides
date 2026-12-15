@@ -74,7 +74,7 @@ def _read_pyproject_version() -> str:
 PKG_NAME = "epy-slides"
 PKG_VERSION = _read_pyproject_version()
 PKG_ARCH = "all"
-MAINTAINER = "Ing. Angel Navarro-Mora M.Sc. <ahnavarro@anmingenieria.com>"
+MAINTAINER = "Ing. Angel Navarro-Mora M.Sc. <name@example.com>"
 DESCRIPTION_SHORT = "Markdown slide editor with reveal.js preview and PDF/HTML/PPTX export"
 DESCRIPTION_LONG = """\
  epy_slides is a desktop Markdown slide editor built with PySide6.
