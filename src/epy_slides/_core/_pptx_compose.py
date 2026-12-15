@@ -616,6 +616,17 @@ def _style_titles(xml: str, theme: Theme, is_first: bool) -> str:
         * 100
     )
 
+    role = params.get("highlight")
+    mark = (
+        None
+        if role is None
+        else (
+            "<a:highlight>"
+            f'<a:srgbClr val="{_srgb(theme, role)}"/>'
+            "</a:highlight>"
+        )
+    )
+
     def fix(match: re.Match[str]) -> str:
         shape = match.group(0)
         if not _is_title(shape):
@@ -625,7 +636,14 @@ def _style_titles(xml: str, theme: Theme, is_first: bool) -> str:
             lambda m: f'<a:pPr{m.group(1)} algn="{algn}"{m.group(2)}>',
             shape,
         )
-        return re.sub(r"<a:rPr(?![^>]*\bsz=)", f'<a:rPr sz="{sz}"', shape)
+        shape = re.sub(r"<a:rPr(?![^>]*\bsz=)", f'<a:rPr sz="{sz}"', shape)
+        if mark is None:
+            return shape
+        return re.sub(
+            r"<a:rPr\b([^>]*?)\s*/>",
+            lambda m: f"<a:rPr{m.group(1)}>{mark}</a:rPr>",
+            shape,
+        )
 
     return re.sub(r"<p:sp>.*?</p:sp>", fix, xml, flags=re.DOTALL)
 
