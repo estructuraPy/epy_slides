@@ -14,6 +14,7 @@
     "svg_view": [160, 90],
     "pptx_title_pt": 32.0,
     "pptx_align": {"left": "l", "center": "ctr", "right": "r"},
+    "pptx_anchor": {"top": "t", "middle": "ctr", "bottom": "b"},
     "pptx_transitions": {"none": "", "slide": "<p:transition spd=\"med\"><p:push dir=\"l\"/></p:transition>", "fade": "<p:transition spd=\"med\"><p:fade/></p:transition>", "convex": "<p:transition spd=\"med\"><p:zoom dir=\"in\"/></p:transition>", "concave": "<p:transition spd=\"med\"><p:zoom dir=\"out\"/></p:transition>", "zoom": "<p:transition spd=\"med\"><p:zoom dir=\"in\"/></p:transition>"},
     "pptx_theme_colors": {"dk1": "ink", "lt1": "page", "dk2": "secondary", "lt2": "soft", "accent1": "primary", "accent2": "secondary", "accent3": "accent", "accent4": "muted", "accent5": "rule", "accent6": "ink", "hlink": "secondary", "folHlink": "muted"},
     "pptx_frame": {"line": "rule", "fill": "soft", "line_pt": 1.0}

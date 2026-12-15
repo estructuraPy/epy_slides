@@ -369,6 +369,22 @@ def simplify_components_for_export(source: str) -> str:
     return "\n".join(out) + ("\n" if source.endswith("\n") else "")
 
 
+def _background_region_ahead(
+    lines: list[str], start: int
+) -> tuple[str, _slide_types.Region] | None:
+    """Return the type and background region the next layout directive names.
+
+    Looks at the first non-blank line from ``start``: when it is a layout
+    directive of a type that has a background-image region, that pair.
+    """
+    nxt = next((ln for ln in lines[start:] if ln.strip()), "")
+    match = _LAYOUT_RE.match(nxt)
+    if match is None:
+        return None
+    region = _slide_types.background_region(match.group("name"))
+    return None if region is None else (match.group("name"), region)
+
+
 def expand_for_pptx(source: str) -> str:
     """Prepare slide Markdown for Pandoc's PowerPoint writer.
 
@@ -433,12 +449,19 @@ def expand_for_pptx(source: str) -> str:
             last_heading_idx = len(out)
             out.append(line)
             i += 1
-            if bg_src:
+            if bg_src and (ahead := _background_region_ahead(lines, i)):
+                # A grid type names its background region: the picture is
+                # written as that region's scratch slide, which the composer
+                # places at the back of the slide, behind the title.
+                bg_type, bg_region = ahead
+                marker = _slide_types.region_marker(bg_type, bg_region.id)
+                out.extend(["", f"## {marker}", "", f"![]({bg_src})"])
+            elif bg_src:
                 # The pptx writer drops reveal background images, so a
-                # full-bleed cover would lose its picture entirely. Re-add it
-                # as an inline image so the PowerPoint slide still shows it.
-                # A caption written after it would start a slide of its own,
-                # so it travels as the image's own caption instead.
+                # cover on any other slide would lose its picture entirely.
+                # Re-add it as an inline image so the PowerPoint slide still
+                # shows it. A caption written after it would start a slide of
+                # its own, so it travels as the image's own caption instead.
                 caption = ""
                 nxt = next(
                     (

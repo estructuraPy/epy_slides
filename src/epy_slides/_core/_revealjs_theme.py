@@ -131,22 +131,6 @@ def reveal_css_for(theme: Theme) -> str:
 .reveal .slides section img {{
   max-width: 100%; max-height: 68vh; object-fit: contain;
 }}
-/* Una lamina con su leyenda ocupa la diapositiva: la imagen manda y la
-   leyenda se acomoda debajo, asi el detalle constructivo se lee. */
-.reveal .slides section.slide-image-caption img {{ max-height: 72vh; }}
-/* En el PDF la seccion de impresion fija una altura y recorta: la imagen del
-   layout image-caption tiene que llenar ese alto, no quedarse en su tamano
-   natural. */
-html.print-pdf .reveal .slides .pdf-page > section.slide-image-caption img {{
-  max-height: 78vh !important; height: 78vh !important; width: auto !important;
-  object-fit: contain !important;
-}}
-.reveal .slides section .slide-image-left img,
-.reveal .slides section .slide-image-right img {{ max-height: 70vh; }}
-/* A full-bleed background image must cover, not overflow. */
-.reveal .slides section.slide-image-fullbleed img {{
-  max-height: 100vh; width: 100%; object-fit: cover;
-}}
 .reveal .columns {{
   display: flex; flex-direction: row; gap: 1.2em; align-items: flex-start;
 }}
@@ -160,17 +144,6 @@ html.print-pdf .reveal .slides .pdf-page > section.slide-image-caption img {{
   max-height: 8%; opacity: 0.9; z-index: 10;
 }}
 {callouts}
-.reveal .slide-image-left .columns {{
-  display: grid; grid-template-columns: 42% 1fr; align-items: center;
-}}
-.reveal .slide-image-right .columns {{
-  display: grid; grid-template-columns: 1fr 42%; align-items: center;
-}}
-.reveal .slide-quote-portrait .columns {{
-  display: grid; grid-template-columns: 30% 1fr; align-items: center;
-}}
-.reveal .slide-image-left img, .reveal .slide-image-right img,
-.reveal .slide-quote-portrait img {{ width: 100%; border-radius: 8px; }}
 .reveal .mermaid, .reveal .nomnoml {{ text-align: center; margin: 0.4em 0; }}
 .reveal .mermaid svg, .reveal .nomnoml svg {{
   display: inline-block; max-height: 62vh;
@@ -195,20 +168,6 @@ html.print-pdf .reveal .slides .pdf-page > section.slide-image-caption img {{
   justify-content: center; align-items: center; text-align: center;
 }}
 .reveal .slides > section.slide-quote {{ justify-content: center; }}
-.reveal .slides > section.slide-image-fullbleed {{
-  justify-content: center; align-items: center;
-}}
-/* A title over a full-bleed image needs a legible plate so it reads on any
-   photo and in any theme (dark text on a busy image would vanish). */
-.reveal .slides section.slide-image-fullbleed h1,
-.reveal .slides section.slide-image-fullbleed h2 {{
-  color: #ffffff;
-  background: rgba(0, 0, 0, 0.5);
-  padding: 0.2em 0.6em; border: none; border-radius: 10px;
-  box-shadow: 0 2px 14px rgba(0, 0, 0, 0.45);
-  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.7);
-  -webkit-box-decoration-break: clone; box-decoration-break: clone;
-}}
 """ + (
         design_css(theme, scope=".reveal ")
         + _slide_types.type_css()

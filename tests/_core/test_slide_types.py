@@ -65,6 +65,8 @@ def test_type_css_places_every_region_of_every_grid_type() -> None:
         if slide.placement != "grid":
             continue
         for region in slide.regions:
+            if st.background_region(slide.id) is region:
+                continue
             x, y, w, h = region.rect
             rule = re.search(
                 rf"section\.slide-{slide.id} {re.escape(region.match)} "
@@ -81,3 +83,29 @@ def test_a_region_with_alignment_and_scale_emits_them() -> None:
     assert "text-align:" in css
     assert "justify-content:" in css
     assert "font-size:calc(1em *" in css
+
+
+def test_a_background_region_is_found_only_where_declared() -> None:
+    back = st.background_region("image-fullbleed")
+    assert back is not None
+    assert back.match.startswith(st.metric("marker_token"))
+    assert st.background_region("blank") is None
+
+
+def test_fit_panel_layer_and_rows_are_declared_and_emitted() -> None:
+    css = st.type_css()
+    assert st.metric("fit_css")["cover"] in css
+    assert st.metric("panel_css") in css
+    regions = [r for t in st.types().values() for r in t.regions]
+    assert any(r.fit == "cover" for r in regions)
+    assert any(r.panel for r in regions)
+    assert any(r.layer == "back" for r in regions)
+    assert any(r.rows == "fit" for r in regions)
+
+
+def test_the_image_caption_skeleton_writes_a_picture() -> None:
+    assert "![](x.png)" in st.skeleton("image-caption", {"figure": "x.png"})
+
+
+def test_process_steps_increment_the_step_counter() -> None:
+    assert "counter-increment:epystep" in st.type_css()

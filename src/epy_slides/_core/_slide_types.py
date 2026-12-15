@@ -28,6 +28,7 @@ __all__ = [
     "Region",
     "SlideType",
     "UnknownSlideTypeError",
+    "background_region",
     "centered_types",
     "get",
     "kind_takes",
@@ -60,6 +61,11 @@ class Region:
         align: Horizontal text alignment (``grid`` placement only).
         valign: Vertical alignment (``grid`` placement only).
         scale: Font-size multiplier (``grid`` placement only).
+        fit: How an image fills its region: ``cover`` crops the image to
+            fill it, ``contain`` shows the whole image inside it.
+        panel: Whether the region is drawn as a framed panel.
+        layer: ``back`` puts the region behind the slide's other shapes.
+        rows: ``fit`` stretches a table's rows to the region's height.
     """
 
     id: str
@@ -70,6 +76,10 @@ class Region:
     align: str | None
     valign: str | None
     scale: float | None
+    fit: str | None
+    panel: bool
+    layer: str | None
+    rows: str | None
 
 
 @dataclass(frozen=True)
@@ -85,6 +95,7 @@ class SlideType:
     regions: tuple[Region, ...]
     skeleton: str
     css: tuple[tuple[str, str], ...]
+    overlay: dict[str, Any] | None
 
     def region(self, region_id: str) -> Region:
         """Return the region named ``region_id`` of this type."""
@@ -125,6 +136,10 @@ def _region(region_id: str, raw: dict[str, Any]) -> Region:
         align=raw.get("align"),
         valign=raw.get("valign"),
         scale=raw.get("scale"),
+        fit=raw.get("fit"),
+        panel=bool(raw.get("panel", False)),
+        layer=raw.get("layer"),
+        rows=raw.get("rows"),
     )
 
 
@@ -148,8 +163,22 @@ def types() -> dict[str, SlideType]:
             ),
             skeleton=raw["skeleton"],
             css=tuple((sel, decl) for sel, decl in raw.get("css", [])),
+            overlay=raw.get("overlay"),
         )
     return out
+
+
+def background_region(type_id: str) -> Region | None:
+    """Return the region of ``type_id`` that is the slide's background image.
+
+    The region whose ``match`` starts with the marker token is painted by
+    reveal behind the slide; PowerPoint has no such thing, so the composer
+    places it as a picture at the back. ``None`` when the type has none.
+    """
+    mark = metric("marker_token")
+    return next(
+        (r for r in get(type_id).regions if r.match.startswith(mark)), None
+    )
 
 
 def layout_ids() -> tuple[str, ...]:
@@ -243,8 +272,16 @@ def _pct(value: float) -> str:
     return f"{value:g}%"
 
 
-def _region_rule(slide: SlideType, region: Region) -> tuple[str, str]:
-    """Return the placement rule of one region of a ``grid`` type."""
+def _region_rules(
+    slide: SlideType, region: Region
+) -> list[tuple[str, str]]:
+    """Return the placement rules of one region of a ``grid`` type.
+
+    A region that marks a slide background (its ``match`` starts with the
+    marker token) has no box to place: reveal paints it behind the slide.
+    """
+    if region.match.startswith(metric("marker_token")):
+        return []
     valign = metric("valign_css")
     x, y, w, h = region.rect
     decls = [
@@ -264,8 +301,13 @@ def _region_rule(slide: SlideType, region: Region) -> tuple[str, str]:
         decls.append(f"justify-content:{valign[region.valign]}")
     if region.scale:
         decls.append(f"font-size:calc(1em * {region.scale:g})")
+    if region.panel:
+        decls.append(metric("panel_css"))
     selector = f".reveal .slides section.slide-{slide.id} {region.match}"
-    return selector, "; ".join(decls) + ";"
+    rules = [(selector, "; ".join(decls) + ";")]
+    if region.fit:
+        rules.append((f"{selector} img", metric("fit_css")[region.fit]))
+    return rules
 
 
 def type_css() -> str:
@@ -281,6 +323,7 @@ def type_css() -> str:
     ]
     for slide in types().values():
         if slide.placement == "grid":
-            rules.extend(_region_rule(slide, r) for r in slide.regions)
+            for region in slide.regions:
+                rules.extend(_region_rules(slide, region))
         rules.extend(slide.css)
     return "\n".join(f"{sel} {{ {decl} }}" for sel, decl in rules) + "\n"

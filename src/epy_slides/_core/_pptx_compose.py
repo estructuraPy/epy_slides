@@ -38,6 +38,8 @@ _SHAPE_RE = re.compile(
 _REL_ATTR_RE = re.compile(r'\br:(embed|id|link)="(rId\d+)"')
 _ID_RE = re.compile(r'(<p:cNvPr id=")(\d+)(")')
 _EMU_PT = 12700
+_INSET = 45720
+_INSET_PANEL = 137160
 _BULLET = '<a:buFont typeface="Arial"/><a:buChar char="&#8226;"/>'
 
 
@@ -294,12 +296,12 @@ def _place_text(
         count=1,
         flags=re.DOTALL,
     )
-    anchor = {"top": "t", "middle": "ctr", "bottom": "b"}[
-        region.valign or "top"
-    ]
+    anchor = _treatments.metric("pptx_anchor")[region.valign or "top"]
+    inset = _INSET_PANEL if region.panel else _INSET
     body = (
-        f'<a:bodyPr wrap="square" lIns="45720" tIns="45720" rIns="45720" '
-        f'bIns="45720" anchor="{anchor}"><a:normAutofit/></a:bodyPr>'
+        f'<a:bodyPr wrap="square" lIns="{inset}" tIns="{inset}" '
+        f'rIns="{inset}" bIns="{inset}" anchor="{anchor}">'
+        "<a:normAutofit/></a:bodyPr>"
     )
     shape_xml = re.sub(
         r"<a:bodyPr\b[^>]*?(/>|>.*?</a:bodyPr>)",
@@ -309,7 +311,7 @@ def _place_text(
         flags=re.DOTALL,
     )
     geom = "rect"
-    paint = "<a:noFill/>"
+    paint = _panel_paint(theme) if region.panel else "<a:noFill/>"
     sp_pr = (
         f"<p:spPr>{_xfrm(*rect_emu)}"
         f'<a:prstGeom prst="{geom}"><a:avLst/></a:prstGeom>{paint}</p:spPr>'
@@ -327,8 +329,26 @@ def _place_text(
     return _paragraphs(shape_xml, align, base_pt * (region.scale or 1.0))
 
 
-def _place_table(shape_xml: str, rect_emu: tuple[int, int, int, int]) -> str:
-    """Fit a table frame to the region, scaling its columns to the width."""
+def _panel_paint(theme: Theme) -> str:
+    """Return the fill and outline of a framed panel, from the treatments."""
+    frame = _treatments.metric("pptx_frame")
+    width = round(float(frame["line_pt"]) * _EMU_PT)
+    return (
+        f'<a:solidFill><a:srgbClr val="{_srgb(theme, frame["fill"])}"/>'
+        f'</a:solidFill><a:ln w="{width}"><a:solidFill>'
+        f'<a:srgbClr val="{_srgb(theme, frame["line"])}"/>'
+        "</a:solidFill></a:ln>"
+    )
+
+
+def _place_table(
+    shape_xml: str,
+    rect_emu: tuple[int, int, int, int],
+    region: _slide_types.Region,
+    base_pt: float,
+    size: tuple[int, int],
+) -> str:
+    """Fit a table frame to the region: columns, text size and row height."""
     x, y, w, h = rect_emu
     cols = [int(c) for c in re.findall(r'<a:gridCol w="(\d+)"', shape_xml)]
     total = sum(cols) or 1
@@ -341,19 +361,59 @@ def _place_table(shape_xml: str, rect_emu: tuple[int, int, int, int]) -> str:
     shape_xml = re.sub(
         r"<p:nvPr>\s*<p:ph[^>]*/>\s*</p:nvPr>", "<p:nvPr />", shape_xml
     )
+    sz = round(base_pt * (region.scale or 1.0) * 100)
+    shape_xml = re.sub(r"<a:rPr(?![^>]*\bsz=)", f'<a:rPr sz="{sz}"', shape_xml)
+    shape_xml = re.sub(
+        r"<a:endParaRPr(?![^>]*\bsz=)", f'<a:endParaRPr sz="{sz}"', shape_xml
+    )
+    rows = len(re.findall(r"<a:tr\b", shape_xml))
+    if region.rows == "fit" and rows:
+        cap = round(
+            float(_slide_types.metric("pptx_table_row_max_pct"))
+            * size[1]
+            / 100.0
+        )
+        height = min(h // rows, cap)
+        shape_xml = re.sub(r'<a:tr h="\d+"', f'<a:tr h="{height}"', shape_xml)
+        y += (h - height * rows) // 2
+        h = height * rows
     return _set_xfrm(shape_xml, _xfrm(x, y, w, h))
 
 
-def _place_picture(shape_xml: str, rect_emu: tuple[int, int, int, int]) -> str:
-    """Fit a picture inside the region, keeping its aspect ratio."""
+def _place_picture(
+    shape_xml: str, rect_emu: tuple[int, int, int, int], fit: str | None
+) -> str:
+    """Fit a picture to the region: crop to fill it (cover) or keep it whole.
+
+    ``cover`` crops the picture to the region's aspect ratio (a ``srcRect``)
+    and fills the region; anything else keeps the whole picture inside the
+    region, centred, at its own aspect ratio.
+    """
     x, y, w, h = rect_emu
     ext = re.search(r'<a:ext cx="(\d+)" cy="(\d+)"', shape_xml)
     assert ext is not None  # Pandoc sizes every picture it writes
     cx, cy = int(ext.group(1)), int(ext.group(2))
-    scale = min(w / cx, h / cy)
-    nw, nh = round(cx * scale), round(cy * scale)
-    x, y = x + (w - nw) // 2, y + (h - nh) // 2
-    w, h = nw, nh
+    if fit == "cover":
+        scale = max(w / cx, h / cy)
+        crop_x = (1.0 - w / (cx * scale)) / 2.0
+        crop_y = (1.0 - h / (cy * scale)) / 2.0
+        crop = (
+            f'<a:srcRect l="{round(crop_x * 100000)}" '
+            f't="{round(crop_y * 100000)}" r="{round(crop_x * 100000)}" '
+            f'b="{round(crop_y * 100000)}"/>'
+        )
+        shape_xml = re.sub(
+            r"(<a:blip\b[^>]*/>|<a:blip\b[^>]*>.*?</a:blip>)",
+            lambda m: m.group(1) + crop,
+            shape_xml,
+            count=1,
+            flags=re.DOTALL,
+        )
+    else:
+        scale = min(w / cx, h / cy)
+        nw, nh = round(cx * scale), round(cy * scale)
+        x, y = x + (w - nw) // 2, y + (h - nh) // 2
+        w, h = nw, nh
     shape_xml = re.sub(
         r"<p:nvPr>\s*<p:ph[^>]*/>\s*</p:nvPr>", "<p:nvPr />", shape_xml
     )
@@ -386,9 +446,9 @@ def _carry_over(
         if _is_title(shape):
             continue
         if shape.startswith("<p:pic>"):
-            shape = _place_picture(shape, rect)
+            shape = _place_picture(shape, rect, region.fit)
         elif shape.startswith("<p:graphicFrame>"):
-            shape = _place_table(shape, rect)
+            shape = _place_table(shape, rect, region, base_pt, size)
         else:
             shape = _place_text(shape, rect, region, base_pt, theme)
 
@@ -455,29 +515,90 @@ def _place_regions(parts: dict[str, bytes], theme: Theme) -> None:
     for host_name, scratch, region, _ in batches:
         placed = _carry_over(parts, host_name, scratch, region, size, theme)
         xml = parts[host_name].decode("utf-8")
-        parts[host_name] = xml.replace(
-            "</p:spTree>", placed + "</p:spTree>", 1
-        ).encode("utf-8")
+        if region.layer == "back":
+            at = _back_of(xml)
+            xml = xml[:at] + placed + xml[at:]
+        else:
+            xml = xml.replace("</p:spTree>", placed + "</p:spTree>", 1)
+        parts[host_name] = xml.encode("utf-8")
     for host_name, kind in slide_type.items():
         title = kind.region("title")
         xml = parts[host_name].decode("utf-8")
-        parts[host_name] = _retarget_title(xml, _emu(title.rect, size)).encode(
-            "utf-8"
-        )
+        xml = _retarget_title(xml, _emu(title.rect, size), title.valign)
+        if kind.overlay:
+            xml = _overlay(xml, kind.overlay, size)
+        parts[host_name] = xml.encode("utf-8")
     for scratch in scratch_slides:
         _remove_slide(parts, scratch)
 
 
-def _retarget_title(xml: str, rect_emu: tuple[int, int, int, int]) -> str:
-    """Place a slide's title placeholder at the title region's rectangle."""
+def _back_of(xml: str) -> int:
+    """Return where the back of a slide's shape tree starts."""
+    anchor = re.search(r"</p:grpSpPr>|<p:grpSpPr\s*/>", xml)
+    assert anchor is not None  # every slide declares its group
+    return anchor.end()
+
+
+def _retarget_title(
+    xml: str, rect_emu: tuple[int, int, int, int], valign: str | None
+) -> str:
+    """Place a slide's title at the title region and anchor its text."""
+    anchor = _treatments.metric("pptx_anchor")[valign or "top"]
 
     def fix(match: re.Match[str]) -> str:
         shape = match.group(0)
-        return (
-            _set_xfrm(shape, _xfrm(*rect_emu)) if _is_title(shape) else shape
+        if not _is_title(shape):
+            return shape
+        shape = _set_xfrm(shape, _xfrm(*rect_emu))
+        return re.sub(
+            r"<a:bodyPr\b[^>]*?(/>|>.*?</a:bodyPr>)",
+            f'<a:bodyPr anchor="{anchor}"><a:normAutofit/></a:bodyPr>',
+            shape,
+            count=1,
+            flags=re.DOTALL,
         )
 
     return re.sub(r"<p:sp>.*?</p:sp>", fix, xml, flags=re.DOTALL)
+
+
+def _tint(shape_xml: str, colour: str) -> str:
+    """Give every text run of a shape the colour ``colour`` (``RRGGBB``)."""
+    fill = f'<a:solidFill><a:srgbClr val="{colour}"/></a:solidFill>'
+
+    def tint(match: re.Match[str]) -> str:
+        attrs, closed = match.group(1), match.group(2)
+        tail = "</a:rPr>" if closed else ""
+        return f"<a:rPr{attrs}>{fill}{tail}"
+
+    return re.sub(r"<a:rPr\b([^>/]*)(/?)>", tint, shape_xml)
+
+
+def _overlay(xml: str, overlay: dict, size: tuple[int, int]) -> str:
+    """Put a translucent scrim behind a slide's text and tint the text.
+
+    The scrim sits just above the slide's back layer (its picture) and
+    below the title, which is how a caption stays legible on any photo.
+    """
+    x, y, w, h = _emu(tuple(overlay["rect"]), size)
+    colour = overlay["fill"].lstrip("#").upper()
+    scrim = (
+        f'<p:sp><p:nvSpPr><p:cNvPr id="{_next_id(xml)}" name="scrim"/>'
+        "<p:cNvSpPr/><p:nvPr/></p:nvSpPr><p:spPr>"
+        f'{_xfrm(x, y, w, h)}<a:prstGeom prst="rect"><a:avLst/></a:prstGeom>'
+        f'<a:solidFill><a:srgbClr val="{colour}">'
+        f'<a:alpha val="{round(float(overlay["alpha"]) * 100000)}"/>'
+        "</a:srgbClr></a:solidFill><a:ln><a:noFill/></a:ln></p:spPr></p:sp>"
+    )
+    text = overlay["text"].lstrip("#").upper()
+    body = re.sub(
+        r"<p:sp>.*?</p:sp>",
+        lambda m: _tint(m.group(0), text),
+        xml,
+        flags=re.DOTALL,
+    )
+    pics = list(re.finditer(r"<p:pic>.*?</p:pic>", body, flags=re.DOTALL))
+    at = pics[-1].end() if pics else _back_of(body)
+    return body[:at] + scrim + body[at:]
 
 
 # ------------------------------------------------------------- treatment
@@ -509,6 +630,54 @@ def _style_titles(xml: str, theme: Theme, is_first: bool) -> str:
     return re.sub(r"<p:sp>.*?</p:sp>", fix, xml, flags=re.DOTALL)
 
 
+def _compose_title_slide(xml: str, size: tuple[int, int], theme: Theme) -> str:
+    """Place the title slide's placeholders from the ``title`` type's regions.
+
+    The title takes its own rectangle; the subtitle placeholder (which
+    Pandoc fills with the subtitle and the author) spans the subtitle and
+    author rectangles; the date placeholder takes the date rectangle.
+    """
+    kind = _slide_types.get("title")
+    title, sub, author, date = (
+        kind.region(r) for r in ("title", "subtitle", "author", "date")
+    )
+    base_pt = float(_slide_types.metric("pptx_base_pt"))
+    algn = _treatments.metric("pptx_align")[
+        _treatments.treatment(theme.treatment)["title_slide"]["align"]
+    ]
+    top = min(sub.rect[1], author.rect[1])
+    bottom = max(sub.rect[1] + sub.rect[3], author.rect[1] + author.rect[3])
+    boxes = {
+        "ctrTitle": (title.rect, title.valign),
+        "subTitle": (
+            (sub.rect[0], top, sub.rect[2], bottom - top),
+            sub.valign,
+        ),
+        "dt": (date.rect, date.valign),
+    }
+
+    def fix(match: re.Match[str]) -> str:
+        shape = match.group(0)
+        kind_ph = re.search(r'<p:ph\b[^>]*type="(\w+)"', shape)
+        if kind_ph is None or kind_ph.group(1) not in boxes:
+            return shape
+        rect, valign = boxes[kind_ph.group(1)]
+        anchor = _treatments.metric("pptx_anchor")[valign or "top"]
+        shape = _set_xfrm(shape, _xfrm(*_emu(rect, size)))
+        shape = re.sub(
+            r"<a:bodyPr\b[^>]*?(/>|>.*?</a:bodyPr>)",
+            f'<a:bodyPr anchor="{anchor}"><a:normAutofit/></a:bodyPr>',
+            shape,
+            count=1,
+            flags=re.DOTALL,
+        )
+        if kind_ph.group(1) == "ctrTitle":
+            return shape
+        return _paragraphs(shape, algn, base_pt * (sub.scale or 1.0))
+
+    return re.sub(r"<p:sp>.*?</p:sp>", fix, xml, flags=re.DOTALL)
+
+
 def _apply_treatment(
     parts: dict[str, bytes], theme: Theme, transition: str | None
 ) -> None:
@@ -529,6 +698,8 @@ def _apply_treatment(
             anchor = re.search(r"</p:grpSpPr>|<p:grpSpPr\s*/>", xml)
             assert anchor is not None  # every slide declares its group
             xml = xml[: anchor.end()] + decor + xml[anchor.end() :]
+        if first:
+            xml = _compose_title_slide(xml, size, theme)
         xml = _style_titles(xml, theme, first)
         if move:
             xml = xml.replace("</p:sld>", move + "</p:sld>", 1)

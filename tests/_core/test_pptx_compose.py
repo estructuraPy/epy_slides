@@ -21,7 +21,10 @@ NS = {
     "p": "http://schemas.openxmlformats.org/presentationml/2006/main",
     "r": "http://schemas.openxmlformats.org/officeDocument/2006/relationships",
 }
-FRONT = "---\ntitle: All types\nsubtitle: A specimen\ntheme: {theme}\n---\n"
+FRONT = (
+    "---\ntitle: All types\nsubtitle: A specimen\nauthor: Author Name\n"
+    "date: 2026\ntheme: {theme}\n---\n"
+)
 
 
 def deck_source(theme: str) -> str:
@@ -144,6 +147,22 @@ def test_no_scratch_slide_survives(corporate: Path) -> None:
         assert prefix not in ET.tostring(slide, encoding="unicode")
 
 
+def inside(
+    rect: tuple[float, ...], box: tuple[float, ...], tol: float
+) -> bool:
+    """Whether ``rect`` lies inside ``box``.
+
+    A contained picture or a fitted table is smaller than its region but
+    never outside it.
+    """
+    return (
+        rect[0] >= box[0] - tol
+        and rect[1] >= box[1] - tol
+        and rect[0] + rect[2] <= box[0] + box[2] + tol
+        and rect[1] + rect[3] <= box[1] + box[3] + tol
+    )
+
+
 @pytest.mark.parametrize("slide", GRID, ids=lambda s: s.id)
 def test_a_grid_type_places_each_region_at_its_rectangle(
     corporate: Path, slide: slide_types.SlideType
@@ -153,14 +172,7 @@ def test_a_grid_type_places_each_region_at_its_rectangle(
     tolerance = slide_types.metric("region_tolerance_pct")
     placed = [s["rect"] for s in shapes if s["rect"] is not None]
     for region in slide.regions:
-        near = [
-            r
-            for r in placed
-            if all(
-                abs(a - b) <= tolerance
-                for a, b in zip(r, region.rect, strict=True)
-            )
-        ]
+        near = [r for r in placed if inside(r, region.rect, tolerance)]
         assert near, (slide.id, region.id, region.rect, placed)
 
 
@@ -384,8 +396,35 @@ def test_a_caption_after_a_background_image_stays_on_its_slide() -> None:
 
     source = (
         '## T {background-image="a.png"}\n<!-- layout: image-fullbleed -->\n'
-        "\n::: {.r-caption}\nSeen from the south\n:::\n"
+        "\n:::: {.comp}\n::: {.region .r-caption}\nSeen from the south\n"
+        ":::\n::::\n"
     )
     out = expand_for_pptx(source)
-    assert "![Seen from the south](a.png)" in out
+    assert "![](a.png)" in out
+    assert "epy:image-fullbleed:image" in out
+    assert "epy:image-fullbleed:caption" in out
+    assert "Seen from the south" in out
     assert ":::" not in out
+
+
+def test_the_title_slide_is_composed_from_the_title_regions(
+    corporate: Path,
+) -> None:
+    size = size_of(corporate)
+    shapes = shapes_of(slides_of(corporate)[0], size)
+    kind = slide_types.get("title")
+    tol = slide_types.metric("region_tolerance_pct")
+    by_text = {s["text"]: s["rect"] for s in shapes}
+    title = by_text["All types"]
+    want = kind.region("title").rect
+    assert all(abs(a - b) <= tol for a, b in zip(title, want, strict=True))
+    date = by_text["2026"]
+    want = kind.region("date").rect
+    assert all(abs(a - b) <= tol for a, b in zip(date, want, strict=True))
+    sub = next(r for t, r in by_text.items() if "A specimen" in t)
+    assert sub[1] <= kind.region("subtitle").rect[1] + tol
+    assert sub[1] + sub[3] >= kind.region("author").rect[1] + tol
+
+
+def test_the_base_point_size_is_declared_data() -> None:
+    assert slide_types.metric("pptx_base_pt") == 24.0
