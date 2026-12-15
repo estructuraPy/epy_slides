@@ -242,7 +242,16 @@ def test_titles_follow_the_treatments_alignment(
 def test_a_highlighted_heading_marks_its_text_runs(
     creative: Path, corporate: Path
 ) -> None:
-    accent = _themes.get("creative").roles["accent"].lstrip("#").upper()
+    from epy_slides._core import _treatments
+    from epy_slides._core._epyson import _mix
+
+    theme = _themes.get("creative")
+    mix = _treatments.treatment("creative")["heading"]["highlight_mix"]
+    accent = (
+        _mix(theme.roles["accent"], theme.roles["page"], float(mix))
+        .lstrip("#")
+        .upper()
+    )
 
     def marks(path: Path) -> list[str]:
         return [

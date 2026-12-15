@@ -20,7 +20,7 @@ def test_theme_carries_roles_treatment_and_faces():
 
     from epy_slides._core._themes_base import FontFace
 
-    face = FontFace("Hand", 400, "normal", Path("hand.ttf"))
+    face = FontFace("Hand", 400, "normal", Path("hand.ttf"), ("body",))
     theme = BaseTheme(
         id="x", display_name="X", qt_palette={}, css_vars={},
         roles={"ink": "#000000"}, treatment="creative", faces=(face,),

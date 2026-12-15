@@ -24,9 +24,11 @@ from __future__ import annotations
 import re
 import zipfile
 from pathlib import Path
+from typing import Any
 from xml.etree import ElementTree as ET
 
 from epy_slides._core import _slide_types, _treatments
+from epy_slides._core._epyson import _mix
 from epy_slides._core._themes_base import Theme
 
 _REL_NS = "http://schemas.openxmlformats.org/package/2006/relationships"
@@ -604,6 +606,20 @@ def _overlay(xml: str, overlay: dict, size: tuple[int, int]) -> str:
 # ------------------------------------------------------------- treatment
 
 
+def _mark_colour(theme: Theme, role: str, params: dict[str, Any]) -> str:
+    """Return the title highlight's ``RRGGBB``, lightened toward the page.
+
+    PowerPoint can only highlight the full height of a line, where the
+    web deck paints a band over its lower third; blending the colour
+    toward the page by the treatment's ``highlight_mix`` keeps the visual
+    weight of the two close.
+    """
+    blended = _mix(
+        theme.roles[role], theme.roles["page"], float(params["highlight_mix"])
+    )
+    return blended.lstrip("#").upper()
+
+
 def _style_titles(xml: str, theme: Theme, is_first: bool) -> str:
     """Align and scale the title text as the treatment declares."""
     spec = _treatments.treatment(theme.treatment)
@@ -622,7 +638,7 @@ def _style_titles(xml: str, theme: Theme, is_first: bool) -> str:
         if role is None
         else (
             "<a:highlight>"
-            f'<a:srgbClr val="{_srgb(theme, role)}"/>'
+            f'<a:srgbClr val="{_mark_colour(theme, role, params)}"/>'
             "</a:highlight>"
         )
     )
