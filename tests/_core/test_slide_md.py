@@ -290,3 +290,44 @@ def test_simplify_handles_unterminated_div():
 def test_an_unterminated_callout_takes_the_rest_of_the_deck_as_its_body():
     out = expand_for_pptx("## S\n\n::: {.callout-note}\nstill open\n")
     assert "still open" in out
+
+
+def test_unknown_layout_raises_naming_the_types_offered():
+    import pytest
+
+    from epy_slides._core import _slide_types
+
+    with pytest.raises(_slide_types.UnknownSlideTypeError) as caught:
+        expand_for_revealjs("## T\n<!-- layout: no-such -->\n")
+    for type_id in _slide_types.layout_ids():
+        assert type_id in str(caught.value)
+    with pytest.raises(_slide_types.UnknownSlideTypeError):
+        expand_for_pptx("## T\n<!-- layout: no-such -->\n")
+
+
+def test_layouts_come_from_the_catalogue():
+    from epy_slides._core import _slide_md, _slide_types
+
+    assert _slide_types.layout_ids() == _slide_md.LAYOUTS
+    assert _slide_types.centered_types() == _slide_md._CENTERED
+
+
+def test_a_grid_slide_becomes_one_scratch_slide_per_region_for_pptx():
+    from epy_slides._core import _slide_types
+
+    out = expand_for_pptx(_slide_types.skeleton("three-column"))
+    markers = [ln for ln in out.splitlines() if "epy:" in ln]
+    assert markers == [
+        f"## {_slide_types.region_marker('three-column', r)}"
+        for r in ("first", "second", "third")
+    ]
+    assert out.startswith("## ")
+    assert ":::" not in out
+
+
+def test_a_flow_slide_is_not_split_for_pptx():
+    from epy_slides._core import _slide_types
+
+    out = expand_for_pptx(_slide_types.skeleton("two-column"))
+    assert "epy:" not in out
+    assert ".columns" in out

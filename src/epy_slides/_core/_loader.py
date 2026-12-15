@@ -1,11 +1,12 @@
-"""Canonical ``.epyson`` loader for epy_slides's bundled theme assets.
+"""Canonical ``.epyson`` loader for epy_slides's bundled assets.
 
-Every raw read of a theme layout, palette, or user-saved theme
-``.epyson`` file goes through this module -- no other module should
-hand-build a ``Path``/``importlib.resources`` lookup and call
-``json.load``/``read_text`` directly for these assets. Business logic
-(Theme construction, color math, Qt styling) lives in
-``epy_slides._core._epyson``, which consumes these loaders.
+Every raw read of the slide-type catalogue, the slide treatments or a
+user-saved theme ``.epyson`` file goes through this module -- no other
+module should hand-build a ``Path``/``importlib.resources`` lookup and
+call ``json.load``/``read_text`` directly for these assets. Business
+logic (Theme construction, colour math, Qt styling) lives in
+``epy_slides._core._epyson``, which consumes these loaders. The visual
+identities themselves are not read here: ePy Docs owns them.
 """
 from __future__ import annotations
 
@@ -14,71 +15,45 @@ from importlib import resources
 from pathlib import Path
 from typing import Any
 
-ASSETS_PACKAGE = "epy_slides._config._layouts"
-
-# Files in the themes/ asset folder that are not themable layouts.
-NON_LAYOUT_FILES = frozenset({"colors.epyson", "translations.epyson"})
+CATALOGS_PACKAGE = "epy_slides._config._catalogs"
+TREATMENTS_PACKAGE = "epy_slides._config._settings"
 
 
-def read_asset_json(filename: str) -> dict[str, Any]:
-    """Load and parse ``filename`` from the bundled themes asset package.
+def read_epyson(package: str, filename: str) -> dict[str, Any]:
+    """Load and parse ``filename`` from the bundled asset ``package``.
 
     Args:
-        filename: Asset filename (e.g. ``"corporate.epyson"``,
-            ``"colors.epyson"``).
+        package: Dotted name of a ``_config`` sub-package.
+        filename: Asset filename (e.g. ``"slide_types.epyson"``).
 
     Returns:
         Parsed JSON content.
 
     Raises:
-        FileNotFoundError: If ``filename`` does not exist in the bundled
-            asset package -- a broken/incomplete install, never silently
-            substituted with an empty mapping.
+        FileNotFoundError: If ``filename`` does not exist in ``package``
+            -- a broken or incomplete install, never silently substituted
+            with an empty mapping.
     """
-    asset = resources.files(ASSETS_PACKAGE).joinpath(filename)
+    asset = resources.files(package).joinpath(filename)
     try:
         text = asset.read_text(encoding="utf-8")
     except FileNotFoundError as exc:
         raise FileNotFoundError(
-            f"epy_slides theme asset '{filename}' not found in package "
-            f"'{ASSETS_PACKAGE}'. Reinstall epy_slides or check the "
-            f"bundled _config/_layouts/ folder -- no fallback data "
+            f"epy_slides asset '{filename}' not found in package "
+            f"'{package}'. Reinstall epy_slides -- no fallback data "
             f"exists."
         ) from exc
     return json.loads(text)
 
 
-def load_color_palettes() -> dict[str, dict[str, Any]]:
-    """Load the named colour palettes from the bundled ``colors.epyson``.
-
-    Returns:
-        ``color_palettes`` mapping: palette name -> RGB triplets by tier
-        (``primary``..``senary``).
-
-    Raises:
-        FileNotFoundError: If ``colors.epyson`` is missing from the
-            bundled asset package. Callout colors are visual/normative
-            data with no safe empty substitute -- a missing catalog must
-            surface, not silently degrade every callout to uncolored
-            defaults.
-    """
-    data = read_asset_json("colors.epyson")
-    return data.get("color_palettes", {})
+def read_slide_types() -> dict[str, Any]:
+    """Load the slide-type catalogue, the one source of the slide types."""
+    return read_epyson(CATALOGS_PACKAGE, "slide_types.epyson")
 
 
-def list_bundled_layout_files() -> list[str]:
-    """Return bundled theme layout filenames.
-
-    Excludes ``colors.epyson``/``translations.epyson`` (shared data, not
-    themable layouts).
-    """
-    pkg = resources.files(ASSETS_PACKAGE)
-    return sorted(
-        entry.name
-        for entry in pkg.iterdir()
-        if entry.name.endswith(".epyson")
-        and entry.name not in NON_LAYOUT_FILES
-    )
+def read_slide_treatments() -> dict[str, Any]:
+    """Load the per-identity slide treatments and their style parts."""
+    return read_epyson(TREATMENTS_PACKAGE, "slide_treatments.epyson")
 
 
 def read_user_theme_json(path: Path) -> dict[str, Any]:

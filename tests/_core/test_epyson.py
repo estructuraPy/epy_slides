@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+from pathlib import Path
 
 import pytest
 
@@ -15,13 +16,13 @@ from epy_slides._core._epyson import (
     build_epyson,
     delete_user_theme,
     is_dark,
-    load_layout_theme,
     load_user_theme,
     save_user_theme,
     user_theme_ids,
     user_themes_dir,
 )
 from epy_slides._core._themes_base import Theme
+from epy_slides.epy_suite_connect._adapters import docs_bridge
 
 
 @pytest.fixture
@@ -90,14 +91,35 @@ def test_is_dark_accepts_rgb_triplet():
     assert is_dark([255, 255, 255]) is False
 
 
-def test_load_layout_theme_returns_theme():
-    theme = load_layout_theme("corporate.epyson")
+def _identity_theme(layout_id: str = "corporate") -> Theme:
+    return epyson.theme_from_identity(docs_bridge.load_identity(layout_id))
+
+
+def test_theme_from_identity_returns_theme():
+    theme = _identity_theme()
     assert isinstance(theme, Theme)
     assert theme.id == "corporate"
     assert theme.css_vars["bg"].startswith("#")
     assert "Window" in theme.qt_palette
-    # Callout vars are resolved from the palette catalogue.
+    # Callout colours come from the owner's callout block.
     assert "callout-note-bg" in theme.css_vars
+    assert theme.treatment == "corporate"
+    assert {"page", "ink", "primary", "soft"} <= set(theme.roles)
+
+
+def test_theme_from_identity_reads_the_owners_colours():
+    identity = docs_bridge.load_identity("corporate")
+    theme = epyson.theme_from_identity(identity)
+    page = identity.layout["palette"]["page"]
+    assert theme.css_vars["bg"] == epyson._rgb_to_hex(page)
+
+
+def test_every_identity_embeds_its_font_files():
+    for layout_id in docs_bridge.list_layouts():
+        theme = _identity_theme(layout_id)
+        assert theme.faces
+        for face in theme.faces:
+            assert face.path.is_file()
 
 
 def _form_values() -> dict:
@@ -120,6 +142,7 @@ def _form_values() -> dict:
         "callouts": {
             "note": {"bg": "#EAF2FB", "border": "#2F6FBF"},
         },
+        "treatment": "creative",
     }
 
 
@@ -134,6 +157,7 @@ def test_build_epyson_shape_and_round_trip():
     theme = epyson._theme_from_raw(payload, "my-theme")
     assert theme.display_name == "My Theme"
     assert theme.css_vars["callout-note-bg"] == "#EAF2FB"
+    assert theme.treatment == "creative"
 
 
 def test_user_theme_ids_empty_when_no_dir(isolated_user_dir):
@@ -193,30 +217,18 @@ def test_user_themes_dir_is_under_epy_slides(qapp):
 def test_apply_palette_sets_window_color(qapp):
     from PySide6.QtGui import QPalette
 
-    theme = load_layout_theme("corporate.epyson")
+    theme = _identity_theme()
     epyson.apply_palette(qapp, theme)
     window = qapp.palette().color(QPalette.ColorRole.Window).name().upper()
     assert window == theme.qt_palette["Window"].upper()
 
 
-def test_load_all_themes_skips_corrupt_bundled_theme(monkeypatch):
-    from epy_slides._core import _epyson as epyson
+def test_load_all_themes_offers_the_owners_identities(monkeypatch):
+    import epy_export
 
-    real_loader = epyson.load_layout_theme
-    seen: dict = {}
-
-    def flaky(filename):
-        # The first bundled theme is corrupt; the rest load normally.
-        if "first" not in seen:
-            seen["first"] = filename
-            raise json.JSONDecodeError("bad", "doc", 0)
-        return real_loader(filename)
-
-    monkeypatch.setattr(epyson, "load_layout_theme", flaky)
+    monkeypatch.setattr(epyson, "user_themes_dir", lambda: Path("nowhere"))
     themes = epyson.load_all_themes()
-    # The corrupt theme is skipped; valid themes still load.
-    assert isinstance(themes, dict)
-    assert len(themes) >= 1
+    assert set(themes) == set(epy_export.appearances())
 
 
 def test_load_all_themes_skips_corrupt_user_theme(
@@ -239,8 +251,6 @@ def test_apply_palette_font_fallback_and_unknown_role(qapp, monkeypatch):
     from PySide6.QtGui import QFont
 
     from epy_slides._core import _epyson as epyson
-    from epy_slides._core._epyson import load_layout_theme
-
     real_qfont = QFont
 
     def fake_qfont(*args):
@@ -252,7 +262,7 @@ def test_apply_palette_font_fallback_and_unknown_role(qapp, monkeypatch):
 
     monkeypatch.setattr("PySide6.QtGui.QFont", fake_qfont)
 
-    theme = load_layout_theme("corporate.epyson")
+    theme = _identity_theme()
     # Add a bogus role name that QPalette.ColorRole does not define.
     theme.qt_palette["NotARealRole"] = "#123456"
     epyson.apply_palette(qapp, theme)
@@ -263,9 +273,14 @@ def test_apply_palette_font_fallback_and_unknown_role(qapp, monkeypatch):
     assert window == theme.qt_palette["Window"].upper()
 
 
-def test_callout_vars_skips_a_type_whose_palette_lacks_both_ends():
-    """A palette with no light or dark step leaves that callout unstyled."""
+def test_callout_vars_resolves_a_user_themes_colours():
     out = epyson._callout_vars(
-        {"types": {"note": {"palette": "bare"}}}, {"bare": {}, "blues": {}}
+        {
+            "types": {
+                kind: {"bg": "#EAF2FB", "border": "#2F6FBF"}
+                for kind in epyson._CALLOUT_KINDS
+            }
+        }
     )
-    assert "callout-note-bg" not in out
+    assert out["callout-note-bg"] == "#EAF2FB"
+    assert out["callout-caution-border"] == "#2F6FBF"

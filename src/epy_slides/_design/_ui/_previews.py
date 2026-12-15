@@ -10,9 +10,10 @@ previews are unit-testable offscreen.
 
 from __future__ import annotations
 
-from PySide6.QtCore import QPointF, QRectF, QSize, Qt
+from PySide6.QtCore import QRectF, QSize, Qt
 from PySide6.QtGui import QColor, QFont, QPainter, QPen, QPixmap
 
+from epy_slides._core import _slide_types as slide_types
 from epy_slides._core._themes_base import Theme
 
 # Default thumbnail sizes used by the pickers.
@@ -62,6 +63,40 @@ def _bars(
         _rounded(p, QRectF(x, y + i * (h + gap), bw, h), color, 1.5)
 
 
+def _draw_type(p: QPainter, c: QRectF, slide: slide_types.SlideType) -> None:
+    """Draw a slide type's regions from the catalogue's geometry."""
+    for region in slide.regions:
+        rx, ry, rw, rh = region.rect
+        rect = QRectF(
+            c.x() + c.width() * rx / 100.0,
+            c.y() + c.height() * ry / 100.0,
+            c.width() * rw / 100.0,
+            c.height() * rh / 100.0,
+        )
+        kind = region.kind
+        if kind == "heading":
+            _rounded(
+                p, QRectF(rect.x(), rect.y(), rect.width() * 0.8, 4.0),
+                _ACCENT, 2.0,
+            )
+        elif kind == "image":
+            _rounded(p, rect, _PANEL, 3.0)
+        elif kind == "code":
+            _rounded(p, rect, _PANEL_DARK, 3.0)
+        elif kind in ("card", "number", "equation", "table", "quote"):
+            _rounded(p, rect, _MUTED, 3.0)
+            _bars(
+                p, rect.x() + 3, rect.y() + 3, rect.width() - 6,
+                n=2, color=_INK_STRONG, h=2.5, gap=3.5,
+            )
+        else:
+            _bars(
+                p, rect.x(), rect.y(), rect.width(),
+                n=max(1, min(3, int(rect.height() // 6.5))),
+                color=_INK, h=2.5, gap=4.0,
+            )
+
+
 def _draw_layout_body(p: QPainter, c: QRectF, layout_id: str) -> None:
     """Draw the schematic body for ``layout_id`` inside content rect ``c``."""
     x, y, w, h = c.x(), c.y(), c.width(), c.height()
@@ -71,85 +106,9 @@ def _draw_layout_body(p: QPainter, c: QRectF, layout_id: str) -> None:
     def title(frac: float = 0.62) -> None:
         _rounded(p, QRectF(x, y, w * frac, 5.0), _ACCENT, 2.0)
 
-    if layout_id == "section":
-        _rounded(
-            p, QRectF(x + w * 0.12, y + h * 0.36, w * 0.76, 7.0), _ACCENT, 3.0
-        )
-        _rounded(
-            p, QRectF(x + w * 0.28, y + h * 0.58, w * 0.44, 4.0), _INK, 2.0
-        )
-    elif layout_id == "two-column":
-        title()
-        cw = (w - 6.0) / 2.0
-        _rounded(p, QRectF(x, body_top, cw, body_h), _MUTED, 2.0)
-        _rounded(p, QRectF(x + cw + 6.0, body_top, cw, body_h), _MUTED, 2.0)
-        _bars(p, x + 3, body_top + 3, cw - 6, n=3, color=_INK, h=2.5, gap=3.5)
-        _bars(
-            p,
-            x + cw + 9,
-            body_top + 3,
-            cw - 6,
-            n=3,
-            color=_INK,
-            h=2.5,
-            gap=3.5,
-        )
-    elif layout_id == "comparison":
-        title()
-        cw = (w - 6.0) / 2.0
-        for cx in (x, x + cw + 6.0):
-            _rounded(p, QRectF(cx, body_top, cw, 4.0), _ACCENT, 2.0)
-            _bars(p, cx, body_top + 8, cw, n=2, color=_INK, h=2.5, gap=3.5)
-    elif layout_id == "image-caption":
-        title()
-        _rounded(
-            p,
-            QRectF(x + w * 0.18, body_top, w * 0.64, body_h - 6),
-            _PANEL,
-            3.0,
-        )
-        _rounded(p, QRectF(x + w * 0.30, y + h - 5, w * 0.40, 3.0), _INK, 1.5)
-    elif layout_id == "image-fullbleed":
-        _rounded(p, QRectF(x - 3, y - 3, w + 6, h + 6), _PANEL, 3.0)
-        _rounded(p, QRectF(x, y + h * 0.70, w * 0.5, 5.0), _CARD_BG, 2.0)
-    elif layout_id == "quote":
-        f = QFont()
-        f.setPixelSize(max(12, int(h * 0.45)))
-        f.setBold(True)
-        p.setFont(f)
-        p.setPen(_MUTED)
-        p.drawText(
-            QRectF(x, y - 3, 16, 18), int(Qt.AlignmentFlag.AlignLeft), "“"
-        )
-        _rounded(
-            p,
-            QRectF(x + w * 0.10, y + h * 0.42, w * 0.80, 4.0),
-            _INK_STRONG,
-            2.0,
-        )
-        _rounded(
-            p, QRectF(x + w * 0.20, y + h * 0.58, w * 0.60, 4.0), _INK, 2.0
-        )
-        _rounded(
-            p, QRectF(x + w * 0.55, y + h * 0.78, w * 0.25, 3.0), _ACCENT, 1.5
-        )
-    elif layout_id == "code":
-        title()
-        _rounded(p, QRectF(x, body_top, w, body_h), _PANEL_DARK, 3.0)
-        for i in range(3):
-            _rounded(
-                p,
-                QRectF(x + 5, body_top + 4 + i * 6, w * (0.5 - i * 0.1), 2.5),
-                _CODE_TOKENS[i],
-                1.0,
-            )
-    elif layout_id == "blank":
-        pen = QPen(_MUTED)
-        pen.setStyle(Qt.PenStyle.DashLine)
-        p.setPen(pen)
-        p.setBrush(Qt.BrushStyle.NoBrush)
-        p.drawRoundedRect(QRectF(x, y, w, h), 3.0, 3.0)
-    elif layout_id in ("big-stat", "stats"):
+    if layout_id in slide_types.layout_ids():
+        _draw_type(p, c, slide_types.get(layout_id))
+    elif layout_id == "stats":
         title(0.45)
         bw = (w - 12.0) / 3.0
         for i in range(3):
@@ -191,63 +150,7 @@ def _draw_layout_body(p: QPainter, c: QRectF, layout_id: str) -> None:
         _rounded(p, QRectF(x, body_top - 4, w, body_h + 4), _MUTED, 3.0)
         _rounded(p, QRectF(x + 4, body_top, w * 0.55, 4.0), _ACCENT, 2.0)
         _bars(p, x + 4, body_top + 8, w - 8, n=2, color=_INK, h=2.5, gap=3.5)
-    elif layout_id == "agenda":
-        title(0.40)
-        for i in range(3):
-            yy = body_top + i * 7.0
-            _rounded(p, QRectF(x, yy, 5.0, 5.0), _ACCENT, 1.5)
-            _rounded(p, QRectF(x + 8, yy + 1, w * 0.7, 3.0), _INK, 1.5)
-    elif layout_id == "cards":
-        title(0.45)
-        cw = (w - 12.0) / 3.0
-        for i in range(3):
-            bx = x + i * (cw + 6.0)
-            _rounded(p, QRectF(bx, body_top, cw, body_h), _MUTED, 3.0)
-            _rounded(
-                p, QRectF(bx + 3, body_top + 3, cw - 6, 3.0), _ACCENT, 1.5
-            )
-    elif layout_id == "timeline":
-        title(0.40)
-        lx = x + 4.0
-        pen = QPen(_MUTED)
-        pen.setWidthF(2.0)
-        p.setPen(pen)
-        p.drawLine(QPointF(lx, body_top), QPointF(lx, y + h - 2))
-        for i in range(3):
-            yy = body_top + i * 8.0
-            _rounded(p, QRectF(lx - 2, yy, 5.0, 5.0), _ACCENT, 2.5)
-            _rounded(p, QRectF(lx + 9, yy + 1, w * 0.6, 3.0), _INK, 1.5)
-    elif layout_id == "image-left":
-        title()
-        iw = w * 0.40
-        _rounded(p, QRectF(x, body_top, iw, body_h), _PANEL, 3.0)
-        _bars(
-            p,
-            x + iw + 6,
-            body_top + 1,
-            w - iw - 6,
-            n=3,
-            color=_INK,
-            h=2.5,
-            gap=4.0,
-        )
-    elif layout_id == "image-right":
-        title()
-        iw = w * 0.40
-        _bars(p, x, body_top + 1, w - iw - 6, n=3, color=_INK, h=2.5, gap=4.0)
-        _rounded(p, QRectF(x + w - iw, body_top, iw, body_h), _PANEL, 3.0)
-    elif layout_id == "quote-portrait":
-        pw = w * 0.30
-        _rounded(p, QRectF(x, y, pw, h), _PANEL, 3.0)
-        tw = w - pw - 6.0
-        _rounded(
-            p, QRectF(x + pw + 6, y + h * 0.20, tw, 4.0), _INK_STRONG, 2.0
-        )
-        _rounded(p, QRectF(x + pw + 6, y + h * 0.40, tw * 0.8, 4.0), _INK, 2.0)
-        _rounded(
-            p, QRectF(x + pw + 6, y + h * 0.62, tw * 0.5, 3.0), _ACCENT, 1.5
-        )
-    else:  # "title-content" and any unknown id → title + bullets
+    else:  # any unknown id -> title + bullets
         title()
         _bars(p, x, body_top, w * 0.85, n=3, color=_INK)
 

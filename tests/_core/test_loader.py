@@ -7,47 +7,26 @@ import pytest
 from epy_slides._core import _loader
 
 
-def test_read_asset_json_loads_bundled_layout():
-    """A real bundled layout parses into a dict with the expected keys."""
-    data = _loader.read_asset_json("corporate.epyson")
-    assert isinstance(data, dict)
-    assert "palette" in data
+def test_read_epyson_loads_a_bundled_catalogue():
+    """A real bundled catalogue parses into a dict with its id."""
+    data = _loader.read_epyson(_loader.CATALOGS_PACKAGE, "slide_types.epyson")
+    assert data["catalog_id"] == "slide_types"
 
 
-def test_read_asset_json_missing_file_raises():
+def test_read_epyson_missing_file_raises():
     """A missing bundled asset raises FileNotFoundError naming the file."""
     with pytest.raises(FileNotFoundError, match="does_not_exist.epyson"):
-        _loader.read_asset_json("does_not_exist.epyson")
+        _loader.read_epyson(_loader.CATALOGS_PACKAGE, "does_not_exist.epyson")
 
 
-def test_load_color_palettes_returns_named_palettes():
-    """The bundled colors.epyson resolves to a non-empty palette mapping."""
-    palettes = _loader.load_color_palettes()
-    assert isinstance(palettes, dict)
-    assert palettes
+def test_read_slide_types_is_the_catalogue():
+    assert "two-column" in _loader.read_slide_types()["types"]
 
 
-def test_load_color_palettes_missing_asset_raises(monkeypatch):
-    """A missing colors.epyson raises instead of silently returning {}.
-
-    Regression guard for the fixed anti-pattern: the old
-    ``_core.epyson._load_palettes`` caught ``FileNotFoundError`` and
-    returned ``{}``, silently emptying every theme's callout colors.
-    """
-    def _boom(_filename):
-        raise FileNotFoundError("simulated missing colors.epyson")
-
-    monkeypatch.setattr(_loader, "read_asset_json", _boom)
-    with pytest.raises(FileNotFoundError):
-        _loader.load_color_palettes()
-
-
-def test_list_bundled_layout_files_excludes_non_layouts():
-    """The palette/translation files are excluded from the layout listing."""
-    files = _loader.list_bundled_layout_files()
-    assert "colors.epyson" not in files
-    assert "translations.epyson" not in files
-    assert "corporate.epyson" in files
+def test_read_slide_treatments_holds_one_treatment_per_identity():
+    data = _loader.read_slide_treatments()
+    assert data["catalog_id"] == "slide_treatments"
+    assert "corporate" in data["treatments"]
 
 
 def test_write_then_read_user_theme_json_round_trips(tmp_path):
@@ -78,21 +57,3 @@ def test_list_user_theme_files_lists_epyson_only(tmp_path):
     (tmp_path / "notes.txt").write_text("ignore me", encoding="utf-8")
     files = _loader.list_user_theme_files(tmp_path)
     assert [p.name for p in files] == ["a.epyson", "b.epyson"]
-
-
-def test_load_palettes_missing_file_raises(monkeypatch):
-    """A missing palette catalog surfaces instead of emptying every theme.
-
-    The reads now go through ``_config._loader``, whose contract is
-    fail-loud for bundled assets: silently returning ``{}`` stripped the
-    callout colours off every theme with no signal.
-    """
-    from epy_slides._core import _epyson as epyson
-    from epy_slides._core import _loader
-
-    def boom(_filename):
-        raise FileNotFoundError("no colors.epyson")
-
-    monkeypatch.setattr(_loader, "read_asset_json", boom)
-    with pytest.raises(FileNotFoundError):
-        epyson._load_palettes()

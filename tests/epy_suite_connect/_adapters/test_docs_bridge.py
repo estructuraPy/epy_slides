@@ -37,6 +37,18 @@ def engine_hidden():
             sys.modules["epy_docs"] = saved
 
 
+def test_every_identity_loads_with_its_resolved_font_files() -> None:
+    for layout_id in docs_bridge.list_layouts():
+        identity = docs_bridge.load_identity(layout_id)
+        assert identity.layout_id == layout_id
+        assert identity.layout["palette"]["page"]
+        for role in ("heading", "body", "table", "code"):
+            files = identity.fonts[role]
+            assert files.family
+            assert files.faces
+            assert all(Path(p).is_file() for p in files.faces.values())
+
+
 def test_it_is_reachable_through_the_interpreter_studio_found(
     monkeypatch: pytest.MonkeyPatch, engine_hidden: None
 ) -> None:

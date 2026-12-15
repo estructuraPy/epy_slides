@@ -34,6 +34,38 @@ def test_new_slide_every_layout_builds(qapp):
         assert md.startswith("#")
 
 
+def test_new_slide_offers_every_catalogue_type_but_the_generated_one(qapp):
+    from epy_slides._core import _slide_types as slide_types
+
+    dlg = NewSlideDialog()
+    offered = {
+        dlg._list.item(i).data(_USER_ROLE) for i in range(dlg._list.count())
+    }
+    assert offered == {
+        s.id for s in slide_types.types().values() if not s.generated
+    }
+
+
+def test_new_slide_fields_follow_the_regions_of_the_type(qapp):
+    dlg = NewSlideDialog()
+    _select_layout(dlg, "team")
+    assert not dlg._image_widget.isEnabled()
+    assert not dlg._caption.isEnabled()
+    _select_layout(dlg, "image-caption")
+    assert dlg._image_widget.isEnabled()
+    assert dlg._caption.isEnabled()
+
+
+def test_new_slide_grid_type_skeleton(qapp):
+    dlg = NewSlideDialog()
+    _select_layout(dlg, "three-column")
+    dlg._title.setText("Trio")
+    md = dlg.build_markdown()
+    assert "## Trio" in md
+    assert "<!-- layout: three-column -->" in md
+    assert md.count(".region") == 3
+
+
 def test_new_slide_items_have_preview_icons(qapp):
     dlg = NewSlideDialog()
     assert dlg._list.count() > 0

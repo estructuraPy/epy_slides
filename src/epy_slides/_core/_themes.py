@@ -1,9 +1,8 @@
-"""Theme catalogue assembled from the epy_docs layouts (``.epyson``).
+"""Theme catalogue assembled from the identities the owner publishes.
 
 Every theme — for both the Qt chrome and the rendered preview — is
-derived from a layout file under ``_config/_layouts/*.epyson`` so that
-``epy_slides`` mirrors the visual identities defined by the document
-pipeline.
+derived from an identity read through ``epy_docs`` (colours, fonts) plus
+the slide treatment ``epy_slides`` keeps for that identity id.
 
 Public API:
 

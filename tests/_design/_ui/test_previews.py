@@ -4,6 +4,7 @@ import pytest
 from PySide6.QtCore import QSize
 from PySide6.QtWidgets import QApplication
 
+from epy_slides._core import _slide_types as slide_types
 from epy_slides._core import _themes as themes
 from epy_slides._design._ui import _previews
 from epy_slides._design._ui._previews import (
@@ -12,7 +13,6 @@ from epy_slides._design._ui._previews import (
     layout_preview,
     theme_preview,
 )
-from epy_slides._design._ui.slide_dialogs import LAYOUT_INFO
 
 
 @pytest.fixture(scope="module")
@@ -21,7 +21,7 @@ def qapp():
 
 
 def test_layout_preview_for_every_layout(qapp):
-    for layout_id, _label, _desc in LAYOUT_INFO:
+    for layout_id in slide_types.layout_ids():
         pix = layout_preview(layout_id)
         assert not pix.isNull()
         assert pix.size() == LAYOUT_THUMB
@@ -31,6 +31,14 @@ def test_layout_preview_unknown_id_falls_back(qapp):
     pix = layout_preview("no-such-layout")
     assert not pix.isNull()
     assert pix.size() == LAYOUT_THUMB
+
+
+def test_layout_preview_draws_a_type_from_its_regions(qapp):
+    drawn = {
+        layout_id: layout_preview(layout_id).toImage()
+        for layout_id in ("two-column", "team", "image-left", "code")
+    }
+    assert len({bytes(img.constBits()) for img in drawn.values()}) == 4
 
 
 def test_layout_preview_custom_size(qapp):

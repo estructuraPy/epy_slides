@@ -27,7 +27,9 @@ The following bundled assets are Copyright (c) 2026
 
 - `src/epy_slides/_config/_media/` — application logo and the
   ANM Ingeniería / estructuraPy brand images.
-- `src/epy_slides/_config/_layouts/*.epyson` — layout theme definitions.
+- `src/epy_slides/_config/_catalogs/slide_types.epyson` and
+  `src/epy_slides/_config/_settings/slide_treatments.epyson` — the slide-type
+  catalogue and the per-identity slide treatments.
 - `src/epy_slides/_config/_templates/*.pptx` — PowerPoint reference
   (theme) decks.
 - `src/epy_slides/_config/_media/` — source images for the

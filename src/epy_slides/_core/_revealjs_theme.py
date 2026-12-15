@@ -15,6 +15,7 @@ themed.
 
 from __future__ import annotations
 
+from epy_slides._core import _slide_types, _treatments
 from epy_slides._core._design import design_css
 from epy_slides._core._themes_base import Theme
 
@@ -50,6 +51,8 @@ def reveal_css_for(theme: Theme) -> str:
     table_hbg = _v(theme, "table-header-bg", code_bg)
     table_htext = _v(theme, "table-header-text", fg)
     mark_bg = _v(theme, "mark-bg", "#fcf8a0")
+    font_table = _v(theme, "font-family-table", font_text)
+    faces = _treatments.font_face_css(theme.faces)
 
     callouts = "\n".join(
         f".reveal .callout-{k} {{ "
@@ -59,7 +62,7 @@ def reveal_css_for(theme: Theme) -> str:
         for k in CALLOUT_KINDS
     )
 
-    return f""":root {{
+    return f"""{faces}:root {{
   --r-background-color: {bg};
   --r-main-font: {font_text};
   --r-main-color: {fg};
@@ -115,6 +118,7 @@ def reveal_css_for(theme: Theme) -> str:
   background: {bg_quote}; border-left: 5px solid {quote_rule};
   box-shadow: none; width: auto; padding: 0.4em 0.8em; font-style: normal;
 }}
+.reveal table {{ font-family: {font_table}; }}
 .reveal table th {{ background: {table_hbg}; color: {table_htext}; }}
 .reveal table td, .reveal table th {{ border-color: {border}; }}
 .reveal mark {{ background: {mark_bg}; color: {fg}; }}
@@ -205,4 +209,8 @@ html.print-pdf .reveal .slides .pdf-page > section.slide-image-caption img {{
   text-shadow: 0 2px 6px rgba(0, 0, 0, 0.7);
   -webkit-box-decoration-break: clone; box-decoration-break: clone;
 }}
-""" + design_css(theme, scope=".reveal ")
+""" + (
+        design_css(theme, scope=".reveal ")
+        + _slide_types.type_css()
+        + _treatments.treatment_css(theme)
+    )

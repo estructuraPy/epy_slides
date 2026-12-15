@@ -23,6 +23,7 @@ from pathlib import Path
 # wrote down; the accepted spellings were already the same.
 from epy_export import is_truthy
 
+from epy_slides._core import _slide_types
 from epy_slides._core._epyson import is_dark
 
 _VENDOR_PKG = "epy_slides._config._vendor"
@@ -154,12 +155,24 @@ def _overlays(metadata: dict[str, str]) -> str:
 _WATERMARK_SIZE = "32%"
 _WATERMARK_OPACITY = "0.12"
 _THEME_BG_RE = re.compile(r"--r-background-color:\s*([^;]+);")
+_THEME_TRANSITION_RE = re.compile(r"--epy-transition:\s*([a-z]+);")
+DEFAULT_TRANSITION = "slide"
 
 
 def _theme_background(theme_css: str) -> str:
     """Extract the deck background colour from the compiled theme CSS."""
     match = _THEME_BG_RE.search(theme_css or "")
     return match.group(1).strip() if match else "#ffffff"
+
+
+def _theme_transition(theme_css: str) -> str:
+    """Return the transition the identity's treatment declares.
+
+    A deck rendered with no theme CSS has no identity to ask, so it keeps
+    reveal's own ``slide`` transition.
+    """
+    match = _THEME_TRANSITION_RE.search(theme_css or "")
+    return match.group(1) if match else DEFAULT_TRANSITION
 
 
 def _watermark_css(metadata: dict[str, str], theme_css: str = "") -> str:
@@ -253,6 +266,7 @@ def reveal_config(
     height: int,
     for_export: bool,
     continuous: bool = False,
+    default_transition: str = DEFAULT_TRANSITION,
 ) -> dict[str, object]:
     """Build the ``Reveal.initialize`` config object for a deck.
 
@@ -261,10 +275,12 @@ def reveal_config(
     discrete, separately navigated slides. Used for the HTML export so a
     shared deck reads like a continuous web page.
     """
-    transition = (metadata.get("transition") or "slide").strip().lower()
+    transition = (
+        (metadata.get("transition") or default_transition).strip().lower()
+    )
     valid = {"none", "fade", "slide", "convex", "concave", "zoom"}
     if transition not in valid:
-        transition = "slide"
+        transition = default_transition
     slide_number = is_truthy(metadata.get("slide-number"))
     config: dict[str, object] = {
         "width": width,
@@ -574,6 +590,15 @@ def _print_css(width: int, height: int, margin: float) -> str:
     """
     pad_x = round(width * margin)
     pad_y = round(height * margin)
+    # A grid slide type places its regions in percent of the slide, so its
+    # printed section must be the whole page and the box they are placed in.
+    grid_ids = [
+        t.id for t in _slide_types.types().values() if t.placement == "grid"
+    ]
+    grid_pages = ",\n".join(
+        f"html.print-pdf .reveal .slides .pdf-page > section.slide-{i}"
+        for i in grid_ids
+    )
     # reveal puts the ``print-pdf`` class on <html>, so the override must be
     # anchored there (``.reveal.print-pdf`` never matches). Only the
     # ``.pdf-page`` wrappers are pinned — forcing a height on the inner
@@ -607,6 +632,9 @@ html.print-pdf .reveal .slides .pdf-page > section {{
 }}
 html.print-pdf .reveal .slides .pdf-page > section.slide-image-fullbleed {{
   padding: 0 !important;
+}}
+{grid_pages} {{
+  position: relative !important; height: {height}px !important;
 }}
 /* Center the title / section / quote layouts on their page (reveal's JS
    centering is off, and the flex rules in reveal_css_for only match the
@@ -666,6 +694,7 @@ def build_reveal_document(
     config = reveal_config(
         meta, width=width, height=height,
         for_export=for_export, continuous=continuous,
+        default_transition=_theme_transition(theme_css),
     )
     reset_css = _reveal_text("reset.css")
     reveal_css = _reveal_text("reveal.css")
