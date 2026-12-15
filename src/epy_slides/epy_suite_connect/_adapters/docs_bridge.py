@@ -180,8 +180,8 @@ def render_document(
         # install, it is something you buy.
         raise BridgeUnavailableError(
             "ePy Docs is not available on this machine. It is a "
-            "commercial add-on by ANM Ingenieria: "
-            "102553393+ingahnavarro@users.noreply.github.com"
+            "commercial add-on by ANM Ingenieria "
+            "(https://www.anmingenieria.com/)"
         )
     formats = [
         name

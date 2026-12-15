@@ -66,8 +66,6 @@ VISIBLE: dict[str, tuple[int, ...]] = {
 #: Literal -> why it is not translated. Reviewed with the gate itself.
 ALLOWED: dict[str, str] = {
     "<b>Ing. Angel Navarro-Mora M.Sc.</b>": "a person's name",
-    '<a href="mailto:102553393+ingahnavarro@users.noreply.github.com">'
-    "102553393+ingahnavarro@users.noreply.github.com</a>": "an address",
     '<a href="https://www.linkedin.com/in/ahnavarro">'
     "linkedin.com/in/ahnavarro</a>": "a link",
     '<a href="https://www.anmingenieria.com/">ANM Ingeniería</a>'

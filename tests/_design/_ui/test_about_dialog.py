@@ -51,7 +51,7 @@ def test_ico_has_four_sizes():
 
 
 def test_about_dialog_author_strings(qapp):
-    """AboutDialog contains expected author and email strings in its labels."""
+    """AboutDialog shows the author name and site, and no personal address."""
     dlg = AboutDialog()
     all_label_text = " ".join(
         lbl.text()
@@ -61,8 +61,9 @@ def test_about_dialog_author_strings(qapp):
         "Author name not found in AboutDialog labels"
     )
     assert "anmingenieria.com" in all_label_text, (
-        "Author email not found in AboutDialog labels"
+        "Author site not found in AboutDialog labels"
     )
+    assert "mailto:" not in all_label_text
 
 
 def test_branding_pixmap_refuses_a_missing_image_naming_it(qapp):
