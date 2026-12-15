@@ -116,6 +116,28 @@ class _FakePage:
         if self.pdfPrintingFinished.slot is not None:
             self.pdfPrintingFinished.slot(path, True)
 
+    def deleteLater(self) -> None:  # noqa: N802
+        self.deleted = True
+
+
+class _FakeProfile:
+    """Fake off-the-record QWebEngineProfile."""
+
+    deleted = False
+
+    def deleteLater(self) -> None:  # noqa: N802
+        self.deleted = True
+
+
+def _patch_core(monkeypatch, page) -> None:
+    """Make ``QWebEnginePage(profile)`` hand back the fakes' ``page``."""
+    from PySide6 import QtWebEngineCore
+
+    monkeypatch.setattr(QtWebEngineCore, "QWebEngineProfile", _FakeProfile)
+    monkeypatch.setattr(
+        QtWebEngineCore, "QWebEnginePage", lambda _profile: page
+    )
+
 
 class _FakeView:
     """Fake QWebEngineView that fires loadFinished immediately on load."""
@@ -132,6 +154,9 @@ class _FakeView:
         pass
 
     def show(self) -> None:
+        pass
+
+    def setPage(self, _page) -> None:  # noqa: N802
         pass
 
     def page(self):
@@ -200,6 +225,9 @@ class _DeferredPage:
 
         self.app.queue.append(finish)
 
+    def deleteLater(self) -> None:  # noqa: N802
+        self.deleted = True
+
 
 class _DeferredView:
     """View that defers loadFinished so the load-wait loop body runs."""
@@ -216,6 +244,9 @@ class _DeferredView:
         pass
 
     def show(self) -> None:
+        pass
+
+    def setPage(self, _page) -> None:  # noqa: N802
         pass
 
     def page(self):
@@ -244,6 +275,7 @@ def patched_qt(monkeypatch):
     monkeypatch.setattr(
         QtWidgets.QApplication, "instance", staticmethod(lambda: _FakeApp())
     )
+    _patch_core(monkeypatch, view.page())
     return view
 
 
@@ -312,9 +344,11 @@ def test_render_deck_pdf_raises_when_print_fails(
             super().__init__()
             self._page = _FailPage()
 
+    fail_view = _FailView()
     monkeypatch.setattr(
-        QtWebEngineWidgets, "QWebEngineView", lambda *a, **k: _FailView()
+        QtWebEngineWidgets, "QWebEngineView", lambda *a, **k: fail_view
     )
+    _patch_core(monkeypatch, fail_view.page())
     monkeypatch.setattr(
         QtWidgets.QApplication, "instance", staticmethod(lambda: _FakeApp())
     )
@@ -338,6 +372,7 @@ def test_render_deck_pdf_drives_polling_loops(
     monkeypatch.setattr(
         QtWebEngineWidgets, "QWebEngineView", lambda *a, **k: view
     )
+    _patch_core(monkeypatch, view.page())
     monkeypatch.setattr(
         QtWidgets.QApplication, "instance", staticmethod(lambda: app)
     )
@@ -359,6 +394,7 @@ def test_render_deck_pdf_constructs_app_when_none(
     monkeypatch.setattr(
         QtWebEngineWidgets, "QWebEngineView", lambda *a, **k: view
     )
+    _patch_core(monkeypatch, view.page())
 
     class _FakeAppClass(_FakeApp):
         @staticmethod
@@ -413,6 +449,7 @@ def _never_ready(monkeypatch) -> _NeverReadyPage:
     monkeypatch.setattr(
         QtWebEngineWidgets, "QWebEngineView", lambda *a, **k: _View()
     )
+    _patch_core(monkeypatch, page)
     monkeypatch.setattr(
         QtWidgets.QApplication, "instance", staticmethod(lambda: _FakeApp())
     )
@@ -456,6 +493,79 @@ def test_the_failure_names_which_signal_was_missing(
     message = str(raised.value)
     assert "pdf-page count=0" in message
     assert "_reveal_done" in message
+
+
+def test_the_deck_waits_for_its_fonts_before_printing(
+    qapp, monkeypatch, tmp_path
+):
+    # Printing while a face is still loading prints the fallback face.
+    seen: list[str] = []
+    probes: list[str] = []
+
+    class _Page(_FakePage):
+        def runJavaScript(self, expr, callback) -> None:  # noqa: N802
+            probes.append(expr)
+            callback(True)
+
+    page = _Page()
+
+    class _View(_FakeView):
+        def __init__(self) -> None:
+            super().__init__()
+            self._page = page
+
+    from PySide6 import QtWebEngineWidgets, QtWidgets
+
+    monkeypatch.setattr(
+        QtWebEngineWidgets, "QWebEngineView", lambda *a, **k: _View()
+    )
+    monkeypatch.setattr(
+        QtWidgets.QApplication, "instance", staticmethod(lambda: _FakeApp())
+    )
+    _patch_core(monkeypatch, page)
+    _export_pdf.render_deck_pdf(
+        _DECK, tmp_path / "f.pdf", base_dir=tmp_path, theme_css="",
+        timeout_ms=2000,
+    )
+    seen.extend(p for p in probes if "document.fonts.status" in p)
+    assert seen, "readiness never asked whether the fonts were loaded"
+    assert "'loaded'" in seen[0]
+
+
+def test_each_render_gets_its_own_off_the_record_profile(
+    qapp, monkeypatch, tmp_path
+):
+    # A shared default profile keeps a disk cache and storage between
+    # renders; the profile built here has no name, which is what makes it
+    # off the record, and it is released with the page after the render.
+    from PySide6 import QtWebEngineCore, QtWebEngineWidgets, QtWidgets
+
+    built: list[tuple] = []
+    profiles: list[_FakeProfile] = []
+    view = _FakeView()
+
+    def make_profile(*args):
+        built.append(args)
+        profiles.append(_FakeProfile())
+        return profiles[-1]
+
+    monkeypatch.setattr(QtWebEngineCore, "QWebEngineProfile", make_profile)
+    monkeypatch.setattr(
+        QtWebEngineCore, "QWebEnginePage", lambda _profile: view.page()
+    )
+    monkeypatch.setattr(
+        QtWebEngineWidgets, "QWebEngineView", lambda *a, **k: view
+    )
+    monkeypatch.setattr(
+        QtWidgets.QApplication, "instance", staticmethod(lambda: _FakeApp())
+    )
+    _export_pdf.render_deck_pdf(
+        _DECK, tmp_path / "p.pdf", base_dir=tmp_path, theme_css="",
+        timeout_ms=2000,
+    )
+    assert built == [()], "the profile must be built without a name"
+    assert profiles[0].deleted
+    assert view.page().deleted
 
 
 def test_a_ready_deck_is_still_printed(qapp, patched_qt, tmp_path):
