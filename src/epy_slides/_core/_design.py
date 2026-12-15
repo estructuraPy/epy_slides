@@ -24,6 +24,7 @@ Markup vocabulary (Pandoc fenced divs / bracketed spans):
 
 from __future__ import annotations
 
+from epy_slides._core import _treatments
 from epy_slides._core._themes_base import Theme
 
 __all__ = [
@@ -80,6 +81,7 @@ def design_css(theme: Theme, *, scope: str = "") -> str:
     soft = _v(theme, "bg-soft", _v(theme, "code-bg", "#f3f3f3"))
     font_head = _v(theme, "font-family-headings", "inherit")
     s = scope
+    figure = _treatments.treatment(theme.treatment)["figure"]["scale"]
     return f"""
 /* lead / accents */
 {s}.lead {{ font-size: 1.15em; opacity: 0.9; }}
@@ -118,13 +120,18 @@ def design_css(theme: Theme, *, scope: str = "") -> str:
 {s}.stat {{ text-align: center; min-width: 0; }}
 {s}.stat p {{ margin: 0.1em 0; }}
 {s}.stat strong {{
-  display: block; font-size: 2.2em; font-weight: 800; line-height: 1;
+  display: block; font-size: calc(2.2em * {figure});
+  font-weight: 800; line-height: 1;
   color: {primary}; font-family: {font_head}; white-space: nowrap;
 }}
 {s}.stat .stat-label {{ display: block; font-size: 0.68em; opacity: 0.8; }}
 /* shrink the figures as more stats share the row so they keep fitting */
-{s}.stats:has(.stat:nth-child(4)) .stat strong {{ font-size: 1.8em; }}
-{s}.stats:has(.stat:nth-child(5)) .stat strong {{ font-size: 1.5em; }}
+{s}.stats:has(.stat:nth-child(4)) .stat strong {{
+  font-size: calc(1.8em * {figure});
+}}
+{s}.stats:has(.stat:nth-child(5)) .stat strong {{
+  font-size: calc(1.5em * {figure});
+}}
 
 /* timeline */
 {s}.timeline ul {{

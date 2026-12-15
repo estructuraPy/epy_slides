@@ -62,6 +62,9 @@
       "none": [],
       "glyphs": [["section_slide h2::after", "content:'$divider_glyph'; display:block; font-size:0.5em; letter-spacing:0.6em; color:$accent; margin-top:0.45em; font-weight:400; text-decoration:none;"]]
     },
+    "figure": {
+      "sized": []
+    },
     "typography": {
       "base": [],
       "scaled": [["root", "--r-main-font-size:calc($base_px * $typography_body);"]]
@@ -130,6 +133,7 @@
       "divider": {"variant": "none"},
       "frames": {"variant": "formal"},
       "table": {"variant": "formal"},
+      "figure": {"variant": "sized", "scale": 1.0},
       "typography": {"variant": "base"},
       "transition": "slide"
     },
@@ -141,6 +145,7 @@
       "divider": {"variant": "none"},
       "frames": {"variant": "formal"},
       "table": {"variant": "formal"},
+      "figure": {"variant": "sized", "scale": 1.0},
       "typography": {"variant": "base"},
       "transition": "slide"
     },
@@ -152,6 +157,7 @@
       "divider": {"variant": "glyphs", "glyph": "§ § §"},
       "frames": {"variant": "square"},
       "table": {"variant": "ruled"},
+      "figure": {"variant": "sized", "scale": 1.0},
       "typography": {"variant": "base"},
       "transition": "fade"
     },
@@ -163,6 +169,7 @@
       "divider": {"variant": "none"},
       "frames": {"variant": "soft"},
       "table": {"variant": "ruled"},
+      "figure": {"variant": "sized", "scale": 1.0},
       "typography": {"variant": "base"},
       "transition": "fade"
     },
@@ -174,6 +181,7 @@
       "divider": {"variant": "glyphs", "glyph": "∙ ∙ ∙"},
       "frames": {"variant": "square"},
       "table": {"variant": "grid"},
+      "figure": {"variant": "sized", "scale": 1.0},
       "typography": {"variant": "base"},
       "transition": "slide"
     },
@@ -185,6 +193,7 @@
       "divider": {"variant": "none"},
       "frames": {"variant": "blueprint"},
       "table": {"variant": "grid"},
+      "figure": {"variant": "sized", "scale": 1.0},
       "typography": {"variant": "base"},
       "transition": "none"
     },
@@ -196,6 +205,7 @@
       "divider": {"variant": "glyphs", "glyph": "◆ ◇ ◆"},
       "frames": {"variant": "double"},
       "table": {"variant": "ruled"},
+      "figure": {"variant": "sized", "scale": 0.8},
       "typography": {"variant": "base"},
       "transition": "fade"
     },
@@ -207,6 +217,7 @@
       "divider": {"variant": "glyphs", "glyph": "★ ★ ★"},
       "frames": {"variant": "irregular"},
       "table": {"variant": "loud"},
+      "figure": {"variant": "sized", "scale": 1.0},
       "typography": {"variant": "base"},
       "transition": "convex"
     },
@@ -218,6 +229,7 @@
       "divider": {"variant": "glyphs", "glyph": "* * *"},
       "frames": {"variant": "sketch"},
       "table": {"variant": "paper"},
+      "figure": {"variant": "sized", "scale": 1.0},
       "typography": {"variant": "base"},
       "transition": "slide"
     }
