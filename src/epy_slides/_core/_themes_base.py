@@ -15,12 +15,16 @@ class FontFace:
         weight: CSS ``font-weight`` (400 regular, 700 bold).
         style: CSS ``font-style`` (``normal`` or ``italic``).
         path: Font file on disk.
+        roles: The slide roles (``heading``, ``body``, ``table``, ``code``)
+            that set text in this face; a deck embeds the face only when
+            one of them is on its slides.
     """
 
     family: str
     weight: int
     style: str
     path: Path
+    roles: tuple[str, ...]
 
 
 @dataclass(frozen=True)

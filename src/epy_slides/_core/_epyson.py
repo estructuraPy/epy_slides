@@ -161,18 +161,18 @@ def _embedded_faces(identity: docs_bridge.LayoutIdentity) -> tuple[
 ]:
     """Return the font faces the identity's slide roles need embedded."""
     styles = _treatments.face_styles()
-    seen: set[tuple[str, str]] = set()
-    faces: list[FontFace] = []
+    roles: dict[tuple[str, str], list[str]] = {}
+    paths: dict[tuple[str, str], str] = {}
     for role in _EMBEDDED_ROLES:
         font = identity.fonts[role]
         for name, path in font.faces.items():
             key = (font.family, name)
-            if key in seen:
-                continue
-            seen.add(key)
-            weight, style = styles[name]
-            faces.append(FontFace(font.family, weight, style, Path(path)))
-    return tuple(faces)
+            roles.setdefault(key, []).append(role)
+            paths.setdefault(key, path)
+    return tuple(
+        FontFace(key[0], *styles[key[1]], Path(paths[key]), tuple(found))
+        for key, found in roles.items()
+    )
 
 
 def theme_from_identity(identity: docs_bridge.LayoutIdentity) -> Theme:

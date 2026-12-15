@@ -29,6 +29,7 @@ __all__ = [
     "background_shapes",
     "face_styles",
     "font_face_css",
+    "prune_font_faces",
     "metric",
     "svg_background",
     "transition_xml",
@@ -255,6 +256,9 @@ def font_face_css(faces: tuple[FontFace, ...]) -> str:
         by_path.setdefault(face.path, []).append(face)
     rules: list[str] = []
     for path, group in by_path.items():
+        uses = " ".join(
+            f"{role}/{_style_name(f)}" for f in group for role in f.roles
+        )
         weights = [f.weight for f in group]
         style = (
             "normal" if any(f.style == "normal" for f in group) else "italic"
@@ -263,12 +267,69 @@ def font_face_css(faces: tuple[FontFace, ...]) -> str:
         span = f"{low}" if low == high else f"{low} {high}"
         kind, _ = metric("font_formats")[path.suffix.lower()]
         rules.append(
+            f"{_FACE_OPEN}{uses}{_FACE_CLOSE}"
             "@font-face { "
             f'font-family: "{group[0].family}"; font-weight: {span}; '
             f"font-style: {style}; "
             f'src: url("{_font_data_uri(path)}") format("{kind}"); }}'
         )
     return "\n".join(rules)
+
+
+_FACE_OPEN = "/*epy-face "
+_FACE_CLOSE = "*/"
+_RULE_END = '"); }'
+
+
+def _style_name(face: FontFace) -> str:
+    """Return the catalogue style name (``regular``... ``bold_italic``)."""
+    for name, (weight, style) in face_styles().items():
+        if (face.weight, face.style) == (weight, style):
+            return name
+    raise UnknownTreatmentError(
+        f"no face style for weight {face.weight} {face.style!r}"
+    )
+
+
+def prune_font_faces(css: str, markup: str) -> str:
+    """Drop the ``@font-face`` rules whose text the deck never sets.
+
+    :func:`font_face_css` tags every rule with the ``role/style`` pairs that
+    use its file. A rule stays when one of its pairs is needed: its role has
+    text on the slides (code only with code on them, a table face only with a
+    table, italics only with emphasis) per the ``face_use`` table of the
+    treatments file. The rest of the stylesheet is returned untouched.
+
+    Args:
+        css: The theme stylesheet, with its tagged ``@font-face`` rules.
+        markup: The deck's slide markup, searched for the ``face_markers``.
+    """
+    head, *parts = css.split(_FACE_OPEN)
+    found: list[tuple[str, str, str]] = []
+    for part in parts:
+        uses, _, rest = part.partition(_FACE_CLOSE)
+        end = rest.index(_RULE_END) + len(_RULE_END)
+        found.append((uses, rest[:end], rest[end:]))
+    outside = head + "".join(tail for _, _, tail in found)
+    haystack = markup + outside
+    present = {
+        name
+        for name, needles in metric("face_markers").items()
+        if any(needle in haystack for needle in needles)
+    }
+    table = metric("face_use")
+
+    def needed(uses: str) -> bool:
+        return any(
+            set(table[role][style]) <= present
+            for role, style in (use.split("/") for use in uses.split())
+        )
+
+    return head + "".join(
+        (f"{_FACE_OPEN}{uses}{_FACE_CLOSE}{rule}" if needed(uses) else "")
+        + tail
+        for uses, rule, tail in found
+    )
 
 
 def _tokens(theme: Theme) -> dict[str, str]:

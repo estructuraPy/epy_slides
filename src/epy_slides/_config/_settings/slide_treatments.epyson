@@ -9,6 +9,13 @@
   "metrics": {
     "weights": {"regular": "400", "bold": "700"},
     "face_styles": {"regular": [400, "normal"], "bold": [700, "normal"], "italic": [400, "italic"], "bold_italic": [700, "italic"]},
+    "face_markers": {"bold": ["<strong", "<b>", "<b ", "<dt"], "italic": ["<em", "<i>", "<i ", "<cite", "<var", "italic"], "code": ["<code", "<pre", "<kbd", "<samp"], "table": ["<table"]},
+    "face_use": {
+      "heading": {"regular": [], "bold": [], "italic": ["italic"], "bold_italic": ["italic"]},
+      "body": {"regular": [], "bold": [], "italic": ["italic"], "bold_italic": ["italic", "bold"]},
+      "table": {"regular": ["table"], "bold": ["table"], "italic": ["table", "italic"], "bold_italic": ["table", "italic"]},
+      "code": {"regular": ["code"], "bold": ["code"], "italic": ["code"], "bold_italic": ["code"]}
+    },
     "base_px": "32px",
     "font_formats": {".otf": ["opentype", "font/otf"], ".ttf": ["truetype", "font/ttf"]},
     "svg_view": [160, 90],
@@ -19,11 +26,11 @@
     "pptx_theme_colors": {"dk1": "ink", "lt1": "page", "dk2": "secondary", "lt2": "soft", "accent1": "primary", "accent2": "secondary", "accent3": "accent", "accent4": "muted", "accent5": "rule", "accent6": "ink", "hlink": "secondary", "folHlink": "muted"},
     "pptx_frame": {"line": "rule", "fill": "soft", "line_pt": 1.0}
   },
-  "selectors": {"slide": [".reveal .slides section"], "print_page": ["html.print-pdf .reveal .slides .pdf-page"], "print_section": ["html.print-pdf .reveal .slides .pdf-page > section"], "title_slide": [".reveal .slides section.slide-title", "html.print-pdf .reveal .slides .pdf-page > section.slide-title"], "section_slide": [".reveal .slides section.slide-section", "html.print-pdf .reveal .slides .pdf-page > section.slide-section"], "heading": [".reveal .slides section h2"], "list": [".reveal .slides section :not(.timeline):not(.agenda) > ul:not(.task-list)"], "table": [".reveal table"], "root": [":root"], "fullbleed_slide": [".reveal .slides section.slide-image-fullbleed", "html.print-pdf .reveal .slides .pdf-page:has(> section.slide-image-fullbleed)"], "title_page": ["html.print-pdf .reveal .slides .pdf-page:has(> section.slide-title)"]},
+  "selectors": {"slide": [".reveal .slides section"], "print_page": ["html.print-pdf .reveal .slides .pdf-page"], "print_section": ["html.print-pdf .reveal .slides .pdf-page > section"], "title_slide": [".reveal .slides section.slide-title", "html.print-pdf .reveal .slides .pdf-page > section.slide-title"], "section_slide": [".reveal .slides section.slide-section", "html.print-pdf .reveal .slides .pdf-page > section.slide-section"], "heading": [".reveal .slides section h2"], "list": [".reveal .slides section :not(.timeline):not(.agenda) > ul:not(.task-list)"], "table": [".reveal table"], "root": [":root"], "fullbleed_slide": [".reveal .slides section.slide-image-fullbleed", "html.print-pdf .reveal .slides .pdf-page:has(> section.slide-image-fullbleed)"], "title_page": ["html.print-pdf .reveal .slides .pdf-page:has(> section.slide-title)"], "title_print_section": ["html.print-pdf .reveal .slides .pdf-page > section.slide-title"]},
   "root_vars": ":root{--epy-accent:$accent; --epy-secondary:$secondary; --epy-rule:$rule; --epy-ink:$ink;}",
   "background_rules": {
     "slide": [["slide", "background:$bg_slide center / 100% 100% no-repeat;"], ["print_section", "background:none;"], ["print_page", "background:$bg_slide center / 100% 100% no-repeat !important;"]],
-    "title": [["title_slide", "background:$bg_title center / 100% 100% no-repeat !important;"], ["title_page", "background:$bg_title center / 100% 100% no-repeat !important;"]],
+    "title": [["title_slide", "background:$bg_title center / 100% 100% no-repeat !important;"], ["title_page", "background:$bg_title center / 100% 100% no-repeat !important;"], ["title_print_section", "background:none !important;"]],
     "title_none": [["title_slide", "background:none !important;"], ["title_page", "background:none !important;"]],
     "any": [["fullbleed_slide", "background:none !important;"]]
   },
@@ -35,7 +42,7 @@
       "bottom-left": [["title_slide", "justify-content:flex-end !important; align-items:flex-start !important; text-align:left !important; padding-left:$title_slide_inset !important; padding-bottom:$title_slide_bottom !important;"], ["title_slide h1", "text-align:left; font-size:calc(1em * $title_slide_scale); line-height:0.92; letter-spacing:-0.02em; transform:rotate($title_slide_tilt); transform-origin:left bottom; margin-bottom:0.15em;"], ["title_slide h3", "text-align:left; text-transform:$title_slide_sub_case; letter-spacing:$title_slide_sub_tracking;"], ["title_slide p", "text-align:left; margin:0.1em 0;"]],
       "framed": [["title_slide .epy-fit", "border:$title_slide_rule double $accent; outline:1px solid $rule; outline-offset:6px; padding:1.1em 1em; width:84%;"], ["title_slide h1", "font-size:calc(1em * $title_slide_scale);"], ["title_slide h3", "font-style:italic; text-transform:$title_slide_sub_case; letter-spacing:$title_slide_sub_tracking;"]],
       "titleblock": [["title_slide", "justify-content:flex-end !important; align-items:flex-end !important; text-align:left !important; padding-right:$title_slide_inset !important; padding-bottom:$title_slide_bottom !important;"], ["title_slide .epy-fit", "width:58%; border:$title_slide_rule solid $ink; background:$soft; padding:0.5em 0.8em;"], ["title_slide h1", "text-align:left; font-size:calc(1em * $title_slide_scale); text-transform:uppercase; letter-spacing:0.04em;"], ["title_slide h3", "text-align:left; text-transform:$title_slide_sub_case; letter-spacing:$title_slide_sub_tracking;"], ["title_slide p", "text-align:left; margin:0.1em 0;"]],
-      "sketch": [["title_slide h1", "font-size:calc(1em * $title_slide_scale); transform:rotate($title_slide_tilt); text-decoration:underline wavy $accent; text-underline-offset:0.14em; text-decoration-thickness:2px;"], ["title_slide h3", "transform:rotate(0.8deg); text-transform:$title_slide_sub_case;"]]
+      "sketch": [["title_slide h1", "font-size:calc(1em * $title_slide_scale); transform:rotate($title_slide_tilt); border-bottom:5px solid $accent; border-radius:0 0 40% 60% / 0 0 16px 26px; padding:0 0.3em 0.04em; display:inline-block;"], ["title_slide h3", "transform:rotate(0.8deg); text-transform:$title_slide_sub_case;"]]
     },
     "heading": {
       "formal": [],
@@ -43,9 +50,9 @@
       "double-rule": [["heading", "text-align:left; font-size:calc(1em * $heading_scale); border-bottom:4px double $accent; padding-bottom:0.1em;"]],
       "kicker": [["heading", "text-align:left; text-transform:uppercase; letter-spacing:0.12em; font-size:calc(1em * $heading_scale);"]],
       "display": [["heading", "text-align:left; font-size:calc(1em * $heading_scale); line-height:0.95; letter-spacing:-0.02em; transform:rotate($heading_tilt); transform-origin:left bottom; background:linear-gradient(transparent 58%, $accent 58%, $accent 90%, transparent 90%); padding:0 0.25em; align-self:flex-start; width:fit-content !important; opacity:0.99;"]],
-      "ornament": [["heading", "text-align:center; font-size:calc(1em * $heading_scale);"], ["heading::after", "content:'$heading_ornament'; display:block; color:$accent; font-size:0.55em; letter-spacing:0.5em; margin-top:0.1em;"]],
+      "ornament": [["heading", "text-align:center; font-size:calc(1em * $heading_scale); padding-top:0.45em;"], ["heading::after", "content:'$heading_ornament'; display:block; color:$accent; font-size:0.55em; letter-spacing:0.5em; margin-top:0.1em;"]],
       "caps-rule": [["heading", "text-align:left; text-transform:uppercase; letter-spacing:0.06em; font-size:calc(1em * $heading_scale); border-bottom:2px solid $ink; border-left:0.45em solid $accent; padding-left:0.4em; padding-bottom:0.08em;"]],
-      "wave": [["heading", "text-align:left; font-size:calc(1em * $heading_scale); text-decoration:underline wavy $accent; text-decoration-thickness:2px; text-underline-offset:0.14em;"]]
+      "wave": [["heading", "text-align:left; font-size:calc(1em * $heading_scale); border-bottom:4px solid $accent; border-radius:0 0 40% 60% / 0 0 14px 22px; padding-bottom:0.04em; align-self:flex-start; width:fit-content !important; transform:rotate(-0.6deg); transform-origin:left bottom;"]]
     },
     "bullets": {
       "disc": [],
@@ -63,7 +70,7 @@
       "formal": [],
       "ruled": [["table", "border-collapse:collapse; border-top:2px solid $ink; border-bottom:2px solid $ink; font-family:$font_table;"], ["table th", "background:transparent !important; color:$ink !important; border:none; border-bottom:1px solid $ink; font-weight:700;"], ["table td", "border:none;"]],
       "grid": [["table", "border-collapse:collapse; font-family:$font_table;"], ["table th", "background:$soft !important; color:$ink !important; border:1px solid $ink;"], ["table td", "border:1px solid $rule;"]],
-      "paper": [["table", "border-collapse:collapse; font-family:$font_table;"], ["table th", "background:transparent !important; color:$primary !important; border:none; border-bottom:2px dashed $ink;"], ["table td", "border:none; border-bottom:1px dashed $rule;"]],
+      "paper": [["table", "border-collapse:collapse; font-family:$font_table;"], ["table th", "background:$soft !important; color:$primary !important; border:none; border-bottom:3px solid $ink; font-size:1.2em; font-weight:700; padding-top:0.3em; padding-bottom:0.3em;"], ["table td", "border:none; border-bottom:1px dashed $rule;"]],
       "loud": [["table", "border-collapse:separate; border-spacing:4px; font-family:$font_table;"], ["table th", "background:$accent !important; color:$page !important; border:3px solid $ink; transform:rotate(-0.8deg);"], ["table td", "border:2px solid $ink; background:$page;"]]
     },
     "frames": {
@@ -194,7 +201,7 @@
     },
     "creative": {
       "title_slide": {"variant": "bottom-left", "align": "left", "scale": 1.85, "inset": "7%", "bottom": "9%", "tilt": "-3deg", "sub_case": "uppercase", "sub_tracking": "0.12em"},
-      "heading": {"variant": "display", "align": "left", "scale": 1.3, "tilt": "-1.5deg", "highlight": "accent"},
+      "heading": {"variant": "display", "align": "left", "scale": 1.3, "tilt": "-1.5deg", "highlight": "accent", "highlight_mix": 0.5},
       "background": {"slide": "diagonal-band", "title": "big-band"},
       "bullets": {"variant": "glyph", "glyph": "★"},
       "divider": {"variant": "glyphs", "glyph": "★ ★ ★"},
@@ -204,8 +211,8 @@
       "transition": "convex"
     },
     "handwritten": {
-      "title_slide": {"variant": "sketch", "align": "center", "scale": 1.15, "tilt": "-2deg", "sub_case": "none"},
-      "heading": {"variant": "wave", "align": "left", "scale": 1.1},
+      "title_slide": {"variant": "sketch", "align": "center", "scale": 2.2, "tilt": "-2deg", "sub_case": "none"},
+      "heading": {"variant": "wave", "align": "left", "scale": 1.9},
       "background": {"slide": "paper-lines", "title": "paper-lines"},
       "bullets": {"variant": "glyph", "glyph": "→"},
       "divider": {"variant": "glyphs", "glyph": "* * *"},

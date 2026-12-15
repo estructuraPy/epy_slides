@@ -23,7 +23,7 @@ from pathlib import Path
 # wrote down; the accepted spellings were already the same.
 from epy_export import is_truthy
 
-from epy_slides._core import _slide_types
+from epy_slides._core import _slide_types, _treatments
 from epy_slides._core._epyson import is_dark
 
 _VENDOR_PKG = "epy_slides._config._vendor"
@@ -811,7 +811,7 @@ def build_reveal_document(
         f"{reset_css}\n{reveal_css}\n{base_theme}\n"
         ".reveal aside.notes { display: none; }\n"
         ".reveal .slides section > .epy-fit { width: 100%; }\n"
-        f"{theme_css}\n"
+        f"{_treatments.prune_font_faces(theme_css, title_slide + body)}\n"
         f"{_print_css(width, height, _read_margin(meta))}"
         f"{_watermark_css(meta, theme_css)}"
         "</style>\n"

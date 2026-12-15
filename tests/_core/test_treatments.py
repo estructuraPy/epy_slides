@@ -88,3 +88,67 @@ def test_the_owner_font_files_exist() -> None:
     for theme in _themes.THEMES.values():
         for face in theme.faces:
             assert Path(face.path).is_file(), face
+
+
+def _faces_of(theme_id: str) -> str:
+    return _treatments.font_face_css(_themes.THEMES[theme_id].faces)
+
+
+def _families(css: str) -> list[str]:
+    """Return the family of every ``@font-face`` rule, in order."""
+    return [
+        part.split('font-family: "', 1)[1].split('"', 1)[0]
+        for part in css.split("@font-face")[1:]
+    ]
+
+
+def test_every_rule_names_the_roles_that_use_its_file() -> None:
+    css = _faces_of("professional")
+    assert css.count("/*epy-face ") == css.count("@font-face")
+    assert "body/regular" in css
+    assert "code/bold_italic" in css
+
+
+def test_a_plain_deck_embeds_no_code_table_or_italic_face() -> None:
+    css = _faces_of("professional")
+    pruned = _treatments.prune_font_faces(css, "<h2>A</h2><p>text</p>")
+    kept = _families(pruned)
+    assert "Roboto Mono" not in kept
+    assert len(pruned) < len(css) / 2
+    assert 'font-style: italic' not in pruned
+
+
+def test_code_in_the_deck_brings_the_code_faces_back() -> None:
+    css = _faces_of("professional")
+    pruned = _treatments.prune_font_faces(css, "<pre><code>x = 1</code></pre>")
+    assert "Roboto Mono" in _families(pruned)
+
+
+def test_emphasis_in_the_deck_brings_the_italic_faces_back() -> None:
+    css = _faces_of("professional")
+    plain = _treatments.prune_font_faces(css, "<p>text</p>")
+    emphasised = _treatments.prune_font_faces(css, "<p><em>text</em></p>")
+    assert len(emphasised) > len(plain)
+    assert "font-style: italic" in emphasised
+
+
+def test_a_table_face_is_kept_only_for_a_table() -> None:
+    css = _faces_of("professional")
+    without = _treatments.prune_font_faces(css, "<p>text</p>")
+    with_table = _treatments.prune_font_faces(css, "<table></table>")
+    assert len(with_table) > len(without)
+
+
+def test_pruning_leaves_the_rest_of_the_stylesheet_alone() -> None:
+    css = _faces_of("minimal") + ":root { --x: 1; }\n.a { color: red; }"
+    pruned = _treatments.prune_font_faces(css, "<p>text</p>")
+    assert pruned.endswith(":root { --x: 1; }\n.a { color: red; }")
+    assert _treatments.prune_font_faces("", "<p>x</p>") == ""
+
+
+def test_a_face_without_a_catalogue_style_is_refused() -> None:
+    from epy_slides._core._themes_base import FontFace
+
+    odd = FontFace("X", 500, "normal", Path("x.ttf"), ("body",))
+    with pytest.raises(_treatments.UnknownTreatmentError, match="500"):
+        _treatments._style_name(odd)

@@ -110,7 +110,7 @@
       "centered": false,
       "regions": {
         "title": {"kind": "heading", "rect": [6, 4, 88, 14], "placeholder": "Slide title", "placeholder_es": "Título de la diapositiva", "match": "h2", "valign": "middle"},
-        "stats": {"kind": "number", "rect": [6, 26, 88, 58], "placeholder": "::: {.stat}\n**42%**\n\n[first metric]{.stat-label}\n:::\n::: {.stat}\n**1931**\n\n[second metric]{.stat-label}\n:::\n::: {.stat}\n**381 m**\n\n[third metric]{.stat-label}\n:::", "placeholder_es": "::: {.stat}\n**42 %**\n\n[primera métrica]{.stat-label}\n:::\n::: {.stat}\n**1931**\n\n[segunda métrica]{.stat-label}\n:::\n::: {.stat}\n**381 m**\n\n[tercera métrica]{.stat-label}\n:::", "align": "center", "valign": "middle", "scale": 1.5}
+        "stats": {"kind": "number", "rect": [6, 26, 88, 58], "rows": "fit", "placeholder": "::: {.stat}\n**42%**\n\n[first metric]{.stat-label}\n:::\n::: {.stat}\n**1931**\n\n[second metric]{.stat-label}\n:::\n::: {.stat}\n**381 m**\n\n[third metric]{.stat-label}\n:::", "placeholder_es": "::: {.stat}\n**42 %**\n\n[primera métrica]{.stat-label}\n:::\n::: {.stat}\n**1931**\n\n[segunda métrica]{.stat-label}\n:::\n::: {.stat}\n**381 m**\n\n[tercera métrica]{.stat-label}\n:::", "align": "center", "valign": "middle", "scale": 1.5}
       },
       "skeleton": "## @title@\n<!-- layout: big-stat -->\n\n:::: {.comp}\n::: {.region .r-stats}\n::: {.stats}\n@stats@\n:::\n:::\n::::\n"
     },
