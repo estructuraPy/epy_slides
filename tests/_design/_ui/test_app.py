@@ -11,7 +11,6 @@ from PySide6.QtGui import QDropEvent, QPixmap
 from PySide6.QtWidgets import QDialog, QInputDialog, QMessageBox
 
 from epy_slides._core import _i18n as i18n
-from epy_slides._core import _templates as templates
 from epy_slides._core import _themes as themes
 from epy_slides._core._bib import BibEntryDraft
 from epy_slides._design._ui import app as app_module
@@ -547,12 +546,11 @@ def test_retranslate_ui_runs(window_2):
 
 
 def test_apply_template_sets_theme_and_front_matter(window_2, monkeypatch):
-    from epy_slides._core import _templates as templates
 
     monkeypatch.setattr(
-        templates,
+        app_module,
         "load_template",
-        lambda name: {"theme": "minimal", "footer": "Confidential"},
+        lambda app, name: {"theme": "minimal", "footer": "Confidential"},
     )
     tab = window_2._current_tab()
     tab.set_initial_text("## Slide\n")
@@ -1878,8 +1876,8 @@ def test_save_template_writes_file(window_4, tmp_path, monkeypatch):
         staticmethod(lambda *a, **k: ("HouseStyle", True)),
     )
     monkeypatch.setattr(
-        templates, "save_template",
-        lambda name, data, *a, **k: captured.update(name=name, data=data),
+        app_module, "save_template",
+        lambda app, name, data: captured.update(app=app, name=name, data=data),
     )
     captured: dict = {}
     tab = window_4._current_tab()
@@ -1898,8 +1896,8 @@ def test_save_template_cancelled_is_noop(window_4, monkeypatch):
     )
     called = {"saved": False}
     monkeypatch.setattr(
-        templates, "save_template",
-        lambda *a, **k: called.update(saved=True),
+        app_module, "save_template",
+        lambda *a: called.update(saved=True),
     )
     window_4._save_template()
     assert called["saved"] is False
@@ -1907,8 +1905,8 @@ def test_save_template_cancelled_is_noop(window_4, monkeypatch):
 
 def test_apply_template_missing_warns_and_returns(window_4, monkeypatch):
     monkeypatch.setattr(
-        templates, "load_template",
-        lambda name: (_ for _ in ()).throw(FileNotFoundError("nope")),
+        app_module, "load_template",
+        lambda app, name: (_ for _ in ()).throw(FileNotFoundError("nope")),
     )
     warned = {"n": 0}
     monkeypatch.setattr(
@@ -1926,8 +1924,8 @@ def test_delete_template_confirmed(window_4, monkeypatch):
     )
     deleted = {"name": None}
     monkeypatch.setattr(
-        templates, "delete_template",
-        lambda name, *a, **k: deleted.update(name=name),
+        app_module, "delete_template",
+        lambda app, name: deleted.update(app=app, name=name),
     )
     window_4._delete_template("Old")
     assert deleted["name"] == "Old"
@@ -1940,8 +1938,8 @@ def test_delete_template_declined_is_noop(window_4, monkeypatch):
     )
     called = {"deleted": False}
     monkeypatch.setattr(
-        templates, "delete_template",
-        lambda *a, **k: called.update(deleted=True),
+        app_module, "delete_template",
+        lambda *a: called.update(deleted=True),
     )
     window_4._delete_template("Old")
     assert called["deleted"] is False
@@ -2452,7 +2450,7 @@ def test_show_about_execs_dialog(window_5, monkeypatch):
 
 
 def test_populate_apply_template_menu_empty(window_5, monkeypatch):
-    monkeypatch.setattr(templates, "list_templates", lambda: [])
+    monkeypatch.setattr(app_module, "list_templates", lambda app: [])
     window_5._populate_apply_template_menu()
     # A disabled placeholder action is added when there are no templates.
     actions = window_5.apply_template_menu.actions()
@@ -2462,7 +2460,7 @@ def test_populate_apply_template_menu_empty(window_5, monkeypatch):
 
 def test_populate_apply_template_menu_lists_names(window_5, monkeypatch):
     monkeypatch.setattr(
-        templates, "list_templates", lambda: ["A", "B"]
+        app_module, "list_templates", lambda app: ["A", "B"]
     )
     window_5._populate_apply_template_menu()
     texts = [a.text() for a in window_5.apply_template_menu.actions()]
@@ -2470,7 +2468,7 @@ def test_populate_apply_template_menu_lists_names(window_5, monkeypatch):
 
 
 def test_populate_delete_template_menu_empty(window_5, monkeypatch):
-    monkeypatch.setattr(templates, "list_templates", lambda: [])
+    monkeypatch.setattr(app_module, "list_templates", lambda app: [])
     window_5._populate_delete_template_menu()
     actions = window_5.delete_template_menu.actions()
     assert len(actions) == 1
@@ -2479,7 +2477,7 @@ def test_populate_delete_template_menu_empty(window_5, monkeypatch):
 
 def test_populate_delete_template_menu_lists_names(window_5, monkeypatch):
     monkeypatch.setattr(
-        templates, "list_templates", lambda: ["One"]
+        app_module, "list_templates", lambda app: ["One"]
     )
     window_5._populate_delete_template_menu()
     texts = [a.text() for a in window_5.delete_template_menu.actions()]
@@ -2495,7 +2493,7 @@ def test_save_template_reports_error(window_5, monkeypatch):
     def boom(name, data, *a, **k):
         raise OSError("cannot write template")
 
-    monkeypatch.setattr(templates, "save_template", boom)
+    monkeypatch.setattr(app_module, "save_template", boom)
     warned = {"n": 0}
     monkeypatch.setattr(
         app_module.QMessageBox, "warning",
@@ -2508,7 +2506,7 @@ def test_save_template_reports_error(window_5, monkeypatch):
 
 def test_apply_template_without_tab_returns(window_5, monkeypatch):
     monkeypatch.setattr(
-        templates, "load_template", lambda name: {"theme": "minimal"}
+        app_module, "load_template", lambda app, name: {"theme": "minimal"}
     )
     monkeypatch.setattr(window_5, "_current_tab", lambda: None)
     # No tab → applies theme then returns before touching front matter.
@@ -2802,7 +2800,9 @@ def test_apply_template_without_a_theme_keeps_the_current_one(
     window_6, monkeypatch
 ):
     monkeypatch.setattr(
-        templates, "load_template", lambda name: {"footer": "Confidential"}
+        app_module,
+        "load_template",
+        lambda app, name: {"footer": "Confidential"},
     )
     before = window_6._current_theme.id
     tab = window_6._current_tab()
@@ -2816,7 +2816,9 @@ def test_apply_template_twice_leaves_the_buffer_untouched_the_second_time(
     window_6, monkeypatch
 ):
     monkeypatch.setattr(
-        templates, "load_template", lambda name: {"footer": "Confidential"}
+        app_module,
+        "load_template",
+        lambda app, name: {"footer": "Confidential"},
     )
     tab = window_6._current_tab()
     tab.set_initial_text("## Slide\n")

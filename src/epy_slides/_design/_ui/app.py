@@ -19,8 +19,12 @@ from epy_export.epy_suite_connect import (
     AppHeader,
     HandoffError,
     WorkflowGuide,
+    delete_template,
     install_header,
+    list_templates,
+    load_template,
     open_app,
+    save_template,
 )
 from PySide6.QtCore import QSettings, Qt, QTimer
 from PySide6.QtGui import QAction, QActionGroup, QIcon, QKeySequence
@@ -701,6 +705,10 @@ class SlideWindow(QMainWindow):
             menu.setTitle(i18n.tr(english))
         for btn, english in getattr(self, "_toolbar_buttons", []):
             btn.setText(i18n.tr(english))
+        for theme_id, action in self.theme_actions.items():
+            action.setText(
+                themes.label(themes.THEMES[theme_id], i18n.current_language())
+            )
         self._sync_language_menu()
 
     def _set_language(self, code: str) -> None:
@@ -743,7 +751,7 @@ class SlideWindow(QMainWindow):
             self._settings.setValue("theme", theme.id)
             self.statusBar().showMessage(
                 i18n.tr("Theme: {name}").format(
-                    name=i18n.tr(theme.display_name)
+                    name=themes.label(theme, i18n.current_language())
                 ),
                 2000,
             )
@@ -754,7 +762,11 @@ class SlideWindow(QMainWindow):
         self.theme_group.setExclusive(True)
         self.theme_actions: dict[str, QAction] = {}
         for theme in themes.THEMES.values():
-            act = QAction(theme.display_name, self, checkable=True)
+            act = QAction(
+                themes.label(theme, i18n.current_language()),
+                self,
+                checkable=True,
+            )
             act.setData(theme.id)
             self.theme_group.addAction(act)
             self.theme_actions[theme.id] = act
@@ -857,7 +869,10 @@ class SlideWindow(QMainWindow):
                 self, APP_NAME, i18n.tr("No custom themes to delete.")
             )
             return
-        names = [themes.THEMES[i].display_name for i in user_ids]
+        names = [
+            themes.label(themes.THEMES[i], i18n.current_language())
+            for i in user_ids
+        ]
         choice, ok = QInputDialog.getItem(
             self, i18n.tr("Delete custom theme…"),
             i18n.tr("Theme:"), names, 0, False,
@@ -917,11 +932,9 @@ class SlideWindow(QMainWindow):
 
     def _populate_apply_template_menu(self) -> None:
         """Rebuild the Apply-template submenu from disk."""
-        from epy_slides._core import _templates as templates  # noqa: PLC0415
-
         menu = self.apply_template_menu
         menu.clear()
-        names = templates.list_templates()
+        names = list_templates(APP_NAME)
         if not names:
             placeholder = menu.addAction("(no templates saved)")
             placeholder.setEnabled(False)
@@ -934,11 +947,9 @@ class SlideWindow(QMainWindow):
 
     def _populate_delete_template_menu(self) -> None:
         """Rebuild the Delete-template submenu from disk."""
-        from epy_slides._core import _templates as templates  # noqa: PLC0415
-
         menu = self.delete_template_menu
         menu.clear()
-        names = templates.list_templates()
+        names = list_templates(APP_NAME)
         if not names:
             placeholder = menu.addAction("(no templates saved)")
             placeholder.setEnabled(False)
@@ -952,8 +963,6 @@ class SlideWindow(QMainWindow):
     def _save_template(self) -> None:
         """Capture the current appearance and save it under a name."""
         from PySide6.QtWidgets import QInputDialog  # noqa: PLC0415
-
-        from epy_slides._core import _templates as templates  # noqa: PLC0415
 
         name, ok = QInputDialog.getText(
             self,
@@ -979,7 +988,7 @@ class SlideWindow(QMainWindow):
             "copyright": meta.get("copyright", ""),
         }
         try:
-            templates.save_template(name, data)
+            save_template(APP_NAME, name, data)
         except (OSError, ValueError) as exc:
             QMessageBox.warning(self, APP_NAME, str(exc))
             return
@@ -990,10 +999,8 @@ class SlideWindow(QMainWindow):
 
     def _apply_template(self, name: str) -> None:
         """Apply a saved template: theme + appearance front-matter keys."""
-        from epy_slides._core import _templates as templates  # noqa: PLC0415
-
         try:
-            tpl = templates.load_template(name)
+            tpl = load_template(APP_NAME, name)
         except (OSError, FileNotFoundError, ValueError) as exc:
             QMessageBox.warning(self, APP_NAME, str(exc))
             return
@@ -1023,8 +1030,6 @@ class SlideWindow(QMainWindow):
 
     def _delete_template(self, name: str) -> None:
         """Delete a saved template after confirmation."""
-        from epy_slides._core import _templates as templates  # noqa: PLC0415
-
         choice = QMessageBox.question(
             self,
             i18n.tr("Delete template"),
@@ -1035,7 +1040,7 @@ class SlideWindow(QMainWindow):
         )
         if choice != QMessageBox.StandardButton.Yes:
             return
-        templates.delete_template(name)
+        delete_template(APP_NAME, name)
         self.statusBar().showMessage(
             i18n.tr("Deleted template: {name}").format(name=name), 3000
         )

@@ -157,7 +157,9 @@ class ThemeEditorDialog(QDialog):
 
         self.base_combo = QComboBox(self)
         for theme in themes.THEMES.values():
-            self.base_combo.addItem(theme.display_name, theme.id)
+            self.base_combo.addItem(
+                themes.label(theme, i18n.current_language()), theme.id
+            )
 
         self.treatment_combo = QComboBox(self)
         for treatment_id in _treatments.treatment_ids():
