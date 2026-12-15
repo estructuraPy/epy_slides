@@ -88,14 +88,15 @@ PANDOC_FORMAT = (
 )
 
 
-# A ``::: {.card}`` div that contains a heading (``#### Title``) is emitted
-# by Pandoc's revealjs writer as a nested ``<section class="card">`` rather
-# than a ``<div>``. reveal then treats the slide as a vertical *stack*, which
-# breaks navigation and the print-pdf page layout (a stray, mis-positioned
-# page). Cards are leaf elements, so turning those sections back into divs is
-# safe and keeps them as plain content.
+# A ``::: {.card}`` or ``::: {.region}`` div that starts with a heading
+# (``#### Title``) is emitted by Pandoc's revealjs writer as a nested
+# ``<section>`` rather than a ``<div>``. reveal then treats the slide as a
+# vertical *stack*, which breaks navigation and the print-pdf page layout (a
+# stray, mis-positioned page). Cards and regions are leaf elements, so
+# turning those sections back into divs is safe and keeps them as plain
+# content.
 _CARD_SECTION_RE = re.compile(
-    r'<section\b[^>]*\bclass="(?P<cls>[^"]*\bcard\b[^"]*)"[^>]*>'
+    r'<section\b[^>]*\bclass="(?P<cls>[^"]*\b(?:card|region)\b[^"]*)"[^>]*>'
     r"(?P<inner>.*?)</section>",
     re.DOTALL,
 )

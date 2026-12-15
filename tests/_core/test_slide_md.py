@@ -328,6 +328,13 @@ def test_a_grid_slide_becomes_one_scratch_slide_per_region_for_pptx():
 def test_a_flow_slide_is_not_split_for_pptx():
     from epy_slides._core import _slide_types
 
-    out = expand_for_pptx(_slide_types.skeleton("two-column"))
+    out = expand_for_pptx(_slide_types.skeleton("section"))
     assert "epy:" not in out
-    assert ".columns" in out
+    assert "Section title" in out
+
+
+def test_a_grid_slide_is_split_into_one_scratch_slide_per_region():
+    from epy_slides._core import _slide_types
+
+    out = expand_for_pptx(_slide_types.skeleton("two-column"))
+    assert out.count("epy:two-column:") == 2

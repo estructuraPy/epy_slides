@@ -18,6 +18,7 @@ from epy_slides._core._renderer import (
     render_revealjs,
 )
 from epy_slides._core._revealjs_theme import reveal_css_for
+from epy_slides._core._slide_types import background_region
 from epy_slides._core._template import (
     DEFAULT_MARGIN,
     _read_margin,
@@ -449,6 +450,8 @@ def test_a_grid_type_carries_the_rectangles_of_its_regions_in_its_css(slide):
         theme_css=reveal_css_for(themes.get("corporate")),
     )
     for region in slide.regions:
+        if region is background_region(slide.id):
+            continue
         x, y, w, h = region.rect
         for decl in (f"left:{x:g}%", f"top:{y:g}%", f"width:{w:g}%"):
             assert decl in html, (slide.id, region.id, decl)
