@@ -31,3 +31,43 @@ def test_get_suite_info_returns_plain_dict_with_expected_keys():
     info = get_suite_info()
     assert isinstance(info, dict)
     assert set(info) == {"pkg", "version", "author"}
+
+
+def test_door_versions_round_trip_a_kepy_store(tmp_path):
+    """The shared ``kepy_*`` names version one document end to end."""
+    from epy_export.epy_suite_connect import (
+        kepy_content,
+        kepy_diff,
+        kepy_restore,
+        kepy_version_diff,
+        kepy_versions,
+    )
+    from epy_kepygit import KepyGit
+
+    db = tmp_path / "p.kepy"
+    with KepyGit(db) as git:
+        git.commit("doc", "A\n\nB")
+        git.commit("doc", "A\n\nC")
+    assert [v["version"] for v in kepy_versions(db, "doc")] == [1, 2]
+    assert kepy_content(db, "doc", 1) == "A\n\nB"
+    assert "+C" in kepy_diff(db, "doc", 1, 2)
+    assert "-B" in kepy_version_diff(db, "doc", 2)
+    assert kepy_restore(db, "doc", 1) == 3
+
+
+def test_door_templates_are_namespaced_by_this_app(tmp_path):
+    """The shared template store takes this app's name, not a local copy."""
+    from epy_export.epy_suite_connect import (
+        delete_template,
+        list_templates,
+        load_template,
+        save_template,
+    )
+
+    save_template("epy_slides", "House", {"theme": "minimal"}, tmp_path)
+    assert list_templates("epy_slides", tmp_path) == ["House"]
+    assert load_template("epy_slides", "House", tmp_path) == {
+        "theme": "minimal"
+    }
+    delete_template("epy_slides", "House", tmp_path)
+    assert list_templates("epy_slides", tmp_path) == []

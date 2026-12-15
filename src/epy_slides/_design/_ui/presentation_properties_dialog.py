@@ -55,7 +55,10 @@ class PresentationPropertiesDialog(QDialog):
 
         self._theme = QComboBox(self)
         for theme_id in themes.THEMES:
-            self._theme.addItem(themes.THEMES[theme_id].display_name, theme_id)
+            self._theme.addItem(
+                themes.label(themes.THEMES[theme_id], i18n.current_language()),
+                theme_id,
+            )
         self._select_data(self._theme, meta.get("theme", ""))
         form.addRow("Theme:", self._theme)
 

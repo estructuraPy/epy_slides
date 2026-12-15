@@ -20,29 +20,19 @@ from __future__ import annotations
 
 from ._studio import (
     StudioManifest,
-    content,
-    diff,
     launch_hint,
     manifest,
     register,
-    restore,
     unregister,
-    version_diff,
-    versions,
 )
 
 __all__ = [
     "StudioManifest",
-    "content",
-    "diff",
     "get_suite_info",
     "launch_hint",
     "manifest",
     "register",
-    "restore",
     "unregister",
-    "version_diff",
-    "versions",
 ]
 
 

@@ -230,3 +230,23 @@ def test_qss_key_widgets_present(theme_id: str):
         assert widget in qss, (
             f"{widget} selector missing in QSS for {theme_id!r}"
         )
+
+
+def test_label_names_a_published_identity_in_the_requested_language():
+    from epy_export.epy_suite_connect import appearance_label, identity_ids
+
+    identity = identity_ids()[0]
+    theme = themes.THEMES[identity]
+    assert themes.label(theme, "es") == appearance_label(
+        "identity", identity, "es"
+    )
+    assert themes.label(theme, "en") == appearance_label(
+        "identity", identity, "en"
+    )
+
+
+def test_label_keeps_the_name_a_user_typed():
+    own = themes.Theme(
+        id="my-own", display_name="My Own", qt_palette={}, css_vars={}
+    )
+    assert themes.label(own, "es") == "My Own"

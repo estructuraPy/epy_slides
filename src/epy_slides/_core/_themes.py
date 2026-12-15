@@ -16,6 +16,8 @@ Public API:
 
 from __future__ import annotations
 
+from epy_export.epy_suite_connect import appearance_label, identity_ids
+
 from epy_slides._core._epyson import (
     UserThemeError,
     apply_palette,
@@ -44,6 +46,22 @@ def reload() -> dict[str, Theme]:
     THEMES.clear()
     THEMES.update(load_all_themes())
     return THEMES
+
+
+def label(theme: Theme, language: str) -> str:
+    """Return the name of ``theme`` as text in ``language``.
+
+    A published identity is named by the owner's localized table (read
+    through ``epy_export``); a user-made theme keeps the name its author
+    typed.
+
+    Args:
+        theme: A theme of :data:`THEMES`.
+        language: ``"es"`` or ``"en"``.
+    """
+    if theme.id in identity_ids():
+        return appearance_label("identity", theme.id, language)
+    return theme.display_name
 
 
 def get(theme_id: str | None) -> Theme:
@@ -77,6 +95,7 @@ __all__ = [
     "build_epyson",
     "delete_user_theme",
     "get",
+    "label",
     "migrate_user_theme",
     "qss_for",
     "reload",

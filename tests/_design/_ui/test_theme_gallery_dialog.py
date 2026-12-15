@@ -58,3 +58,91 @@ def test_gallery_names_follow_the_application_language(qapp):
     finally:
         i18n.set_language(previous)
     assert spanish and english
+
+
+def _write_user_theme(tmp_path, monkeypatch, display_name):
+    """Save one user slide theme in an isolated user-theme directory."""
+    from epy_slides._core import _themes as themes
+    from epy_slides._core._epyson import build_epyson
+
+    monkeypatch.setenv("APPDATA", str(tmp_path))
+    scales = {
+        role: {"size": 20.0, "weight": "400"}
+        for role in ("h1", "h2", "h3", "h4", "h5", "h6", "text", "caption")
+    }
+    callouts = {
+        kind: {"bg": "#EEEEEE", "border": "#999999"}
+        for kind in ("note", "tip", "warning", "important", "caution")
+    }
+    payload = build_epyson(
+        {
+            "display_name": display_name,
+            "treatment": identity_ids()[0],
+            "page_bg": "#FFFFFF",
+            "text": "#111111",
+            "heading": "#222222",
+            "primary": "#AA0000",
+            "secondary": "#0000AA",
+            "border": "#CCCCCC",
+            "code_bg": "#F0F0F0",
+            "mark": "#FFFF00",
+            "text_font": "Calibri",
+            "code_font": "Consolas",
+            "scales": scales,
+            "callouts": callouts,
+        }
+    )
+    theme_id = themes.save_user_theme(payload)
+    themes.reload()
+    return theme_id
+
+
+def test_user_made_themes_appear_in_the_gallery(
+    qapp, tmp_path, monkeypatch
+):
+    from epy_slides._core import _themes as themes
+
+    theme_id = _write_user_theme(tmp_path, monkeypatch, "House Style")
+    try:
+        dlg = ThemeGalleryDialog(current_id=theme_id)
+        assert dlg._gallery.ids() == (*identity_ids(), theme_id)
+        assert dlg.selected_theme_id() == theme_id
+        assert dlg._gallery.item(len(identity_ids())).text() == "House Style"
+    finally:
+        themes.delete_user_theme(theme_id)
+        themes.reload()
+
+
+@pytest.mark.parametrize("language", ["es", "en"])
+def test_every_tile_lies_inside_the_viewport(qapp, language):
+    previous = i18n.current_language()
+    i18n.set_language(language)
+    try:
+        dlg = ThemeGalleryDialog()
+        dlg.show()
+        qapp.processEvents()
+        gallery = dlg._gallery
+        viewport = gallery.viewport().rect()
+        for row in range(gallery.count()):
+            rect = gallery.visualItemRect(gallery.item(row))
+            assert viewport.contains(rect), gallery.item(row).text()
+        assert not gallery.verticalScrollBar().isVisible()
+        dlg.close()
+    finally:
+        i18n.set_language(previous)
+
+
+def test_grid_is_near_square_for_the_tile_count(qapp):
+    dlg = ThemeGalleryDialog()
+    dlg.show()
+    qapp.processEvents()
+    gallery = dlg._gallery
+    rects = [
+        gallery.visualItemRect(gallery.item(r))
+        for r in range(gallery.count())
+    ]
+    columns = len({rect.x() for rect in rects})
+    rows = len({rect.y() for rect in rects})
+    assert abs(columns - rows) <= 1
+    assert columns * rows >= gallery.count()
+    dlg.close()
