@@ -99,3 +99,16 @@ def test_no_module_keeps_a_second_list_of_the_types() -> None:
             if is_literal and len(set(_catalogue_strings(node))) >= 3:
                 offenders.append(f"{path.name}:{node.lineno}")
     assert not offenders, offenders
+
+
+def test_the_diagram_type_has_one_region_that_fits_both_ratios() -> None:
+    slide = slide_types.types()["diagram"]
+    regions = [r for r in slide.regions if r.kind == "diagram"]
+    assert len(regions) == 1
+    assert slide.placement == "grid"
+    _, _, w, h = regions[0].rect
+    for ratio in (16 / 9, 4 / 3):
+        # Physical width over height of the region on that canvas.
+        assert w * ratio / h > 1.0, ratio
+    assert "@diagram@" in slide.skeleton
+    assert _raw()["kinds"]["diagram"]["takes_es"]
