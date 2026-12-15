@@ -182,7 +182,7 @@
       "transition": "none"
     },
     "classic": {
-      "title_slide": {"variant": "framed", "align": "center", "scale": 1.0, "rule": "6px", "sub_case": "none", "sub_tracking": "0.03em"},
+      "title_slide": {"variant": "centered", "align": "center"},
       "heading": {"variant": "ornament", "align": "center", "scale": 1.0, "ornament": "◆"},
       "background": {"slide": "double-frame", "title": "double-frame"},
       "bullets": {"variant": "glyph", "glyph": "◆"},
