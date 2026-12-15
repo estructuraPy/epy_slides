@@ -239,6 +239,22 @@ def test_titles_follow_the_treatments_alignment(
     assert "ctr" in aligns(corporate)
 
 
+def test_a_highlighted_heading_marks_its_text_runs(
+    creative: Path, corporate: Path
+) -> None:
+    accent = _themes.get("creative").roles["accent"].lstrip("#").upper()
+
+    def marks(path: Path) -> list[str]:
+        return [
+            c.attrib["val"]
+            for slide in slides_of(path)
+            for c in slide.findall(".//a:highlight/a:srgbClr", NS)
+        ]
+
+    assert accent in marks(creative)
+    assert marks(corporate) == []
+
+
 def test_the_deck_front_matter_transition_overrides_the_treatment(
     tmp_path: Path,
 ) -> None:
