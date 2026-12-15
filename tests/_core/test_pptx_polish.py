@@ -9,7 +9,6 @@ import pytest
 
 from epy_slides._core._pptx_polish import (
     _apply_autofit,
-    _ensure_declared_ns,
     _estimate_scale,
     _para_level,
     _para_text_and_size,
@@ -17,6 +16,7 @@ from epy_slides._core._pptx_polish import (
     _shape_frame,
     _slide_layout,
     _style_sizes,
+    ensure_declared_ns,
     polish_pptx,
 )
 from epy_slides._core._renderer import _resolve_reference_pptx, export_pptx
@@ -237,11 +237,11 @@ def test_ensure_declared_ns_repairs_and_is_noop_when_clean():
         b'<p:sld xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main">'
         b"<a14:m>x</a14:m></p:sld>"
     )
-    repaired, changed = _ensure_declared_ns(broken)
+    repaired, changed = ensure_declared_ns(broken)
     assert changed is True
     ET.fromstring(repaired)
 
-    clean, changed2 = _ensure_declared_ns(repaired)
+    clean, changed2 = ensure_declared_ns(repaired)
     assert changed2 is False
     assert clean == repaired
 
@@ -259,7 +259,7 @@ def test_ensure_declared_ns_ignores_later_inline_declaration():
         b'drawing/2010/main" />'
         b"</p:sld>"
     )
-    repaired, changed = _ensure_declared_ns(broken)
+    repaired, changed = ensure_declared_ns(broken)
     assert changed is True
     ET.fromstring(repaired)
 
@@ -271,7 +271,7 @@ def test_ensure_declared_ns_returns_unchanged_without_sld_root():
     locate a root to patch.
     """
     xml = b"<p:notASlideRoot/>"
-    result, changed = _ensure_declared_ns(xml)
+    result, changed = ensure_declared_ns(xml)
     assert changed is False
     assert result == xml
 

@@ -61,7 +61,7 @@ _KNOWN_UNDECLARED_NS = {
 }
 
 
-def _ensure_declared_ns(xml: bytes) -> tuple[bytes, bool]:
+def ensure_declared_ns(xml: bytes) -> tuple[bytes, bool]:
     """Declare known-but-missing namespace prefixes on the root element.
 
     Returns the (possibly repaired) bytes and whether a repair was made, so
@@ -290,7 +290,7 @@ def polish_pptx(path: Path) -> None:
         replacements: dict[str, bytes] = {}
         for slide in slides:
             frames = _frames_for(slide)
-            slide_xml, ns_repaired = _ensure_declared_ns(zin.read(slide))
+            slide_xml, ns_repaired = ensure_declared_ns(zin.read(slide))
             root = ET.fromstring(slide_xml)
             changed = ns_repaired
             for sp in root.iter(_q("p", "sp")):

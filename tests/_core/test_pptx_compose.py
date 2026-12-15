@@ -13,7 +13,7 @@ import pytest
 
 from epy_slides._core import _pptx_compose as compose
 from epy_slides._core import _slide_types as slide_types
-from epy_slides._core import _themes
+from epy_slides._core import _themes, _treatments
 from epy_slides.deck import SlideDeck
 
 NS = {
@@ -471,3 +471,87 @@ def test_a_table_region_without_fit_keeps_the_regions_frame() -> None:
     )
     assert 'cy="4000"' in placed
     assert '<a:tr h="0"' in placed
+
+
+@pytest.fixture(scope="module", params=_treatments.treatment_ids())
+def identity_deck(
+    request: pytest.FixtureRequest,
+    tmp_path_factory: pytest.TempPathFactory,
+) -> tuple[str, Path]:
+    """The all-types deck of one identity, built once for the module."""
+    return request.param, build(
+        tmp_path_factory.mktemp("identity"), request.param
+    )
+
+
+def test_every_slide_part_of_every_identity_parses_as_xml(
+    identity_deck: tuple[str, Path],
+) -> None:
+    """No identity ships a part with an undeclared namespace prefix."""
+    identity, path = identity_deck
+    parts = parts_of(path)
+    slides = [
+        n for n in parts if re.fullmatch(r"ppt/slides/slide\d+\.xml", n)
+    ]
+    assert slides, identity
+    for name in slides:
+        ET.fromstring(parts[name])  # raises ParseError on an unbound prefix
+
+
+def test_composing_declares_the_namespace_pandoc_leaves_out(
+    tmp_path: Path,
+) -> None:
+    """Composition itself repairs ``a14:`` math, before any fitting step."""
+    import pypandoc
+
+    raw = tmp_path / "raw.pptx"
+    pypandoc.convert_text(
+        "## One\n\n$$x^2$$\n\n## Two\n\n| a |\n|---|\n| $y$ |\n",
+        to="pptx",
+        format="markdown+tex_math_dollars",
+        outputfile=str(raw),
+        extra_args=["--slide-level=2"],
+    )
+    before = parts_of(raw)
+    names = [n for n in before if re.fullmatch(r"ppt/slides/slide\d+\.xml", n)]
+    assert any(b"a14:m" in before[n] for n in names)
+    with pytest.raises(ET.ParseError):
+        for n in names:
+            ET.fromstring(before[n])
+    compose.compose_pptx(raw, _themes.get("corporate"), None)
+    after = parts_of(raw)
+    carrying = [n for n in names if b"a14:m" in after[n]]
+    assert carrying
+    for n in names:
+        ET.fromstring(after[n])
+        root_tag = re.search(rb"<p:sld\b[^>]*>", after[n])
+        assert root_tag is not None
+        if n in carrying:
+            assert b"xmlns:a14=" in root_tag.group(0)
+
+
+def test_titles_take_the_heading_colour_of_the_web_deck(
+    identity_deck: tuple[str, Path],
+) -> None:
+    """A PowerPoint title is painted with the PDF's ``heading-color``."""
+    identity, path = identity_deck
+    wanted = (
+        _themes.get(identity).css_vars["heading-color"].lstrip("#").upper()
+    )
+    colours = set()
+    for slide in slides_of(path):
+        for shape in slide.iter(f"{{{NS['p']}}}sp"):
+            ph = shape.find(".//p:nvPr/p:ph", NS)
+            kind = None if ph is None else ph.attrib.get("type")
+            if kind not in {"title", "ctrTitle"}:
+                continue
+            for run in shape.findall(".//a:r/a:rPr", NS):
+                fill = run.find("a:solidFill/a:srgbClr", NS)
+                assert fill is not None, identity
+                colours.add(fill.attrib["val"])
+    overlay = slide_types.get("image-fullbleed").overlay
+    assert overlay is not None
+    # A full-bleed picture slide sets its caption in the scrim's own text
+    # colour; every other title is the heading colour.
+    assert wanted in colours
+    assert colours <= {wanted, overlay["text"].lstrip("#").upper()}
