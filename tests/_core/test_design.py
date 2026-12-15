@@ -79,3 +79,26 @@ def test_disclosure_presets_render_a_disclosure_block():
     # Unknown kinds fall back to the AI-use disclosure.
     skeleton, _ = disclosure_block("nope")
     assert "{.disclosure}" in skeleton
+
+
+def test_the_big_figure_follows_the_identitys_declared_scale():
+    from epy_slides._core import _treatments
+
+    for identity in _treatments.treatment_ids():
+        scale = _treatments.treatment(identity)["figure"]["scale"]
+        css = design_css(themes.get(identity), scope="")
+        assert f"font-size: calc(2.2em * {scale});" in css
+        assert f"calc(1.8em * {scale})" in css
+        assert f"calc(1.5em * {scale})" in css
+
+
+def test_the_classic_figure_is_smaller_than_the_base_figure():
+    from epy_slides._core import _treatments
+
+    classic = _treatments.treatment("classic")["figure"]["scale"]
+    others = {
+        _treatments.treatment(i)["figure"]["scale"]
+        for i in _treatments.treatment_ids()
+        if i != "classic"
+    }
+    assert classic < min(others)

@@ -8,7 +8,7 @@ from epy_slides._core import _loader, _treatments
 
 FAMILIES = {
     "title_slide", "heading", "background", "bullets", "divider",
-    "frames", "table", "typography", "transition",
+    "frames", "table", "typography", "transition", "figure",
 }  # fmt: skip
 
 
