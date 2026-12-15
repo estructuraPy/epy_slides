@@ -453,3 +453,21 @@ def test_the_title_slide_is_composed_from_the_title_regions(
 
 def test_the_base_point_size_is_declared_data() -> None:
     assert slide_types.metric("pptx_base_pt") == 24.0
+
+
+def test_a_table_region_without_fit_keeps_the_regions_frame() -> None:
+    import dataclasses
+
+    region = dataclasses.replace(
+        slide_types.get("big-stat").regions[1], rows=None
+    )
+    xml = (
+        '<p:graphicFrame><p:xfrm><a:off x="0" y="0"/><a:ext cx="1" cy="1"/>'
+        '</p:xfrm><a:tbl><a:tblGrid><a:gridCol w="10"/></a:tblGrid>'
+        '<a:tr h="0"><a:tc/></a:tr></a:tbl></p:graphicFrame>'
+    )
+    placed = compose._place_table(
+        xml, (100, 200, 3000, 4000), region, 24.0, (12192000, 6858000)
+    )
+    assert 'cy="4000"' in placed
+    assert '<a:tr h="0"' in placed
