@@ -32,6 +32,7 @@ from PySide6.QtWidgets import (
 
 from epy_slides._core import _i18n as i18n
 from epy_slides._core import _themes as themes
+from epy_slides._core import _treatments
 
 # Color form fields: key -> English label.
 _COLOR_FIELDS = [
@@ -158,6 +159,10 @@ class ThemeEditorDialog(QDialog):
         for theme in themes.THEMES.values():
             self.base_combo.addItem(theme.display_name, theme.id)
 
+        self.treatment_combo = QComboBox(self)
+        for treatment_id in _treatments.treatment_ids():
+            self.treatment_combo.addItem(treatment_id, treatment_id)
+
         self._colors: dict[str, _ColorButton] = {}
         self._fonts: dict[str, QComboBox] = {}
         self._sizes: dict[str, QDoubleSpinBox] = {}
@@ -170,6 +175,9 @@ class ThemeEditorDialog(QDialog):
         ident = QFormLayout()
         ident.addRow(QLabel(i18n.tr("Name:"), self), self.name_edit)
         ident.addRow(QLabel(i18n.tr("Based on:"), self), self.base_combo)
+        ident.addRow(
+            QLabel(i18n.tr("Slide treatment:"), self), self.treatment_combo
+        )
         layout.addLayout(ident)
 
         body = QHBoxLayout()
@@ -305,6 +313,9 @@ class ThemeEditorDialog(QDialog):
         }
         for key, value in mapping.items():
             self._colors[key].set_color(value)
+        self.treatment_combo.setCurrentIndex(
+            self.treatment_combo.findData(theme.treatment)
+        )
         self._fonts["text"].setCurrentText(
             _font_primary(cv.get("font-family-text", "Calibri"))
         )
@@ -357,6 +368,7 @@ class ThemeEditorDialog(QDialog):
                           or "Consolas"),
             "scales": scales,
             "callouts": callouts,
+            "treatment": self.treatment_combo.currentData(),
         }
 
     def theme_name(self) -> str:

@@ -347,6 +347,7 @@ _ES: dict[str, str] = {
     "Theme editor": "Editor de temas",
     "Name:": "Nombre:",
     "Based on:": "Basado en:",
+    "Slide treatment:": "Tratamiento de diapositiva:",
     "Colors": "Colores",
     "Page background": "Fondo de página",
     "Headings": "Títulos",

@@ -95,7 +95,7 @@ PANDOC_FORMAT = (
 # page). Cards are leaf elements, so turning those sections back into divs is
 # safe and keeps them as plain content.
 _CARD_SECTION_RE = re.compile(
-    r'<section\b[^>]*\bclass="[^"]*\bcard\b[^"]*"[^>]*>'
+    r'<section\b[^>]*\bclass="(?P<cls>[^"]*\bcard\b[^"]*)"[^>]*>'
     r"(?P<inner>.*?)</section>",
     re.DOTALL,
 )
@@ -116,7 +116,9 @@ _REFS_HEADING_RE = re.compile(
 def _cards_sections_to_divs(body: str) -> str:
     """Rewrite Pandoc's ``<section class="card">`` blocks back to divs."""
     return _CARD_SECTION_RE.sub(
-        lambda m: '<div class="card">' + m.group("inner") + "</div>",
+        lambda m: (
+            f'<div class="{m.group("cls")}">' + m.group("inner") + "</div>"
+        ),
         body,
     )
 
@@ -382,6 +384,18 @@ def export_pptx(
             format=PANDOC_FORMAT,
             outputfile=str(target),
             extra_args=extra_args,
+        )
+        # Place the regions of grid slide types, paint the identity's
+        # treatment and theme the deck from its colours and fonts.
+        from epy_slides._core import _themes as _themes_mod  # noqa: PLC0415
+        from epy_slides._core._pptx_compose import (  # noqa: PLC0415
+            compose_pptx,
+        )
+
+        compose_pptx(
+            target,
+            _themes_mod.get(resolved_theme),
+            (metadata.get("transition") or "").strip() or None,
         )
         # Pandoc emits every placeholder without autofit, so dense slides
         # overflow their frame; fit the text after the conversion.

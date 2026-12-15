@@ -402,3 +402,73 @@ def test_bibliography_args_without_a_resolvable_style_omit_csl(tmp_path):
     )
     assert "--citeproc" in args
     assert not any(a.startswith("--csl=") for a in args)
+
+
+# ---- every slide type, rendered to reveal.js -------------------------------
+import pytest  # noqa: E402
+
+from epy_slides._core import _slide_types  # noqa: E402
+
+_TYPES = [t for t in _slide_types.types().values() if not t.generated]
+
+
+def _section_of(html: str, type_id: str) -> str:
+    start = html.index(f'class="slide level2 slide-{type_id}')
+    end = html.find("<section", start + 1)
+    return html[start : end if end > 0 else len(html)]
+
+
+def _type_deck(type_id: str) -> str:
+    return _slide_types.skeleton(type_id, {"title": "Specimen"})
+
+
+@pytest.mark.parametrize("slide", _TYPES, ids=lambda t: t.id)
+def test_every_type_renders_each_of_its_regions_in_reveal(slide):
+    html = render_revealjs(
+        _type_deck(slide.id),
+        theme_css=reveal_css_for(themes.get("corporate")),
+    )
+    section = _section_of(html, slide.id)
+    for region in slide.regions:
+        if region.match == "@background":
+            assert "data-background-image" in html
+        elif region.match.startswith("."):
+            assert region.match[1:] in section, (slide.id, region.id)
+        else:
+            assert f"<{region.match}" in section, (slide.id, region.id)
+
+
+@pytest.mark.parametrize(
+    "slide",
+    [t for t in _TYPES if t.placement == "grid"],
+    ids=lambda t: t.id,
+)
+def test_a_grid_type_carries_the_rectangles_of_its_regions_in_its_css(slide):
+    html = render_revealjs(
+        _type_deck(slide.id),
+        theme_css=reveal_css_for(themes.get("corporate")),
+    )
+    for region in slide.regions:
+        x, y, w, h = region.rect
+        for decl in (f"left:{x:g}%", f"top:{y:g}%", f"width:{w:g}%"):
+            assert decl in html, (slide.id, region.id, decl)
+
+
+def test_the_title_slide_marks_its_regions():
+    html = render_revealjs(
+        "---\ntitle: T\nsubtitle: S\nauthor: A\ndate: D\n---\n\n## x\n"
+    )
+    for cls in ("deck-title", "deck-subtitle", "deck-author", "deck-date"):
+        assert cls in html
+
+
+def test_an_unknown_type_is_refused_while_rendering():
+    with pytest.raises(_slide_types.UnknownSlideTypeError, match="agenda"):
+        render_revealjs("## T\n<!-- layout: nonsense -->\n")
+
+
+def test_pptx_export_composes_the_deck(tmp_path):
+    out = tmp_path / "deck.pptx"
+    export_pptx("## One\n\n- a\n", out, theme_id="creative")
+    with zipfile.ZipFile(out) as z:
+        assert "<p:transition" in z.read("ppt/slides/slide1.xml").decode()

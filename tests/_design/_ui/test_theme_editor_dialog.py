@@ -77,6 +77,19 @@ def test_theme_name_strips(qapp):
     assert dlg.theme_name() == "My Theme"
 
 
+def payload_treatment(dlg):
+    return dlg.epyson_payload()["treatment"]
+
+
+def test_the_treatment_follows_the_base_and_can_be_changed(qapp):
+    dlg = ThemeEditorDialog(base_theme_id="creative")
+    assert dlg.treatment_combo.currentData() == "creative"
+    dlg.treatment_combo.setCurrentIndex(
+        dlg.treatment_combo.findData("classic")
+    )
+    assert dlg.epyson_payload()["treatment"] == "classic"
+
+
 def test_values_and_payload_round_trip(qapp):
     dlg = ThemeEditorDialog(base_theme_id="corporate")
     dlg.name_edit.setText("Round Trip")
@@ -85,8 +98,10 @@ def test_values_and_payload_round_trip(qapp):
     assert set(values) >= {
         "page_bg", "text", "heading", "primary", "secondary",
         "border", "code_bg", "mark", "text_font", "code_font",
-        "scales", "callouts",
+        "scales", "callouts", "treatment",
     }
+    assert values["treatment"] == "corporate"
+    assert payload_treatment(dlg) == "corporate"
     payload = dlg.epyson_payload()
     assert payload["display_name"] == "Round Trip"
     # The payload loads into a coherent theme.
@@ -124,6 +139,7 @@ def test_edit_id_prefills_name(qapp, tmp_path, monkeypatch):
         "callouts": {
             k: {"bg": "#EAF2FB", "border": "#2F6FBF"} for k in _CALLOUTS
         },
+        "treatment": "corporate",
     })
     theme_id = epyson.save_user_theme(payload)
     themes.reload()

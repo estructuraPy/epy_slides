@@ -86,6 +86,36 @@ def test_reveal_config_invalid_transition_falls_back_to_slide():
     assert cfg["transition"] == "slide"
 
 
+def test_reveal_config_takes_the_identitys_default_transition():
+    cfg = reveal_config(
+        {},
+        width=960,
+        height=540,
+        for_export=False,
+        default_transition="fade",
+    )
+    assert cfg["transition"] == "fade"
+    own = reveal_config(
+        {"transition": "zoom"},
+        width=960,
+        height=540,
+        for_export=False,
+        default_transition="fade",
+    )
+    assert own["transition"] == "zoom"
+
+
+def test_the_theme_css_declares_the_transition_of_its_identity():
+    from epy_slides._core import _themes
+    from epy_slides._core._revealjs_theme import reveal_css_for
+    from epy_slides._core._template import _theme_transition
+
+    assert _theme_transition(reveal_css_for(_themes.get("creative"))) == (
+        "convex"
+    )
+    assert _theme_transition("") == "slide"
+
+
 def test_reveal_config_valid_transition_kept():
     cfg = reveal_config(
         {"transition": "fade"}, width=960, height=540, for_export=False

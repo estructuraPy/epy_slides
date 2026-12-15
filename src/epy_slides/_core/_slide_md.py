@@ -19,26 +19,16 @@ from __future__ import annotations
 import re
 from typing import cast
 
+from epy_slides._core import _slide_types
 from epy_slides._core._plotly import (
     expand_plotly,
     strip_plotly_for_export,
 )
 
-LAYOUTS: tuple[str, ...] = (
-    "title",
-    "section",
-    "title-content",
-    "two-column",
-    "comparison",
-    "image-caption",
-    "image-fullbleed",
-    "quote",
-    "code",
-    "blank",
-)
+LAYOUTS: tuple[str, ...] = _slide_types.layout_ids()
 
 # Layouts whose slide content reads best vertically centred in reveal.
-_CENTERED = {"title", "section", "quote", "blank", "image-fullbleed"}
+_CENTERED = _slide_types.centered_types()
 
 _CALLOUT_KINDS = ("note", "tip", "warning", "important", "caution")
 _CALLOUT_LABELS = {
@@ -161,6 +151,7 @@ def expand_for_revealjs(source: str) -> str:
             continue
         m_layout = _LAYOUT_RE.match(line)
         if m_layout:
+            _slide_types.get(m_layout.group("name"))
             if last_heading_idx >= 0:
                 hm = _heading_match(out[last_heading_idx])
                 out[last_heading_idx] = _heading_with_layout(
@@ -173,6 +164,35 @@ def expand_for_revealjs(source: str) -> str:
             last_heading_idx = len(out)
         out.append(line)
     return "\n".join(out) + ("\n" if source.endswith("\n") else "")
+
+
+_CAPTION_OPEN_RE = re.compile(
+    r"^:::+[ \t]*\{\.r-caption\}[ \t]*$"
+)
+_COMP_OPEN_RE = re.compile(r"^:::+[ \t]*\{\.comp\}[ \t]*$")
+_REGION_OPEN_RE = re.compile(
+    r"^:::[ \t]*\{\.region[ \t]+\.r-(?P<id>[a-z0-9]+)[ \t]*\}[ \t]*$"
+)
+
+
+def _grid_to_region_slides(type_id: str, inner: list[str]) -> list[str]:
+    """Rewrite a grid slide's regions as PowerPoint scratch slides.
+
+    Pandoc's PowerPoint writer places two columns at most, so each region
+    becomes a slide of its own whose title is a marker; the composer moves
+    its shapes onto the slide before it (see ``_pptx_compose``).
+    """
+    out: list[str] = []
+    i = 0
+    while i < len(inner):
+        match = _REGION_OPEN_RE.match(inner[i])
+        if match is None:
+            i += 1
+            continue
+        body, i = _collect_div(inner, i)
+        marker = _slide_types.region_marker(type_id, match.group("id"))
+        out.extend(["", f"## {marker}", "", *body])
+    return out
 
 
 def _callout_to_blockquote(
@@ -363,6 +383,7 @@ def expand_for_pptx(source: str) -> str:
     out: list[str] = []
     in_fence = False
     last_heading_idx = -1
+    grid_type = ""
     i = 0
     while i < len(lines):
         line = lines[i]
@@ -375,8 +396,15 @@ def expand_for_pptx(source: str) -> str:
             out.append(line)
             i += 1
             continue
+        if grid_type and _COMP_OPEN_RE.match(line):
+            inner, i = _collect_div(lines, i)
+            out.extend(_grid_to_region_slides(grid_type, inner))
+            grid_type = ""
+            continue
         layout_m = _LAYOUT_RE.match(line)
         if layout_m:
+            slide_type = _slide_types.get(layout_m.group("name"))
+            grid_type = slide_type.id if slide_type.placement == "grid" else ""
             # A "section" divider is a ``##`` slide in the source (so reveal
             # stays linear); promote it to ``#`` here so Pandoc's pptx writer
             # picks the native "Section Header" layout.
@@ -404,13 +432,28 @@ def expand_for_pptx(source: str) -> str:
                 line = _BG_ATTR_RE.sub("", line)
             last_heading_idx = len(out)
             out.append(line)
+            i += 1
             if bg_src:
                 # The pptx writer drops reveal background images, so a
                 # full-bleed cover would lose its picture entirely. Re-add it
                 # as an inline image so the PowerPoint slide still shows it.
+                # A caption written after it would start a slide of its own,
+                # so it travels as the image's own caption instead.
+                caption = ""
+                nxt = next(
+                    (
+                        j
+                        for j in range(i, len(lines))
+                        if lines[j].strip()
+                        and not _LAYOUT_RE.match(lines[j])
+                    ),
+                    None,
+                )
+                if nxt is not None and _CAPTION_OPEN_RE.match(lines[nxt]):
+                    body, i = _collect_div(lines, nxt)
+                    caption = " ".join(b.strip() for b in body if b.strip())
                 out.append("")
-                out.append(f"![]({bg_src})")
-            i += 1
+                out.append(f"![{caption}]({bg_src})")
             continue
         out.append(line)
         i += 1

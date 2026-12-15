@@ -1,11 +1,18 @@
 from __future__ import annotations
 
 import ast
+import re
+import struct
+import zlib
 from pathlib import Path
 
+import fitz
 import pytest
+from pypdf import PdfReader
 
 from epy_slides._core import _export_pdf
+from epy_slides._core import _slide_types as _types
+from epy_slides.deck import SlideDeck
 
 SRC = Path(__file__).resolve().parents[2] / "src"
 
@@ -254,7 +261,6 @@ def test_render_deck_pdf_writes_pdf_and_stamps_metadata(
         _DECK, out, base_dir=tmp_path, theme_css="", timeout_ms=2000
     )
     assert out.is_file()
-    from pypdf import PdfReader
 
     reader = PdfReader(str(out))
     meta = reader.metadata
@@ -552,3 +558,112 @@ def test_stamp_pdf_derives_the_copyright_notice(
     )
     assert seen["rights"] == rights
     assert seen["title"] == "Fallback"
+
+
+# --------------------------------------------------------------------------
+# Every slide type, rendered for real: where each region lands on its page.
+# --------------------------------------------------------------------------
+_TEXT_KINDS = {"text", "card", "caption", "list", "heading", "quote"}
+
+
+def _png_bytes() -> bytes:
+    def chunk(kind: bytes, data: bytes) -> bytes:
+        body = kind + data
+        return (
+            struct.pack(">I", len(data))
+            + body
+            + struct.pack(">I", zlib.crc32(body))
+        )
+
+    return (
+        b"\x89PNG\r\n\x1a\n"
+        + chunk(b"IHDR", struct.pack(">IIBBBBB", 64, 40, 8, 2, 0, 0, 0))
+        + chunk(
+            b"IDAT",
+            zlib.compress((b"\x00" + b"\x5a\x82\xaa" * 64) * 40),
+        )
+        + chunk(b"IEND", b"")
+    )
+
+
+def _all_types_source() -> str:
+    parts = ["---\ntitle: All types\nsubtitle: A specimen\n---\n"]
+    for slide in _types.types().values():
+        if not slide.generated:
+            parts.append(
+                _types.skeleton(slide.id, {"title": slide.label["en"]})
+            )
+    return "\n".join(parts)
+
+
+def _words_at(page) -> list[tuple[str, float, float]]:
+    """Return ``(word, x%, y% from the top)`` for every word of a page."""
+    width, height = page.rect.width, page.rect.height
+    return [
+        (
+            re.sub(r"[^a-z]", "", word.lower()),
+            x0 / width * 100.0,
+            y0 / height * 100.0,
+        )
+        for x0, y0, _x1, _y1, word, *_rest in page.get_text("words")
+    ]
+
+
+@pytest.fixture(scope="module")
+def all_types_pdf(qapp, tmp_path_factory):
+    folder = tmp_path_factory.mktemp("pdf_types")
+    (folder / "figures").mkdir()
+    for name in ("image", "portrait"):
+        (folder / "figures" / f"{name}.png").write_bytes(_png_bytes())
+    source = folder / "deck.md"
+    source.write_text(_all_types_source(), encoding="utf-8")
+    out = SlideDeck.from_file(source, theme="corporate").to_pdf(
+        folder / "deck.pdf"
+    )
+    return fitz.open(str(out))
+
+
+def _squash(text: str) -> str:
+    """Lower-case letters only: a tracked heading prints as spaced capitals."""
+    return re.sub(r"[^a-z]", "", text.lower())
+
+
+def _page_of(document, title: str):
+    for page in document:
+        if _squash(title) in _squash(page.get_text()):
+            return page
+    raise AssertionError(f"no page carries {title!r}")
+
+
+@pytest.mark.parametrize(
+    "slide",
+    [s for s in _types.types().values() if not s.generated],
+    ids=lambda s: s.id,
+)
+def test_each_type_prints_its_regions_where_the_catalogue_puts_them(
+    all_types_pdf, slide
+):
+    page = _page_of(all_types_pdf, slide.label["en"])
+    runs = _words_at(page)
+    tolerance = _types.metric("region_tolerance_pct")
+    for region in slide.regions:
+        if region.kind not in _TEXT_KINDS or region.id == "title":
+            continue
+        probe = re.findall(r"[A-Za-z]{4,}", region.placeholder["en"])
+        if not probe:
+            continue  # a formula or number: no word to look for
+        hits = [(x, y) for w, x, y in runs if w == probe[0].lower()]
+        assert hits, (slide.id, region.id, probe[0])
+        if slide.placement != "grid":
+            continue  # flow types are placed by the document flow
+        x0, y0, w, h = region.rect
+        assert any(
+            x0 - tolerance <= x <= x0 + w + tolerance
+            and y0 - tolerance <= y <= y0 + h + tolerance
+            for x, y in hits
+        ), (slide.id, region.id, region.rect, hits)
+
+
+def test_the_title_page_prints_the_deck_properties(all_types_pdf):
+    text = all_types_pdf[0].get_text()
+    assert "All types" in text and "A specimen" in text

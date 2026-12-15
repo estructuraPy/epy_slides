@@ -1,0 +1,373 @@
+{
+  "catalog_id": "slide_types",
+  "kind": "catalog",
+  "version": "1.0.0",
+  "description": "The slide types: each one a composition of regions with geometry, the content every region takes and its Markdown skeleton. The one source of the slide types for the dialog, the renderers and the previews.",
+  "audit_status": "n_a",
+  "audit_notes": "Editorial catalogue of slide compositions: geometry in percent of the slide, no engineering magnitude.",
+  "references": {"entries": []},
+  "metrics": {
+    "region_tolerance_pct": 4.0,
+    "pptx_base_pt": 20.0,
+    "region_class_prefix": "r-",
+    "marker_token": "@",
+    "region_slide_prefix": "§epy:",
+    "valign_css": {"top": "flex-start", "middle": "center", "bottom": "flex-end"}
+  },
+  "grid_css": [[".reveal .slides section .comp", "position:absolute; inset:0; margin:0; text-align:left;"], [".reveal .slides section .comp .region", "position:absolute; box-sizing:border-box; display:flex; flex-direction:column; min-width:0; margin:0;"], [".reveal .slides section .comp .region > *", "max-width:100%;"], [".reveal .slides section .comp .region p", "margin:0.3em 0;"]],
+  "kinds": {
+    "heading": {"takes": "One line of text.", "takes_es": "Una línea de texto."},
+    "text": {"takes": "One or more paragraphs.", "takes_es": "Uno o más párrafos."},
+    "list": {"takes": "A bullet list.", "takes_es": "Una lista de viñetas."},
+    "image": {"takes": "An image path.", "takes_es": "La ruta de una imagen."},
+    "caption": {"takes": "One line of text.", "takes_es": "Una línea de texto."},
+    "number": {"takes": "Large figures, each with a label.", "takes_es": "Cifras grandes, cada una con su etiqueta."},
+    "quote": {"takes": "A quotation.", "takes_es": "Una cita."},
+    "table": {"takes": "A pipe table.", "takes_es": "Una tabla de Markdown."},
+    "code": {"takes": "Source code.", "takes_es": "Código fuente."},
+    "equation": {"takes": "A LaTeX formula, without the dollar signs.", "takes_es": "Una fórmula LaTeX, sin los signos de dólar."},
+    "card": {"takes": "A bold title and a short text.", "takes_es": "Un título en negrita y un texto breve."}
+  },
+  "types": {
+    "title": {
+      "label": "Title",
+      "label_es": "Título",
+      "description": "The opening slide, built from the presentation properties.",
+      "description_es": "La diapositiva de apertura, construida con las propiedades de la presentación.",
+      "placement": "flow",
+      "centered": true,
+      "generated": true,
+      "regions": {
+        "title": {"kind": "heading", "rect": [8, 30, 84, 22], "placeholder": "Deck title", "placeholder_es": "Título de la presentación", "match": ".deck-title"},
+        "subtitle": {"kind": "heading", "rect": [8, 53, 84, 10], "placeholder": "Subtitle", "placeholder_es": "Subtítulo", "match": ".deck-subtitle"},
+        "author": {"kind": "caption", "rect": [8, 66, 84, 8], "placeholder": "Author", "placeholder_es": "Autor", "match": ".deck-author"},
+        "date": {"kind": "caption", "rect": [8, 75, 84, 8], "placeholder": "Date", "placeholder_es": "Fecha", "match": ".deck-date"}
+      },
+      "skeleton": ""
+    },
+    "section": {
+      "label": "Section divider",
+      "label_es": "Divisor de sección",
+      "description": "A big centred section title.",
+      "description_es": "Un título de sección grande y centrado.",
+      "placement": "flow",
+      "centered": true,
+      "regions": {
+        "title": {"kind": "heading", "rect": [8, 36, 84, 24], "placeholder": "Section title", "placeholder_es": "Título de la sección", "match": "h2"}
+      },
+      "skeleton": "## @title@\n<!-- layout: section -->\n"
+    },
+    "title-content": {
+      "label": "Title + bullets",
+      "label_es": "Título + viñetas",
+      "description": "A heading with a bullet list.",
+      "description_es": "Un título con una lista de viñetas.",
+      "placement": "flow",
+      "centered": false,
+      "regions": {
+        "title": {"kind": "heading", "rect": [6, 3, 88, 14], "placeholder": "Slide title", "placeholder_es": "Título de la diapositiva", "match": "h2"},
+        "body": {"kind": "list", "rect": [6, 22, 88, 68], "placeholder": "- First point\n- Second point\n- Third point", "placeholder_es": "- Primer punto\n- Segundo punto\n- Tercer punto"}
+      },
+      "skeleton": "## @title@\n<!-- layout: title-content -->\n\n::: {.r-body}\n@body@\n:::\n"
+    },
+    "agenda": {
+      "label": "Agenda",
+      "label_es": "Agenda",
+      "description": "A numbered agenda or outline.",
+      "description_es": "Una agenda o esquema numerado.",
+      "placement": "flow",
+      "centered": false,
+      "regions": {
+        "title": {"kind": "heading", "rect": [6, 3, 88, 14], "placeholder": "Agenda", "placeholder_es": "Agenda", "match": "h2"},
+        "items": {"kind": "list", "rect": [10, 22, 80, 68], "placeholder": "- First topic\n- Second topic\n- Third topic", "placeholder_es": "- Primer tema\n- Segundo tema\n- Tercer tema"}
+      },
+      "skeleton": "## @title@\n<!-- layout: agenda -->\n\n::: {.agenda .r-items}\n@items@\n:::\n"
+    },
+    "statement": {
+      "label": "Statement",
+      "label_es": "Afirmación",
+      "description": "One big sentence that carries the whole slide.",
+      "description_es": "Una sola frase grande que sostiene toda la diapositiva.",
+      "placement": "grid",
+      "centered": false,
+      "regions": {
+        "title": {"kind": "heading", "rect": [10, 4, 80, 10], "placeholder": "Kicker", "placeholder_es": "Antetítulo", "match": "h2"},
+        "statement": {"kind": "text", "rect": [10, 22, 80, 62], "placeholder": "Say the one thing that matters.", "placeholder_es": "Diga lo único que importa.", "align": "center", "valign": "middle", "scale": 1.9}
+      },
+      "skeleton": "## @title@\n<!-- layout: statement -->\n\n:::: {.comp}\n::: {.region .r-statement}\n@statement@\n:::\n::::\n",
+      "css": [[".reveal .slides section.slide-statement .r-statement p", "margin:0; line-height:1.15; font-weight:700;"], [".reveal .slides section.slide-statement h2", "text-transform:uppercase; letter-spacing:0.1em; opacity:0.75; font-size:0.7em;"]]
+    },
+    "big-stat": {
+      "label": "Big number",
+      "label_es": "Cifra grande",
+      "description": "A row of large key figures (KPI).",
+      "description_es": "Una fila de cifras clave grandes (KPI).",
+      "placement": "flow",
+      "centered": false,
+      "regions": {
+        "title": {"kind": "heading", "rect": [6, 3, 88, 14], "placeholder": "Slide title", "placeholder_es": "Título de la diapositiva", "match": "h2"},
+        "stats": {"kind": "number", "rect": [6, 26, 88, 50], "placeholder": "::: {.stat}\n**42%**\n\n[first metric]{.stat-label}\n:::\n::: {.stat}\n**1931**\n\n[second metric]{.stat-label}\n:::\n::: {.stat}\n**381 m**\n\n[third metric]{.stat-label}\n:::", "placeholder_es": "::: {.stat}\n**42 %**\n\n[primera métrica]{.stat-label}\n:::\n::: {.stat}\n**1931**\n\n[segunda métrica]{.stat-label}\n:::\n::: {.stat}\n**381 m**\n\n[tercera métrica]{.stat-label}\n:::"}
+      },
+      "skeleton": "## @title@\n<!-- layout: big-stat -->\n\n:::: {.stats .r-stats}\n@stats@\n::::\n"
+    },
+    "quote": {
+      "label": "Quote",
+      "label_es": "Cita",
+      "description": "A large centred quotation with its attribution.",
+      "description_es": "Una cita grande y centrada con su atribución.",
+      "placement": "flow",
+      "centered": true,
+      "regions": {
+        "title": {"kind": "heading", "rect": [12, 6, 76, 12], "placeholder": "Quotation", "placeholder_es": "Cita", "match": "h2"},
+        "quote": {"kind": "quote", "rect": [12, 26, 76, 40], "placeholder": "Your quotation goes here.", "placeholder_es": "Su cita va aquí."},
+        "attribution": {"kind": "caption", "rect": [12, 70, 76, 10], "placeholder": "Attribution", "placeholder_es": "Atribución"}
+      },
+      "skeleton": "## @title@\n<!-- layout: quote -->\n\n::: {.r-quote}\n> @quote@\n:::\n\n::: {.r-attribution}\n— @attribution@\n:::\n"
+    },
+    "two-column": {
+      "label": "Two columns",
+      "label_es": "Dos columnas",
+      "description": "Two side-by-side content columns.",
+      "description_es": "Dos columnas de contenido lado a lado.",
+      "placement": "flow",
+      "centered": false,
+      "regions": {
+        "title": {"kind": "heading", "rect": [6, 3, 88, 14], "placeholder": "Slide title", "placeholder_es": "Título de la diapositiva", "match": "h2"},
+        "left": {"kind": "text", "rect": [6, 22, 43, 68], "placeholder": "Left column", "placeholder_es": "Columna izquierda"},
+        "right": {"kind": "text", "rect": [51, 22, 43, 68], "placeholder": "Right column", "placeholder_es": "Columna derecha"}
+      },
+      "skeleton": "## @title@\n<!-- layout: two-column -->\n\n:::: {.columns}\n::: {.column .r-left width=\"50%\"}\n@left@\n:::\n::: {.column .r-right width=\"50%\"}\n@right@\n:::\n::::\n"
+    },
+    "three-column": {
+      "label": "Three columns",
+      "label_es": "Tres columnas",
+      "description": "Three equal content columns.",
+      "description_es": "Tres columnas de contenido iguales.",
+      "placement": "grid",
+      "centered": false,
+      "regions": {
+        "title": {"kind": "heading", "rect": [6, 3, 88, 14], "placeholder": "Slide title", "placeholder_es": "Título de la diapositiva", "match": "h2"},
+        "first": {"kind": "text", "rect": [6, 22, 28, 66], "placeholder": "First column", "placeholder_es": "Primera columna", "align": "left", "valign": "top", "scale": 0.85},
+        "second": {"kind": "text", "rect": [36, 22, 28, 66], "placeholder": "Second column", "placeholder_es": "Segunda columna", "align": "left", "valign": "top", "scale": 0.85},
+        "third": {"kind": "text", "rect": [66, 22, 28, 66], "placeholder": "Third column", "placeholder_es": "Tercera columna", "align": "left", "valign": "top", "scale": 0.85}
+      },
+      "skeleton": "## @title@\n<!-- layout: three-column -->\n\n:::: {.comp}\n::: {.region .r-first}\n@first@\n:::\n::: {.region .r-second}\n@second@\n:::\n::: {.region .r-third}\n@third@\n:::\n::::\n",
+      "css": [[".reveal .slides section.slide-three-column .region", "border-top:3px solid var(--epy-accent); padding-top:0.4em;"]]
+    },
+    "comparison": {
+      "label": "Comparison",
+      "label_es": "Comparación",
+      "description": "Two cards side by side to compare.",
+      "description_es": "Dos tarjetas lado a lado para comparar.",
+      "placement": "flow",
+      "centered": false,
+      "regions": {
+        "title": {"kind": "heading", "rect": [6, 3, 88, 14], "placeholder": "Slide title", "placeholder_es": "Título de la diapositiva", "match": "h2"},
+        "first": {"kind": "card", "rect": [6, 22, 43, 68], "placeholder": "#### Option A\n\n- Pro\n- Con", "placeholder_es": "#### Opción A\n\n- Ventaja\n- Desventaja"},
+        "second": {"kind": "card", "rect": [51, 22, 43, 68], "placeholder": "#### Option B\n\n- Pro\n- Con", "placeholder_es": "#### Opción B\n\n- Ventaja\n- Desventaja"}
+      },
+      "skeleton": "## @title@\n<!-- layout: comparison -->\n\n:::: {.cards}\n::: {.card .r-first}\n@first@\n:::\n::: {.card .r-second}\n@second@\n:::\n::::\n"
+    },
+    "cards": {
+      "label": "Cards",
+      "label_es": "Tarjetas",
+      "description": "A grid of titled cards.",
+      "description_es": "Una cuadrícula de tarjetas con título.",
+      "placement": "flow",
+      "centered": false,
+      "regions": {
+        "title": {"kind": "heading", "rect": [6, 3, 88, 14], "placeholder": "Slide title", "placeholder_es": "Título de la diapositiva", "match": "h2"},
+        "cards": {"kind": "card", "rect": [6, 22, 88, 68], "placeholder": "::: {.card}\n#### Card one\n\nShort description.\n:::\n::: {.card}\n#### Card two\n\nShort description.\n:::\n::: {.card}\n#### Card three\n\nShort description.\n:::", "placeholder_es": "::: {.card}\n#### Tarjeta uno\n\nDescripción breve.\n:::\n::: {.card}\n#### Tarjeta dos\n\nDescripción breve.\n:::\n::: {.card}\n#### Tarjeta tres\n\nDescripción breve.\n:::"}
+      },
+      "skeleton": "## @title@\n<!-- layout: cards -->\n\n:::: {.cards .r-cards}\n@cards@\n::::\n"
+    },
+    "image-caption": {
+      "label": "Figure + caption",
+      "label_es": "Figura + leyenda",
+      "description": "A centred figure or chart with its caption.",
+      "description_es": "Una figura o gráfico centrado con su leyenda.",
+      "placement": "flow",
+      "centered": false,
+      "regions": {
+        "title": {"kind": "heading", "rect": [6, 3, 88, 14], "placeholder": "Slide title", "placeholder_es": "Título de la diapositiva", "match": "h2"},
+        "figure": {"kind": "image", "rect": [18, 22, 64, 56], "placeholder": "figures/image.png", "placeholder_es": "figures/imagen.png", "match": ".r-figure"},
+        "caption": {"kind": "caption", "rect": [18, 80, 64, 10], "placeholder": "Caption", "placeholder_es": "Leyenda", "match": "figcaption"}
+      },
+      "skeleton": "## @title@\n<!-- layout: image-caption -->\n\n![@caption@](@figure@){.r-figure width=70%}\n"
+    },
+    "image-fullbleed": {
+      "label": "Full-bleed image",
+      "label_es": "Imagen a sangre completa",
+      "description": "An edge-to-edge image with a title and a caption.",
+      "description_es": "Una imagen de borde a borde con título y leyenda.",
+      "placement": "flow",
+      "centered": true,
+      "regions": {
+        "title": {"kind": "heading", "rect": [20, 38, 60, 14], "placeholder": "Slide title", "placeholder_es": "Título de la diapositiva", "match": "h2"},
+        "image": {"kind": "image", "rect": [0, 0, 100, 100], "placeholder": "figures/image.png", "placeholder_es": "figures/imagen.png", "match": "@background"},
+        "caption": {"kind": "caption", "rect": [20, 56, 60, 10], "placeholder": "Caption", "placeholder_es": "Leyenda"}
+      },
+      "skeleton": "## @title@ {background-image=\"@image@\"}\n<!-- layout: image-fullbleed -->\n\n::: {.r-caption}\n@caption@\n:::\n",
+      "css": [[".reveal .slides section.slide-image-fullbleed .r-caption", "color:#ffffff; background:rgba(0,0,0,0.5); padding:0.15em 0.6em; border-radius:10px; font-size:0.6em; margin-top:0.4em;"]]
+    },
+    "image-left": {
+      "label": "Image left",
+      "label_es": "Imagen a la izquierda",
+      "description": "Image on the left, content on the right.",
+      "description_es": "Imagen a la izquierda y contenido a la derecha.",
+      "placement": "flow",
+      "centered": false,
+      "regions": {
+        "title": {"kind": "heading", "rect": [6, 3, 88, 14], "placeholder": "Slide title", "placeholder_es": "Título de la diapositiva", "match": "h2"},
+        "image": {"kind": "image", "rect": [6, 22, 40, 68], "placeholder": "figures/image.png", "placeholder_es": "figures/imagen.png", "match": ".r-image"},
+        "body": {"kind": "list", "rect": [50, 22, 44, 68], "placeholder": "- Point one\n- Point two", "placeholder_es": "- Punto uno\n- Punto dos", "match": ".r-body"}
+      },
+      "skeleton": "## @title@\n<!-- layout: image-left -->\n\n:::: {.columns}\n::: {.column .r-image width=\"42%\"}\n![](@image@)\n:::\n::: {.column .r-body width=\"58%\"}\n@body@\n:::\n::::\n"
+    },
+    "image-right": {
+      "label": "Image right",
+      "label_es": "Imagen a la derecha",
+      "description": "Content on the left, image on the right.",
+      "description_es": "Contenido a la izquierda e imagen a la derecha.",
+      "placement": "flow",
+      "centered": false,
+      "regions": {
+        "title": {"kind": "heading", "rect": [6, 3, 88, 14], "placeholder": "Slide title", "placeholder_es": "Título de la diapositiva", "match": "h2"},
+        "body": {"kind": "list", "rect": [6, 22, 44, 68], "placeholder": "- Point one\n- Point two", "placeholder_es": "- Punto uno\n- Punto dos", "match": ".r-body"},
+        "image": {"kind": "image", "rect": [54, 22, 40, 68], "placeholder": "figures/image.png", "placeholder_es": "figures/imagen.png", "match": ".r-image"}
+      },
+      "skeleton": "## @title@\n<!-- layout: image-right -->\n\n:::: {.columns}\n::: {.column .r-body width=\"58%\"}\n@body@\n:::\n::: {.column .r-image width=\"42%\"}\n![](@image@)\n:::\n::::\n"
+    },
+    "quote-portrait": {
+      "label": "Quote + portrait",
+      "label_es": "Cita + retrato",
+      "description": "A quotation beside a portrait.",
+      "description_es": "Una cita junto a un retrato.",
+      "placement": "flow",
+      "centered": false,
+      "regions": {
+        "title": {"kind": "heading", "rect": [6, 3, 88, 14], "placeholder": "Quotation", "placeholder_es": "Cita", "match": "h2"},
+        "portrait": {"kind": "image", "rect": [6, 22, 30, 68], "placeholder": "figures/portrait.png", "placeholder_es": "figures/retrato.png", "match": ".r-portrait"},
+        "quote": {"kind": "quote", "rect": [40, 24, 54, 50], "placeholder": "The quotation goes here.\n>\n> — Attribution", "placeholder_es": "La cita va aquí.\n>\n> — Atribución", "match": ".r-quote"}
+      },
+      "skeleton": "## @title@\n<!-- layout: quote-portrait -->\n\n:::: {.columns}\n::: {.column .r-portrait width=\"32%\"}\n![](@portrait@)\n:::\n::: {.column .r-quote width=\"68%\"}\n> @quote@\n:::\n::::\n"
+    },
+    "timeline": {
+      "label": "Timeline",
+      "label_es": "Línea de tiempo",
+      "description": "A vertical timeline of milestones.",
+      "description_es": "Una línea de tiempo vertical con hitos.",
+      "placement": "flow",
+      "centered": false,
+      "regions": {
+        "title": {"kind": "heading", "rect": [6, 3, 88, 14], "placeholder": "Slide title", "placeholder_es": "Título de la diapositiva", "match": "h2"},
+        "events": {"kind": "list", "rect": [8, 22, 84, 68], "placeholder": "- **1929** — Excavation begins\n- **1930** — Steel frame rises\n- **1931** — Opening day", "placeholder_es": "- **1929** — Comienza la excavación\n- **1930** — Se levanta la estructura\n- **1931** — Día de apertura"}
+      },
+      "skeleton": "## @title@\n<!-- layout: timeline -->\n\n::: {.timeline .r-events}\n@events@\n:::\n"
+    },
+    "process-steps": {
+      "label": "Process steps",
+      "label_es": "Pasos de un proceso",
+      "description": "Four connected steps from left to right.",
+      "description_es": "Cuatro pasos conectados de izquierda a derecha.",
+      "placement": "grid",
+      "centered": false,
+      "regions": {
+        "title": {"kind": "heading", "rect": [6, 3, 88, 14], "placeholder": "Slide title", "placeholder_es": "Título de la diapositiva", "match": "h2"},
+        "step1": {"kind": "card", "rect": [6, 30, 20, 46], "placeholder": "**Step 1**\n\nWhat happens here.", "placeholder_es": "**Paso 1**\n\nLo que ocurre aquí.", "align": "center", "valign": "top", "scale": 0.7},
+        "step2": {"kind": "card", "rect": [28, 30, 20, 46], "placeholder": "**Step 2**\n\nWhat happens here.", "placeholder_es": "**Paso 2**\n\nLo que ocurre aquí.", "align": "center", "valign": "top", "scale": 0.7},
+        "step3": {"kind": "card", "rect": [50, 30, 20, 46], "placeholder": "**Step 3**\n\nWhat happens here.", "placeholder_es": "**Paso 3**\n\nLo que ocurre aquí.", "align": "center", "valign": "top", "scale": 0.7},
+        "step4": {"kind": "card", "rect": [72, 30, 20, 46], "placeholder": "**Step 4**\n\nWhat happens here.", "placeholder_es": "**Paso 4**\n\nLo que ocurre aquí.", "align": "center", "valign": "top", "scale": 0.7}
+      },
+      "skeleton": "## @title@\n<!-- layout: process-steps -->\n\n:::: {.comp}\n::: {.region .r-step1}\n@step1@\n:::\n::: {.region .r-step2}\n@step2@\n:::\n::: {.region .r-step3}\n@step3@\n:::\n::: {.region .r-step4}\n@step4@\n:::\n::::\n",
+      "css": [[".reveal .slides section.slide-process-steps .comp", "counter-reset:epystep;"], [".reveal .slides section.slide-process-steps .region", "counter-increment:epystep; background:var(--epy-soft); border:var(--epy-frame-border); border-radius:var(--epy-frame-radius); box-shadow:var(--epy-frame-shadow); transform:rotate(var(--epy-frame-tilt)); padding:0.5em 0.4em; overflow:visible;"], [".reveal .slides section.slide-process-steps .region::before", "content:counter(epystep); align-self:center; width:1.5em; height:1.5em; line-height:1.5em; text-align:center; border-radius:50%; background:var(--epy-primary); color:var(--epy-bg); font-weight:700; margin-bottom:0.3em;"], [".reveal .slides section.slide-process-steps .region:not(:last-child)::after", "content:var(--epy-arrow); position:absolute; right:-1.35em; top:42%; font-size:1.3em; color:var(--epy-accent);"]]
+    },
+    "table": {
+      "label": "Table",
+      "label_es": "Tabla",
+      "description": "A heading, a full-width table and a source note.",
+      "description_es": "Un título, una tabla a todo el ancho y una nota de fuente.",
+      "placement": "grid",
+      "centered": false,
+      "regions": {
+        "title": {"kind": "heading", "rect": [6, 3, 88, 14], "placeholder": "Slide title", "placeholder_es": "Título de la diapositiva", "match": "h2"},
+        "table": {"kind": "table", "rect": [6, 22, 88, 60], "placeholder": "| Item | Value | Unit |\n|------|------:|------|\n| Load | 12.5 | kN |\n| Span | 6.0 | m |", "placeholder_es": "| Elemento | Valor | Unidad |\n|----------|------:|--------|\n| Carga | 12,5 | kN |\n| Luz | 6,0 | m |", "align": "left", "valign": "top", "scale": 0.8},
+        "note": {"kind": "caption", "rect": [6, 86, 88, 8], "placeholder": "Source: project calculation note.", "placeholder_es": "Fuente: memoria de cálculo del proyecto.", "align": "left", "valign": "top", "scale": 0.55}
+      },
+      "skeleton": "## @title@\n<!-- layout: table -->\n\n:::: {.comp}\n::: {.region .r-table}\n@table@\n:::\n::: {.region .r-note}\n@note@\n:::\n::::\n",
+      "css": [[".reveal .slides section.slide-table .r-table table", "width:100%; margin:0;"], [".reveal .slides section.slide-table .r-note", "opacity:0.7;"]]
+    },
+    "equation-step": {
+      "label": "Calculation step",
+      "label_es": "Paso de cálculo",
+      "description": "A formula, its substitution and the result.",
+      "description_es": "Una fórmula, su sustitución y el resultado.",
+      "placement": "grid",
+      "centered": false,
+      "regions": {
+        "title": {"kind": "heading", "rect": [6, 3, 88, 14], "placeholder": "Bending moment", "placeholder_es": "Momento flector", "match": "h2"},
+        "formula": {"kind": "equation", "rect": [8, 22, 84, 18], "placeholder": "M = \\frac{w L^2}{8}", "placeholder_es": "M = \\frac{w L^2}{8}", "align": "center", "valign": "middle", "scale": 1.0},
+        "substitution": {"kind": "equation", "rect": [8, 42, 84, 18], "placeholder": "M = \\frac{12.5 \\times 6.0^2}{8}", "placeholder_es": "M = \\frac{12{,}5 \\times 6{,}0^2}{8}", "align": "center", "valign": "middle", "scale": 1.0},
+        "result": {"kind": "text", "rect": [8, 63, 84, 15], "placeholder": "**M = 56.3 kN·m**", "placeholder_es": "**M = 56,3 kN·m**", "align": "center", "valign": "middle", "scale": 1.3},
+        "note": {"kind": "caption", "rect": [8, 82, 84, 10], "placeholder": "Simply supported span under a uniform load.", "placeholder_es": "Luz simplemente apoyada bajo carga uniforme.", "align": "center", "valign": "top", "scale": 0.55}
+      },
+      "skeleton": "## @title@\n<!-- layout: equation-step -->\n\n:::: {.comp}\n::: {.region .r-formula}\n$$\n@formula@\n$$\n:::\n::: {.region .r-substitution}\n$$\n@substitution@\n$$\n:::\n::: {.region .r-result}\n@result@\n:::\n::: {.region .r-note}\n@note@\n:::\n::::\n",
+      "css": [[".reveal .slides section.slide-equation-step .r-result", "background:var(--epy-soft); border:var(--epy-frame-border); border-radius:var(--epy-frame-radius); box-shadow:var(--epy-frame-shadow); transform:rotate(var(--epy-frame-tilt));"], [".reveal .slides section.slide-equation-step .r-result p", "margin:0;"], [".reveal .slides section.slide-equation-step .r-note", "opacity:0.7;"]]
+    },
+    "code": {
+      "label": "Code",
+      "label_es": "Código",
+      "description": "A syntax-highlighted code block.",
+      "description_es": "Un bloque de código resaltado.",
+      "placement": "flow",
+      "centered": false,
+      "regions": {
+        "title": {"kind": "heading", "rect": [6, 3, 88, 14], "placeholder": "Slide title", "placeholder_es": "Título de la diapositiva", "match": "h2"},
+        "code": {"kind": "code", "rect": [6, 22, 88, 68], "placeholder": "code_here()", "placeholder_es": "codigo_aqui()"}
+      },
+      "skeleton": "## @title@\n<!-- layout: code -->\n\n::: {.r-code}\n```python\n@code@\n```\n:::\n"
+    },
+    "team": {
+      "label": "Team / contact",
+      "label_es": "Equipo / contacto",
+      "description": "Three people with their role and contact details.",
+      "description_es": "Tres personas con su cargo y sus datos de contacto.",
+      "placement": "grid",
+      "centered": false,
+      "regions": {
+        "title": {"kind": "heading", "rect": [6, 3, 88, 14], "placeholder": "Team", "placeholder_es": "Equipo", "match": "h2"},
+        "person1": {"kind": "card", "rect": [6, 24, 28, 60], "placeholder": "**Name 1**\n\nRole\n\nname1@example.com", "placeholder_es": "**Nombre 1**\n\nCargo\n\nnombre1@example.com", "align": "center", "valign": "top", "scale": 0.8},
+        "person2": {"kind": "card", "rect": [36, 24, 28, 60], "placeholder": "**Name 2**\n\nRole\n\nname2@example.com", "placeholder_es": "**Nombre 2**\n\nCargo\n\nnombre2@example.com", "align": "center", "valign": "top", "scale": 0.8},
+        "person3": {"kind": "card", "rect": [66, 24, 28, 60], "placeholder": "**Name 3**\n\nRole\n\nname3@example.com", "placeholder_es": "**Nombre 3**\n\nCargo\n\nnombre3@example.com", "align": "center", "valign": "top", "scale": 0.8}
+      },
+      "skeleton": "## @title@\n<!-- layout: team -->\n\n:::: {.comp}\n::: {.region .r-person1}\n@person1@\n:::\n::: {.region .r-person2}\n@person2@\n:::\n::: {.region .r-person3}\n@person3@\n:::\n::::\n",
+      "css": [[".reveal .slides section.slide-team .region", "background:var(--epy-soft); border:var(--epy-frame-border); border-radius:var(--epy-frame-radius); box-shadow:var(--epy-frame-shadow); transform:rotate(var(--epy-frame-tilt)); padding:0.6em 0.4em; overflow:visible;"], [".reveal .slides section.slide-team .region p", "margin:0.25em 0; overflow-wrap:anywhere; font-size:0.8em;"]]
+    },
+    "closing": {
+      "label": "Closing",
+      "label_es": "Cierre",
+      "description": "A closing message with contact details.",
+      "description_es": "Un mensaje de cierre con datos de contacto.",
+      "placement": "grid",
+      "centered": false,
+      "regions": {
+        "title": {"kind": "heading", "rect": [10, 26, 80, 20], "placeholder": "Thank you", "placeholder_es": "Gracias", "match": "h2"},
+        "contact": {"kind": "text", "rect": [10, 50, 80, 30], "placeholder": "Ing. Angel Navarro-Mora M.Sc.\n\n102553393+ingahnavarro@users.noreply.github.com", "placeholder_es": "Ing. Angel Navarro-Mora M.Sc.\n\n102553393+ingahnavarro@users.noreply.github.com", "align": "center", "valign": "top", "scale": 0.85}
+      },
+      "skeleton": "## @title@\n<!-- layout: closing -->\n\n:::: {.comp}\n::: {.region .r-contact}\n@contact@\n:::\n::::\n",
+      "css": [[".reveal .slides section.slide-closing h2", "text-align:center; font-size:1.6em;"], [".reveal .slides section.slide-closing .r-contact p", "margin:0.3em 0;"]]
+    },
+    "blank": {
+      "label": "Blank",
+      "label_es": "En blanco",
+      "description": "An empty slide to fill freely.",
+      "description_es": "Una diapositiva vacía para llenar libremente.",
+      "placement": "flow",
+      "centered": true,
+      "regions": {
+        "title": {"kind": "heading", "rect": [6, 40, 88, 20], "placeholder": "Slide title", "placeholder_es": "Título de la diapositiva", "match": "h2"}
+      },
+      "skeleton": "## @title@\n<!-- layout: blank -->\n"
+    }
+  }
+}

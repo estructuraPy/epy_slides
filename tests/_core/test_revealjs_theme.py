@@ -35,3 +35,25 @@ def test_reveal_css_big_stat_is_responsive():
     # Numbers never wrap mid-value and columns may shrink below content.
     assert "white-space: nowrap" in css
     assert "min-width: 0" in css
+
+
+def test_reveal_css_embeds_the_owner_fonts_and_the_table_font():
+    css = reveal_css_for(themes.get("handwritten"))
+    assert "@font-face" in css
+    assert "data:font/" in css
+    assert ".reveal table { font-family:" in css
+
+
+def test_reveal_css_places_every_grid_region_and_applies_the_treatment():
+    from epy_slides._core import _slide_types
+
+    css = reveal_css_for(themes.get("creative"))
+    assert _slide_types.type_css() in css
+    assert "--epy-transition" in css
+    assert "data:image/svg+xml" in css
+
+
+def test_the_formal_identity_has_the_same_structure_whatever_its_data():
+    css = reveal_css_for(themes.get("corporate"))
+    assert "data:image/svg+xml" not in css
+    assert "text-transform:uppercase; letter-spacing:0.12em" not in css

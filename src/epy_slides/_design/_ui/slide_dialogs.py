@@ -2,9 +2,9 @@
 
 Every dialog follows the same contract as the reused epy_reports dialogs: it
 collects a few fields and exposes ``build_markdown()`` returning the
-Markdown snippet the editor drops at the caret. Layout skeletons use plain
-uppercase tokens (``TITLE``, ``IMAGE``…) replaced verbatim, so the
-fenced-div braces (``{.columns}``) are never confused with format fields.
+Markdown snippet the editor drops at the caret. The New-Slide skeletons
+come from the slide-type catalogue (``slide_types.epyson``), the one
+source of every slide type.
 """
 
 from __future__ import annotations
@@ -28,133 +28,8 @@ from PySide6.QtWidgets import (
 )
 
 from epy_slides._core import _i18n as i18n
+from epy_slides._core import _slide_types as slide_types
 from epy_slides._design._ui._previews import LAYOUT_THUMB, layout_preview
-
-# (id, label, one-line description) for the New-Slide picker. ``title`` is
-# omitted — the title slide is generated from the presentation properties.
-LAYOUT_INFO: list[tuple[str, str, str]] = [
-    ("section", "Section divider", "A big centred section title."),
-    ("title-content", "Title + bullets", "A heading with a bullet list."),
-    ("two-column", "Two columns", "Two side-by-side content columns."),
-    ("comparison", "Comparison", "Two labelled columns to compare."),
-    ("image-caption", "Image + caption", "A centred image with a caption."),
-    ("image-fullbleed", "Full-bleed image", "An edge-to-edge image."),
-    ("quote", "Quote", "A large centred quotation."),
-    ("code", "Code", "A syntax-highlighted code block."),
-    ("blank", "Blank", "An empty slide to fill freely."),
-    ("big-stat", "Big numbers", "A row of large key figures."),
-    ("agenda", "Agenda", "A numbered agenda / outline."),
-    ("cards", "Cards", "A grid of titled cards."),
-    ("timeline", "Timeline", "A vertical timeline of milestones."),
-    ("image-left", "Image left", "Image left, content right."),
-    ("image-right", "Image right", "Content left, image right."),
-    ("quote-portrait", "Quote + portrait", "A quote beside a portrait."),
-]
-
-# Skeletons use bare tokens replaced with str.replace (NOT str.format) so
-# the ``{.columns}`` braces survive untouched.
-SLIDE_SKELETONS: dict[str, str] = {
-    "section": "## TITLE\n<!-- layout: section -->\n",
-    "title-content": (
-        "## TITLE\n<!-- layout: title-content -->\n\n"
-        "- First point\n- Second point\n- Third point\n"
-    ),
-    "two-column": (
-        "## TITLE\n<!-- layout: two-column -->\n\n"
-        ":::: {.columns}\n"
-        '::: {.column width="50%"}\n'
-        "Left column\n"
-        ":::\n"
-        '::: {.column width="50%"}\n'
-        "Right column\n"
-        ":::\n"
-        "::::\n"
-    ),
-    "comparison": (
-        "## TITLE\n<!-- layout: comparison -->\n\n"
-        ":::: {.columns}\n"
-        '::: {.column width="50%"}\n'
-        "**Option A**\n\n- Pro\n- Con\n"
-        ":::\n"
-        '::: {.column width="50%"}\n'
-        "**Option B**\n\n- Pro\n- Con\n"
-        ":::\n"
-        "::::\n"
-    ),
-    "image-caption": (
-        "## TITLE\n<!-- layout: image-caption -->\n\n"
-        "![CAPTION](IMAGE){width=70%}\n"
-    ),
-    "image-fullbleed": (
-        '## TITLE {background-image="IMAGE"}\n'
-        "<!-- layout: image-fullbleed -->\n"
-    ),
-    "quote": (
-        "## TITLE\n<!-- layout: quote -->\n\n"
-        "> Your quotation goes here.\n>\n> — Attribution\n"
-    ),
-    "code": (
-        "## TITLE\n<!-- layout: code -->\n\n"
-        "```python\ncode_here()\n```\n"
-    ),
-    "blank": "## TITLE\n<!-- layout: blank -->\n",
-    "big-stat": (
-        "## TITLE\n<!-- layout: big-stat -->\n\n"
-        ":::: {.stats}\n"
-        "::: {.stat}\n**42%**\n\n[first metric]{.stat-label}\n:::\n"
-        "::: {.stat}\n**1931**\n\n[second metric]{.stat-label}\n:::\n"
-        "::: {.stat}\n**381 m**\n\n[third metric]{.stat-label}\n:::\n"
-        "::::\n"
-    ),
-    "agenda": (
-        "## Agenda\n<!-- layout: agenda -->\n\n"
-        "::: {.agenda}\n- First topic\n- Second topic\n- Third topic\n:::\n"
-    ),
-    "cards": (
-        "## TITLE\n<!-- layout: cards -->\n\n"
-        ":::: {.cards}\n"
-        "::: {.card}\n#### Card one\n\nShort description.\n:::\n"
-        "::: {.card}\n#### Card two\n\nShort description.\n:::\n"
-        "::: {.card}\n#### Card three\n\nShort description.\n:::\n"
-        "::::\n"
-    ),
-    "timeline": (
-        "## TITLE\n<!-- layout: timeline -->\n\n"
-        "::: {.timeline}\n"
-        "- **1929** — Excavation begins\n"
-        "- **1930** — Steel frame rises\n"
-        "- **1931** — Opening day\n"
-        ":::\n"
-    ),
-    "image-left": (
-        "## TITLE\n<!-- layout: image-left -->\n\n"
-        ":::: {.columns}\n"
-        '::: {.column width="42%"}\n![](IMAGE)\n:::\n'
-        '::: {.column width="58%"}\n- Point one\n- Point two\n:::\n'
-        "::::\n"
-    ),
-    "image-right": (
-        "## TITLE\n<!-- layout: image-right -->\n\n"
-        ":::: {.columns}\n"
-        '::: {.column width="58%"}\n- Point one\n- Point two\n:::\n'
-        '::: {.column width="42%"}\n![](IMAGE)\n:::\n'
-        "::::\n"
-    ),
-    "quote-portrait": (
-        "## TITLE\n<!-- layout: quote-portrait -->\n\n"
-        ":::: {.columns}\n"
-        '::: {.column width="32%"}\n![](IMAGE)\n:::\n'
-        '::: {.column width="68%"}\n'
-        "> The quotation goes here.\n>\n> — Attribution\n:::\n"
-        "::::\n"
-    ),
-}
-
-# Layouts that take an image path + caption in the New-Slide dialog.
-_IMAGE_LAYOUTS = {
-    "image-caption", "image-fullbleed",
-    "image-left", "image-right", "quote-portrait",
-}
 
 
 class NewSlideDialog(QDialog):
@@ -171,9 +46,13 @@ class NewSlideDialog(QDialog):
 
         self._list = QListWidget(self)
         self._list.setIconSize(LAYOUT_THUMB)
-        for layout_id, label, description in LAYOUT_INFO:
+        language = i18n.current_language()
+        for slide in slide_types.types().values():
+            if slide.generated:
+                continue  # the title slide comes from the deck properties
+            layout_id = slide.id
             item = QListWidgetItem(
-                f"{i18n.tr(label)}  —  {i18n.tr(description)}"
+                f"{slide.label[language]}  —  {slide.description[language]}"
             )
             item.setIcon(QIcon(layout_preview(layout_id)))
             item.setData(0x0100, layout_id)  # Qt.UserRole
@@ -236,20 +115,29 @@ class NewSlideDialog(QDialog):
 
     def _on_layout_changed(self, _row: int) -> None:
         """Enable the image fields only for image layouts."""
-        is_image = self.selected_layout() in _IMAGE_LAYOUTS
-        self._image_widget.setEnabled(is_image)
-        self._caption.setEnabled(is_image)
+        slide = slide_types.get(self.selected_layout())
+        self._image_widget.setEnabled(
+            any(r.kind == "image" for r in slide.regions)
+        )
+        self._caption.setEnabled(
+            any(r.id == "caption" for r in slide.regions)
+        )
 
     def build_markdown(self) -> str:
         """Return the slide skeleton for the chosen layout."""
-        layout_id = self.selected_layout()
-        skeleton = SLIDE_SKELETONS[layout_id]
+        slide = slide_types.get(self.selected_layout())
         title = self._title.text().strip() or i18n.tr("Slide title")
-        image = self._image.text().strip() or "figures/image.png"
-        caption = self._caption.text().strip() or "Caption"
-        md = skeleton.replace("TITLE", title)
-        md = md.replace("CAPTION", caption)
-        md = md.replace("IMAGE", image)
+        values = {"title": title}
+        image = self._image.text().strip()
+        caption = self._caption.text().strip()
+        for region in slide.regions:
+            if region.kind == "image" and image:
+                values[region.id] = image
+            if region.id == "caption" and caption:
+                values[region.id] = caption
+        md = slide_types.skeleton(
+            slide.id, values, i18n.current_language()
+        )
         return "\n" + md + "\n"
 
 
