@@ -175,3 +175,20 @@ def test_the_bridge_never_names_the_engine_itself() -> None:
     source = inspect.getsource(docs_bridge)
     assert "import epy_docs" not in source
     assert "DocumentWriter" not in source
+
+
+def test_reading_an_identity_without_the_engine_says_it_is_required(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from epy_export import BackendUnavailableError
+
+    def absent(module: str, *, why: str):
+        raise BackendUnavailableError(f"{why} needs {module}")
+
+    monkeypatch.setattr(docs_bridge, "load_backend", absent)
+    with pytest.raises(docs_bridge.BridgeUnavailableError) as raised:
+        docs_bridge.load_identity("corporate")
+    message = str(raised.value)
+    assert "ePy Docs is required" in message
+    assert "'corporate'" in message
+    assert isinstance(raised.value.__cause__, BackendUnavailableError)

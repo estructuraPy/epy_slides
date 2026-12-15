@@ -24,6 +24,7 @@ from typing import Any
 
 from epy_export import (
     DOCUMENT_TYPES,
+    BackendUnavailableError,
     EngineUnavailableError,
     RenderOptions,
     appearances,
@@ -113,9 +114,16 @@ def load_identity(layout_id: str) -> LayoutIdentity:
         BridgeUnavailableError: Naming what is missing, when ePy Docs
             cannot be reached.
     """
-    door = load_backend(
-        IDENTITY_DOOR, why="read the slide identity (layout and fonts)"
-    )
+    try:
+        door = load_backend(
+            IDENTITY_DOOR, why="read the slide identity (layout and fonts)"
+        )
+    except BackendUnavailableError as err:
+        raise BridgeUnavailableError(
+            f"ePy Docs is required: it is the only owner of the slide "
+            f"identities and {layout_id!r} cannot be read without it "
+            f"({err}). Install epy_docs, or run inside ePy Studio."
+        ) from err
     layout = door.load_layout(layout_id)
     resolved = door.resolve_fonts(layout)
     fonts = {

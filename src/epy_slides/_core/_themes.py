@@ -17,10 +17,12 @@ Public API:
 from __future__ import annotations
 
 from epy_slides._core._epyson import (
+    UserThemeError,
     apply_palette,
     build_epyson,
     delete_user_theme,
     load_all_themes,
+    migrate_user_theme,
     qss_for,
     save_user_theme,
     user_theme_ids,
@@ -70,10 +72,12 @@ __all__ = [
     "DEFAULT_THEME_ID",
     "THEMES",
     "Theme",
+    "UserThemeError",
     "apply_palette",
     "build_epyson",
     "delete_user_theme",
     "get",
+    "migrate_user_theme",
     "qss_for",
     "reload",
     "save_user_theme",

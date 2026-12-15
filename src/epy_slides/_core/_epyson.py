@@ -411,23 +411,72 @@ def _safe_stem(name: str) -> str:
     return slug or "custom-theme"
 
 
+class UserThemeError(ValueError):
+    """A user theme file cannot be used; the message names file and fix."""
+
+
+def _read_user_theme(path: Path) -> dict[str, Any]:
+    """Read a user theme file, naming the file when it cannot be read."""
+    try:
+        return _loader.read_user_theme_json(path)
+    except (json.JSONDecodeError, OSError) as err:
+        raise UserThemeError(
+            f"user theme {path} cannot be read ({err}); repair the file "
+            "or delete it from the themes folder"
+        ) from err
+
+
 def load_user_theme(path: Path) -> Theme:
-    """Build a :class:`Theme` from a user ``.epyson`` file on disk."""
-    raw = _loader.read_user_theme_json(path)
-    return _theme_from_raw(raw, path.stem)
+    """Build a :class:`Theme` from a user ``.epyson`` file on disk.
+
+    Raises:
+        UserThemeError: Naming the file and the fix, when it is not valid
+            JSON or lacks a declaration the theme needs (a theme saved
+            before the identities existed has no ``treatment``; see
+            :func:`migrate_user_theme`).
+    """
+    raw = _read_user_theme(path)
+    try:
+        return _theme_from_raw(raw, path.stem)
+    except KeyError as err:
+        raise UserThemeError(
+            f"user theme {path} declares no {err.args[0]!r}; add it, or "
+            "for a missing 'treatment' call "
+            f"migrate_user_theme({str(path)!r}, treatment_id) with the id "
+            "of the identity whose slide treatment it should use"
+        ) from err
+
+
+def migrate_user_theme(path: Path, treatment_id: str) -> None:
+    """Declare the slide treatment of an older user theme file.
+
+    User themes saved before the identities existed carry no
+    ``treatment``. This writes ``treatment_id`` into the file so it loads.
+
+    Args:
+        path: The user theme ``.epyson`` file, rewritten in place.
+        treatment_id: One of the identities ePy Docs publishes.
+
+    Raises:
+        UserThemeError: When the file cannot be read, or ``treatment_id``
+            is not an identity (the message lists the identities).
+    """
+    offered = docs_bridge.list_layouts()
+    if treatment_id not in offered:
+        raise UserThemeError(
+            f"{treatment_id!r} is not an identity; choose one of: "
+            + ", ".join(offered)
+        )
+    raw = _read_user_theme(path)
+    raw["treatment"] = treatment_id
+    _loader.write_user_theme_json(path, raw)
 
 
 def user_theme_ids() -> set[str]:
     """Return the ids of themes that live in the user directory."""
     ids: set[str] = set()
     for path in _loader.list_user_theme_files(user_themes_dir()):
-        try:
-            raw = _loader.read_user_theme_json(path)
-        except (json.JSONDecodeError, OSError):
-            # One corrupt user theme file among many must not hide the
-            # rest -- the same best-effort catalog-assembly pattern as
-            # load_all_themes() below.
-            continue
+        raw = _read_user_theme(path)
         ids.add(raw.get("layout_name") or path.stem)
     return ids
 
@@ -516,10 +565,7 @@ def load_all_themes() -> dict[str, Theme]:
     # User-generated themes (override bundled ids of the same name).
     directory = user_themes_dir()
     for path in _loader.list_user_theme_files(directory):
-        try:
-            theme = load_user_theme(path)
-        except (json.JSONDecodeError, OSError, KeyError):
-            continue
+        theme = load_user_theme(path)
         discovered[theme.id] = theme
     return discovered
 
