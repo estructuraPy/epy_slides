@@ -29,6 +29,7 @@
     "table": {"takes": "A pipe table.", "takes_es": "Una tabla de Markdown."},
     "code": {"takes": "Source code.", "takes_es": "Código fuente."},
     "equation": {"takes": "A LaTeX formula, without the dollar signs.", "takes_es": "Una fórmula LaTeX, sin los signos de dólar."},
+    "diagram": {"takes": "A diagram source: its kind, then its definition.", "takes_es": "El código de un diagrama: su tipo y su definición."},
     "card": {"takes": "A bold title and a short text.", "takes_es": "Un título en negrita y un texto breve."}
   },
   "types": {
@@ -202,6 +203,20 @@
         "caption": {"kind": "caption", "rect": [10, 86, 80, 8], "placeholder": "Caption", "placeholder_es": "Leyenda", "match": ".r-caption", "align": "center", "valign": "top", "scale": 0.7}
       },
       "skeleton": "## @title@\n<!-- layout: image-caption -->\n\n:::: {.comp}\n::: {.region .r-figure}\n![](@figure@)\n:::\n::: {.region .r-caption}\n@caption@\n:::\n::::\n"
+    },
+    "diagram": {
+      "label": "Diagram",
+      "label_es": "Diagrama",
+      "description": "A diagram (flowchart, timeline, ...) with its caption.",
+      "description_es": "Un diagrama (diagrama de flujo, línea de tiempo, ...) con su leyenda.",
+      "placement": "grid",
+      "centered": false,
+      "regions": {
+        "title": {"kind": "heading", "rect": [6, 4, 88, 14], "placeholder": "Slide title", "placeholder_es": "Título de la diapositiva", "match": "h2", "valign": "middle"},
+        "diagram": {"kind": "diagram", "rect": [10, 22, 80, 62], "placeholder": "```mermaid\nflowchart LR\n  A[Start] --> B[End]\n```", "placeholder_es": "```mermaid\nflowchart LR\n  A[Inicio] --> B[Fin]\n```", "match": ".r-diagram", "align": "center", "valign": "middle", "fit": "contain"},
+        "caption": {"kind": "caption", "rect": [10, 86, 80, 8], "placeholder": "Caption", "placeholder_es": "Leyenda", "match": ".r-caption", "align": "center", "valign": "top", "scale": 0.7}
+      },
+      "skeleton": "## @title@\n<!-- layout: diagram -->\n\n:::: {.comp}\n::: {.region .r-diagram}\n@diagram@\n:::\n::: {.region .r-caption}\n@caption@\n:::\n::::\n"
     },
     "image-fullbleed": {
       "label": "Full-bleed image",
