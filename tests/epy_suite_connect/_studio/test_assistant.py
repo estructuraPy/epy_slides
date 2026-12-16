@@ -10,19 +10,23 @@ from epy_slides.epy_suite_connect._studio import assistant
 
 
 def _fake_agent(monkeypatch, panel_ok: bool):
+    """Install a fake ``epy_agent`` with its entry points on the door."""
     built: dict[str, object] = {}
     module = types.ModuleType("epy_agent")
     module.__spec__ = importlib.machinery.ModuleSpec("epy_agent", None)
+    door = types.ModuleType("epy_agent.epy_suite_connect")
     monkeypatch.setattr(
-        module, "panel_available", lambda: panel_ok, raising=False
+        door, "panel_available", lambda: panel_ok, raising=False
     )
 
     def create_panel(**arguments):
         built.update(arguments)
         return "panel"
 
-    monkeypatch.setattr(module, "create_panel", create_panel, raising=False)
+    monkeypatch.setattr(door, "create_panel", create_panel, raising=False)
+    monkeypatch.setattr(module, "epy_suite_connect", door, raising=False)
     monkeypatch.setitem(sys.modules, "epy_agent", module)
+    monkeypatch.setitem(sys.modules, "epy_agent.epy_suite_connect", door)
     return built
 
 

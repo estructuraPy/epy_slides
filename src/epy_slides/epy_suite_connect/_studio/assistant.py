@@ -25,7 +25,7 @@ def available() -> bool:
     """Return whether the shared assistant panel can be built."""
     if importlib.util.find_spec("epy_agent") is None:
         return False
-    from epy_agent import panel_available  # noqa: PLC0415
+    from epy_agent.epy_suite_connect import panel_available  # noqa: PLC0415
 
     return panel_available()
 
@@ -44,7 +44,9 @@ def create_panel(
             "epy_agent is not installed: the assistant needs its panel and "
             "provider layer."
         )
-    from epy_agent import create_panel as build  # noqa: PLC0415
+    from epy_agent.epy_suite_connect import (
+        create_panel as build,  # noqa: PLC0415
+    )
 
     return cast(
         "QWidget",
