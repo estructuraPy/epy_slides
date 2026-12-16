@@ -15,6 +15,11 @@ from collections.abc import Callable
 from pathlib import Path
 
 import epy_export
+from epy_export.epy_suite_connect import (
+    DiagramInsertDialog,
+    bibtex,
+    diagram_owner,
+)
 from PySide6.QtCore import QMarginsF, QSizeF, Qt, QTimer, QUrl, Signal
 from PySide6.QtGui import (
     QDesktopServices,
@@ -40,6 +45,10 @@ from PySide6.QtWidgets import (
 
 from epy_slides._core import _i18n as i18n
 from epy_slides._core import _snippets as snippets
+from epy_slides._core._diagram_blocks import (
+    document_language,
+    drawing_identity,
+)
 from epy_slides._core._export_pdf import stamp_pdf
 from epy_slides._core._renderer import render_revealjs
 from epy_slides._design._ui.checklist_dialog import ChecklistDialog
@@ -340,18 +349,18 @@ class MarkdownTab(QWidget):
             return
         self._insert_block(dialog.build_markdown())
 
-    def insert_diagram(self, engine: str = "mermaid") -> None:
-        """Insert a diagram code block (Mermaid or nomnoml) at the caret."""
-        skeletons = {
-            "mermaid": (
-                "```mermaid\nflowchart LR\n"
-                "  A[Start] --> B[Build] --> C[Ship]\n```"
-            ),
-            "nomnoml": (
-                "```nomnoml\n[First] -> [Second]\n[Second] -> [Third]\n```"
-            ),
-        }
-        self._insert_block(skeletons.get(engine, skeletons["mermaid"]))
+    def insert_diagram(self) -> None:
+        """Open the shared diagram dialog and insert its fenced block."""
+        metadata = snippets.parse_front_matter(self.editor.toPlainText())
+        dialog = DiagramInsertDialog(
+            diagram_owner(),
+            language=document_language(metadata),
+            identity_id=drawing_identity(metadata.get("theme")),
+            parent=self,
+        )
+        if dialog.exec() != QDialog.DialogCode.Accepted:
+            return
+        self._insert_block(dialog.markdown())
 
     # --------------------------------------------- reused content blocks
 
@@ -403,12 +412,10 @@ class MarkdownTab(QWidget):
 
     def bib_entries(self):
         """Return parsed BibEntry list from the linked .bib, or []."""
-        from epy_slides._core._bib import parse_bib_file  # noqa: PLC0415
-
         bib = self.bib_path()
         if bib is None:
             return []
-        return parse_bib_file(bib)
+        return bibtex.parse_bib_file(bib)
 
     def link_bibliography(self, bib_path: Path) -> None:
         """Write ``bibliography: <path>`` into the deck's YAML front matter.

@@ -6,13 +6,13 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+from epy_export.epy_suite_connect import bibtex
 from PySide6.QtCore import QMimeData, QPointF, QSettings, Qt, QUrl
 from PySide6.QtGui import QDropEvent, QPixmap
 from PySide6.QtWidgets import QDialog, QInputDialog, QMessageBox
 
 from epy_slides._core import _i18n as i18n
 from epy_slides._core import _themes as themes
-from epy_slides._core._bib import BibEntryDraft
 from epy_slides._design._ui import app as app_module
 from epy_slides._design._ui import tab as tab_module
 from epy_slides._design._ui.app import (
@@ -710,13 +710,15 @@ def test_main_dispatches_gui(monkeypatch):
 
 
 def test_run_register_reports_changes(monkeypatch, capsys):
-    from epy_slides._core import _winreg_assoc as winreg_assoc
+    from epy_export.epy_suite_connect import file_association as winreg_assoc
 
     monkeypatch.setattr(
-        winreg_assoc, "register", lambda make_default: ["did A", "did B"]
+        winreg_assoc,
+        "register",
+        lambda association, make_default: ["did A", "did B"],
     )
     monkeypatch.setattr(
-        winreg_assoc, "open_default_apps_settings", lambda: True
+        winreg_assoc, "open_default_apps_settings", lambda association: True
     )
     assert app_module._run_register(make_default=True) == 0
     out = capsys.readouterr().out
@@ -724,9 +726,9 @@ def test_run_register_reports_changes(monkeypatch, capsys):
 
 
 def test_run_register_handles_runtime_error(monkeypatch, capsys):
-    from epy_slides._core import _winreg_assoc as winreg_assoc
+    from epy_export.epy_suite_connect import file_association as winreg_assoc
 
-    def boom(make_default):
+    def boom(association, make_default):
         raise RuntimeError("not on windows")
 
     monkeypatch.setattr(winreg_assoc, "register", boom)
@@ -735,25 +737,27 @@ def test_run_register_handles_runtime_error(monkeypatch, capsys):
 
 
 def test_run_unregister_nothing_to_remove(monkeypatch, capsys):
-    from epy_slides._core import _winreg_assoc as winreg_assoc
+    from epy_export.epy_suite_connect import file_association as winreg_assoc
 
-    monkeypatch.setattr(winreg_assoc, "unregister", lambda: [])
+    monkeypatch.setattr(winreg_assoc, "unregister", lambda association: [])
     assert app_module._run_unregister() == 0
     assert "Nothing to remove" in capsys.readouterr().out
 
 
 def test_run_unregister_reports_changes(monkeypatch, capsys):
-    from epy_slides._core import _winreg_assoc as winreg_assoc
+    from epy_export.epy_suite_connect import file_association as winreg_assoc
 
-    monkeypatch.setattr(winreg_assoc, "unregister", lambda: ["removed X"])
+    monkeypatch.setattr(
+        winreg_assoc, "unregister", lambda association: ["removed X"]
+    )
     assert app_module._run_unregister() == 0
     assert "removed X" in capsys.readouterr().out
 
 
 def test_run_unregister_handles_runtime_error(monkeypatch):
-    from epy_slides._core import _winreg_assoc as winreg_assoc
+    from epy_export.epy_suite_connect import file_association as winreg_assoc
 
-    def boom():
+    def boom(association):
         raise RuntimeError("nope")
 
     monkeypatch.setattr(winreg_assoc, "unregister", boom)
@@ -761,19 +765,19 @@ def test_run_unregister_handles_runtime_error(monkeypatch):
 
 
 def test_run_set_default_success(monkeypatch):
-    from epy_slides._core import _winreg_assoc as winreg_assoc
+    from epy_export.epy_suite_connect import file_association as winreg_assoc
 
     monkeypatch.setattr(
-        winreg_assoc, "open_default_apps_settings", lambda: True
+        winreg_assoc, "open_default_apps_settings", lambda association: True
     )
     assert app_module._run_set_default() == 0
 
 
 def test_run_set_default_failure(monkeypatch, capsys):
-    from epy_slides._core import _winreg_assoc as winreg_assoc
+    from epy_export.epy_suite_connect import file_association as winreg_assoc
 
     monkeypatch.setattr(
-        winreg_assoc, "open_default_apps_settings", lambda: False
+        winreg_assoc, "open_default_apps_settings", lambda association: False
     )
     assert app_module._run_set_default() == 2
     assert "Could not open Settings" in capsys.readouterr().err
@@ -2161,7 +2165,7 @@ def test_new_bib_entry_appends_to_file(window_4, tmp_path, monkeypatch):
 
     monkeypatch.setattr(
         BibEntryDialog, "build_draft",
-        lambda self: BibEntryDraft(
+        lambda self: bibtex.BibEntryDraft(
             type="article", key="new2021", author="Doe, J",
             title="New", year="2021", journal="J",
         ),
@@ -2370,6 +2374,7 @@ def test_delete_custom_theme_confirmed(window_5, monkeypatch):
     monkeypatch.setattr(themes, "user_theme_ids", lambda: {"custom1"})
 
     class _T:
+        id = "custom1"
         display_name = "Custom One"
 
     monkeypatch.setattr(themes, "THEMES", {"custom1": _T()})
@@ -2397,6 +2402,7 @@ def test_delete_custom_theme_cancel_picker_is_noop(window_5, monkeypatch):
     monkeypatch.setattr(themes, "user_theme_ids", lambda: {"custom1"})
 
     class _T:
+        id = "custom1"
         display_name = "Custom One"
 
     monkeypatch.setattr(themes, "THEMES", {"custom1": _T()})
@@ -2417,6 +2423,7 @@ def test_delete_custom_theme_decline_confirm_is_noop(window_5, monkeypatch):
     monkeypatch.setattr(themes, "user_theme_ids", lambda: {"custom1"})
 
     class _T:
+        id = "custom1"
         display_name = "Custom One"
 
     monkeypatch.setattr(themes, "THEMES", {"custom1": _T()})
@@ -2963,13 +2970,13 @@ def test_drop_event_ignores_an_unsupported_extension(window_6, tmp_path):
 def test_run_register_without_make_default_skips_the_settings_page(
     monkeypatch, capsys
 ):
-    from epy_slides._core import _winreg_assoc as winreg_assoc
+    from epy_export.epy_suite_connect import file_association as winreg_assoc
 
     monkeypatch.setattr(
-        winreg_assoc, "register", lambda make_default: ["did A"]
+        winreg_assoc, "register", lambda association, make_default: ["did A"]
     )
 
-    def _never() -> bool:
+    def _never(association) -> bool:
         raise AssertionError("not asked for")
 
     monkeypatch.setattr(winreg_assoc, "open_default_apps_settings", _never)
@@ -2983,3 +2990,15 @@ def test_focus_helpers_without_a_current_tab_do_nothing(
     monkeypatch.setattr(window_6, "_current_tab", lambda: None)
     window_6._focus_active_editor()
     window_6._focus_active_preview()
+
+
+def test_insert_diagram_action_opens_the_shared_dialog(window_2, monkeypatch):
+    """Content > Insert diagram forwards to the active tab's single action."""
+    calls: list[tuple] = []
+    monkeypatch.setattr(
+        window_2,
+        "_on_active_tab",
+        lambda name, *args: calls.append((name, args)),
+    )
+    window_2.act_diagram.trigger()
+    assert calls == [("insert_diagram", ())]

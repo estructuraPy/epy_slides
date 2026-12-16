@@ -1,9 +1,9 @@
 from __future__ import annotations
 
 import pytest
+from epy_export.epy_suite_connect import bibtex
 from PySide6.QtWidgets import QApplication
 
-from epy_slides._core._bib import BibEntryDraft
 from epy_slides._design._ui.bib_dialog import BibEntryDialog
 
 
@@ -32,7 +32,7 @@ def test_bib_entry_dialog_build_draft(qapp):
     dlg._user_typed_key = True
     dlg._field_edits["key"].setText("test2026")
     draft = dlg.build_draft()
-    assert isinstance(draft, BibEntryDraft)
+    assert isinstance(draft, bibtex.BibEntryDraft)
     assert draft.key == "test2026"
     assert draft.author == "Doe, John"
 
@@ -44,9 +44,9 @@ def test_bib_entry_dialog_bibtex_output(qapp):
     dlg._field_edits["title"].setText("Some paper")
     dlg._field_edits["year"].setText("2025")
     dlg._field_edits["journal"].setText("JOSE")
-    bibtex = dlg.build_bibtex()
-    assert "@article{smith2025," in bibtex
-    assert "Smith, Jane" in bibtex
+    text = dlg.build_bibtex()
+    assert "@article{smith2025," in text
+    assert "Smith, Jane" in text
 
 
 def test_bib_entry_dialog_autosuggest_key(qapp):

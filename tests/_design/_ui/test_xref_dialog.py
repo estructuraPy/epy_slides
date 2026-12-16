@@ -1,9 +1,9 @@
 from __future__ import annotations
 
 import pytest
+from epy_export.epy_suite_connect import bibtex
 from PySide6.QtWidgets import QApplication
 
-from epy_slides._core._bib import BibEntry
 from epy_slides._core._snippets import Label
 from epy_slides._design._ui.xref_dialog import CrossRefDialog
 
@@ -15,7 +15,7 @@ def qapp():
 
 def test_crossref_dialog_shows_citations(qapp):
     entries = [
-        BibEntry(
+        bibtex.BibEntry(
             key="navarro2020",
             type="article",
             author="Navarro, Angel",
@@ -33,11 +33,11 @@ def test_crossref_dialog_shows_citations(qapp):
 
 def test_crossref_dialog_filter(qapp):
     entries = [
-        BibEntry(
+        bibtex.BibEntry(
             key="navarro2020", type="article",
             author="Navarro, Angel", year="2020", title="X",
         ),
-        BibEntry(
+        bibtex.BibEntry(
             key="doe2021", type="book",
             author="Doe, John", year="2021", title="Y",
         ),
@@ -52,7 +52,7 @@ def test_crossref_dialog_filter(qapp):
 
 def test_crossref_dialog_selected_label(qapp):
     entries = [
-        BibEntry(
+        bibtex.BibEntry(
             key="navarro2020", type="article",
             author="Navarro, Angel", year="2020", title="X",
         ),

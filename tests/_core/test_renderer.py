@@ -475,3 +475,32 @@ def test_pptx_export_composes_the_deck(tmp_path):
     export_pptx("## One\n\n- a\n", out, theme_id="creative")
     with zipfile.ZipFile(out) as z:
         assert "<p:transition" in z.read("ppt/slides/slide1.xml").decode()
+
+
+def test_render_revealjs_draws_a_suite_diagram_block() -> None:
+    from epy_export.epy_suite_connect import diagram_owner
+
+    owner = diagram_owner()
+    kind = owner.diagram_kinds()[0]
+    sample = owner.diagram_sample(kind, "en")
+    head = "---\ntitle: T\ntheme: corporate\nlang: en\n---\n\n## One\n\n"
+    deck = f"{head}```{kind}\n{sample}\n```\n"
+    html = render_revealjs(deck)
+    assert "epy-diagram" in html
+
+
+def test_export_pptx_places_a_suite_diagram_as_a_picture(
+    tmp_path: Path,
+) -> None:
+    from epy_export.epy_suite_connect import diagram_owner
+
+    owner = diagram_owner()
+    kind = owner.diagram_kinds()[0]
+    sample = owner.diagram_sample(kind, "en")
+    head = "---\ntitle: T\nlang: en\n---\n\n## One\n\n"
+    deck = f"{head}```{kind}\n{sample}\n```\n"
+    target = tmp_path / "d.pptx"
+    export_pptx(deck, target, theme_id="corporate")
+    with zipfile.ZipFile(target) as archive:
+        media = [n for n in archive.namelist() if n.startswith("ppt/media/")]
+    assert media

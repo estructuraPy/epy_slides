@@ -17,9 +17,12 @@ from typing import cast
 from epy_export import ORGANIZATION, apply_chrome
 from epy_export.epy_suite_connect import (
     AppHeader,
+    FileAssociation,
     HandoffError,
     WorkflowGuide,
+    bibtex,
     delete_template,
+    file_association,
     install_header,
     list_templates,
     load_template,
@@ -56,6 +59,15 @@ from epy_slides.epy_suite_connect._adapters.docs_bridge import (
 APP_NAME = "epy_slides"
 
 SUPPORTED_EXTENSIONS = {".md", ".markdown", ".qmd"}
+
+ASSOCIATION = FileAssociation(
+    app_name=APP_NAME,
+    display_name="ePy Slides",
+    description="Markdown/Quarto presentation editor with live preview.",
+    extensions=tuple(sorted(SUPPORTED_EXTENSIONS)),
+    ext_description="Markdown/Quarto Document",
+    launch_module=APP_NAME,
+)
 
 FILE_FILTER = "Markdown / Quarto (*.md *.markdown *.qmd);;All files (*)"
 
@@ -493,13 +505,9 @@ class SlideWindow(QMainWindow):
             )
             self.disclosure_actions.append(d_act)
 
-        self.act_diagram_mermaid = QAction("Diagram: Mermaid", self)
-        self.act_diagram_mermaid.triggered.connect(
-            lambda: self._on_active_tab("insert_diagram", "mermaid")
-        )
-        self.act_diagram_nomnoml = QAction("Diagram: nomnoml (UML)", self)
-        self.act_diagram_nomnoml.triggered.connect(
-            lambda: self._on_active_tab("insert_diagram", "nomnoml")
+        self.act_diagram = QAction("Insert diagram…", self)
+        self.act_diagram.triggered.connect(
+            lambda: self._on_active_tab("insert_diagram")
         )
 
         # Shared design blocks (cards, big stats, timelines, agendas) opened
@@ -588,9 +596,7 @@ class SlideWindow(QMainWindow):
         self.disclosure_sub = self.content_menu.addMenu("Disclosure")
         for act in self.disclosure_actions:
             self.disclosure_sub.addAction(act)
-        self.diagram_sub = self.content_menu.addMenu("Diagram")
-        self.diagram_sub.addAction(self.act_diagram_mermaid)
-        self.diagram_sub.addAction(self.act_diagram_nomnoml)
+        self.content_menu.addAction(self.act_diagram)
         self.content_menu.addAction(self.act_design_block)
         self.content_menu.addSeparator()
         self.content_menu.addAction(self.act_notes)
@@ -1765,10 +1771,9 @@ class SlideWindow(QMainWindow):
                 ),
             )
             return
-        from epy_slides._core._bib import BibEntry  # noqa: PLC0415
         from epy_slides._core._snippets import Label  # noqa: PLC0415
 
-        bib_lookup: dict[str, BibEntry] = {
+        bib_lookup: dict[str, bibtex.BibEntry] = {
             e.key: e for e in entries
         }
         labels = [
@@ -1814,10 +1819,6 @@ class SlideWindow(QMainWindow):
 
     def _new_bib_entry(self) -> None:
         """Open the entry form and append the result to the .bib file."""
-        from epy_slides._core._bib import (  # noqa: PLC0415
-            append_entry_to_file,
-            keys_in_file,
-        )
         from epy_slides._design._ui.bib_dialog import (  # noqa: PLC0415
             BibEntryDialog,
         )
@@ -1836,12 +1837,12 @@ class SlideWindow(QMainWindow):
             return
         dialog = BibEntryDialog(
             parent=self,
-            existing_keys=keys_in_file(bib_path),
+            existing_keys=bibtex.keys_in_file(bib_path),
         )
         if dialog.exec() != QDialog.DialogCode.Accepted:
             return
         draft = dialog.build_draft()
-        append_entry_to_file(bib_path, draft)
+        bibtex.append_entry_to_file(bib_path, draft)
         self.statusBar().showMessage(
             i18n.tr("Added bibliography entry: @{key}").format(
                 key=draft.key
@@ -1906,10 +1907,10 @@ def _run_gui(files: list[str]) -> int:
 
 def _run_register(make_default: bool) -> int:
     """Register the app for ``.md`` / ``.qmd`` on Windows."""
-    from epy_slides._core import _winreg_assoc as winreg_assoc  # noqa: PLC0415
-
     try:
-        changes = winreg_assoc.register(make_default=make_default)
+        changes = file_association.register(
+            ASSOCIATION, make_default=make_default
+        )
     except RuntimeError as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 2
@@ -1920,15 +1921,13 @@ def _run_register(make_default: bool) -> int:
         f"> {APP_NAME}."
     )
     if make_default:
-        winreg_assoc.open_default_apps_settings()
+        file_association.open_default_apps_settings(ASSOCIATION)
     return 0
 
 
 def _run_set_default() -> int:
     """Open Settings → Default apps so the user can pick this app."""
-    from epy_slides._core import _winreg_assoc as winreg_assoc  # noqa: PLC0415
-
-    if not winreg_assoc.open_default_apps_settings():
+    if not file_association.open_default_apps_settings(ASSOCIATION):
         print(
             "Could not open Settings. Open it manually: Settings → Apps "
             f"→ Default apps → search {APP_NAME}.",
@@ -1940,10 +1939,8 @@ def _run_set_default() -> int:
 
 def _run_unregister() -> int:
     """Remove the file-association keys created by ``--register``."""
-    from epy_slides._core import _winreg_assoc as winreg_assoc  # noqa: PLC0415
-
     try:
-        changes = winreg_assoc.unregister()
+        changes = file_association.unregister(ASSOCIATION)
     except RuntimeError as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 2
