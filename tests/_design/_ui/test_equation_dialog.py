@@ -79,3 +79,18 @@ def test_opening_closing_delimiters(qapp):
     lines = md.split("\n")
     assert lines[0] == "$$"
     assert lines[-1] == "$$ {#eq-1}"
+
+
+def test_the_palette_tabs_are_the_owners_categories(qapp):
+    from epy_slides._core import _i18n as i18n
+    from epy_slides.epy_suite_connect._adapters import docs_bridge
+
+    dlg = EquationDialog()
+    expected = [
+        c.name
+        for c in docs_bridge.latex_symbol_categories(i18n.current_language())
+    ]
+    names = [
+        dlg.catalog_tabs.tabText(i) for i in range(dlg.catalog_tabs.count())
+    ]
+    assert names == expected
