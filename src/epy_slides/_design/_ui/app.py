@@ -19,6 +19,7 @@ from epy_export.epy_suite_connect import (
     AppHeader,
     FileAssociation,
     HandoffError,
+    Label,
     ThemeController,
     WorkflowGuide,
     bibtex,
@@ -28,7 +29,9 @@ from epy_export.epy_suite_connect import (
     list_templates,
     load_template,
     open_app,
+    parse_front_matter,
     save_template,
+    set_metadata_field,
 )
 from PySide6.QtCore import QSettings, Qt, QTimer
 from PySide6.QtGui import QAction, QActionGroup, QIcon, QKeySequence
@@ -47,7 +50,6 @@ from PySide6.QtWidgets import (
 )
 
 from epy_slides._core import _i18n as i18n
-from epy_slides._core import _snippets as snippets
 from epy_slides._core import _themes as themes
 from epy_slides._core._renderer import CSL_STYLES, export_pptx, render_revealjs
 from epy_slides._core._revealjs_theme import reveal_css_for
@@ -847,7 +849,7 @@ class SlideWindow(QMainWindow):
             return
         tab = self._current_tab()
         meta = (
-            snippets.parse_front_matter(tab.editor.toPlainText())
+            parse_front_matter(tab.editor.toPlainText())
             if tab is not None
             else {}
         )
@@ -895,7 +897,7 @@ class SlideWindow(QMainWindow):
             value = tpl.get(field)
             if value in (None, ""):
                 continue
-            updated = snippets.set_metadata_field(updated, field, str(value))
+            updated = set_metadata_field(updated, field, str(value))
         if updated != text:
             self._replace_buffer(tab, updated)
         self.statusBar().showMessage(
@@ -931,7 +933,7 @@ class SlideWindow(QMainWindow):
         if tab is None:
             return
         text = tab.editor.toPlainText()
-        meta = snippets.parse_front_matter(text)
+        meta = parse_front_matter(text)
         dialog = PresentationPropertiesDialog(self, meta)
         if dialog.exec() != QDialog.DialogCode.Accepted:
             return
@@ -942,7 +944,7 @@ class SlideWindow(QMainWindow):
             # with the deck and resolves in the preview and every export.
             if field in ("logo", "watermark") and value:
                 value = self._localize_asset(tab, value)
-            updated = snippets.set_metadata_field(
+            updated = set_metadata_field(
                 updated, field, value, raw=raw
             )
         if updated != text:
@@ -1461,7 +1463,7 @@ class SlideWindow(QMainWindow):
             target = self._create_tab()
         target.load_file(path)
         self._refresh_tab_title(target)
-        meta = snippets.parse_front_matter(target.text())
+        meta = parse_front_matter(target.text())
         theme_id = meta.get("theme")
         if theme_id and theme_id in themes.THEMES:
             self._apply_theme(theme_id, persist=False)
@@ -1639,8 +1641,6 @@ class SlideWindow(QMainWindow):
                 ),
             )
             return
-        from epy_slides._core._snippets import Label  # noqa: PLC0415
-
         bib_lookup: dict[str, bibtex.BibEntry] = {
             e.key: e for e in entries
         }
@@ -1724,7 +1724,7 @@ class SlideWindow(QMainWindow):
         if tab is None:
             return
         text = tab.editor.toPlainText()
-        updated = snippets.set_metadata_field(
+        updated = set_metadata_field(
             text, "citation-style", key
         )
         if updated != text:
