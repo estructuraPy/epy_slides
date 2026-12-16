@@ -126,7 +126,7 @@ _REFS_SECTION_RE = re.compile(
 
 
 def _paginate_references(body: str, per_slide: int) -> str:
-    """Split the citeproc bibliography slide into slides of ``per_slide`` entries.
+    """Split the citeproc bibliography slide into ``per_slide`` entries each.
 
     The continuation slides repeat the heading with a ``(k/n)`` counter, so a
     long reference list reads at full size over several slides.
@@ -140,7 +140,10 @@ def _paginate_references(body: str, per_slide: int) -> str:
     ]
     if len(entries) <= per_slide:
         return body
-    chunks = [entries[i:i + per_slide] for i in range(0, len(entries), per_slide)]
+    chunks = [
+        entries[i : i + per_slide]
+        for i in range(0, len(entries), per_slide)
+    ]
     total = len(chunks)
     slides = []
     for k, chunk in enumerate(chunks, 1):
@@ -322,7 +325,8 @@ def render_revealjs(
     )
     body = _cards_sections_to_divs(body)
     try:
-        per_slide = int(metadata.get("references-per-slide") or DEFAULT_REFERENCES_PER_SLIDE)
+        raw = metadata.get("references-per-slide")
+        per_slide = int(raw or DEFAULT_REFERENCES_PER_SLIDE)
     except ValueError:
         per_slide = DEFAULT_REFERENCES_PER_SLIDE
     body = _paginate_references(body, per_slide)

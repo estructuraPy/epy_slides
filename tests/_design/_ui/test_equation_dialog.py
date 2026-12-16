@@ -94,3 +94,16 @@ def test_the_palette_tabs_are_the_owners_categories(qapp):
         dlg.catalog_tabs.tabText(i) for i in range(dlg.catalog_tabs.count())
     ]
     assert names == expected
+
+
+def test_a_symbol_button_inserts_its_latex_at_the_caret(qapp):
+    from PySide6.QtWidgets import QPushButton
+
+    dlg = EquationDialog()
+    dlg.body_edit.setPlainText("")
+    button = next(
+        b
+        for b in dlg.catalog_tabs.currentWidget().findChildren(QPushButton)
+    )
+    button.click()
+    assert dlg.body_edit.toPlainText() != ""

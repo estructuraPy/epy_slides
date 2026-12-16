@@ -42,7 +42,8 @@ def test_it_remembers_in_this_application_scope(
     source = tmp_path / "charla.md"
     source.write_text("# T\n", encoding="utf-8")
     dialog = ded.DocsExportDialog(source)
-    dialog._combo_layout.setCurrentText("academic")
+    assert dialog._gallery is not None
+    dialog._gallery.set_current_id("academic")
     dialog.persist_settings()
     stored = scratch_settings(ORGANIZATION, "epy_slides")
     assert stored.value("docs_layout") == "academic"

@@ -78,7 +78,8 @@ def test_new_slide_two_column_skeleton(qapp):
     _select_layout(dlg, "two-column")
     dlg._title.setText("Cmp")
     md = dlg.build_markdown()
-    assert ".columns" in md
+    assert "{.region .r-left}" in md
+    assert "{.region .r-right}" in md
     assert "<!-- layout: two-column -->" in md
     assert "Cmp" in md
 

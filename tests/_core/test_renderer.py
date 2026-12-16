@@ -522,7 +522,11 @@ def test_a_long_bibliography_is_split_over_several_slides():
     assert "<h2>References (3/3)</h2>" in out
     assert 'id="references-2"' in out and 'id="refs-3"' in out
     assert out.count('class="csl-entry"') == 10
-    assert out.index("Entry 4.") < out.index("References (2/3)") < out.index("Entry 5.")
+    assert (
+        out.index("Entry 4.")
+        < out.index("References (2/3)")
+        < out.index("Entry 5.")
+    )
 
 
 def test_a_short_bibliography_stays_on_one_slide():
@@ -533,3 +537,18 @@ def test_a_short_bibliography_stays_on_one_slide():
     assert _paginate_references("<section><h2>x</h2></section>", 4) == (
         "<section><h2>x</h2></section>"
     )
+
+
+def test_a_references_per_slide_that_is_no_number_uses_the_default(
+    tmp_path,
+):
+    source = (
+        "---\n"
+        "title: Test deck\n"
+        "references-per-slide: many\n"
+        "---\n\n"
+        "## Intro\n\nBody text.\n"
+    )
+    html = render_revealjs(source, base_dir=tmp_path)
+    assert "<section" in html
+    assert "Body text." in html

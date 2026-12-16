@@ -319,3 +319,13 @@ def test_a_grid_slide_is_split_into_one_scratch_slide_per_region():
 
     out = expand_for_pptx(_slide_types.skeleton("two-column"))
     assert out.count("epy:two-column:") == 2
+
+
+def test_expand_pptx_background_image_carries_its_caption_block():
+    """A caption block after a background cover becomes the image caption."""
+    src = (
+        '## Cover {background-image="figs/cover.png"}\n\n'
+        "::: {.r-caption}\nA caption\n:::\n\nbody\n"
+    )
+    out = expand_for_pptx(src)
+    assert "![A caption](figs/cover.png)" in out

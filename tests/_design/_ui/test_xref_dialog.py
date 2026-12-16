@@ -93,3 +93,12 @@ def test_crossref_dialog_filter_with_no_match_empties_the_list(qapp):
     dlg = CrossRefDialog(labels)
     dlg.filter_edit.setText("zzz-no-such-label")
     assert dlg.list_widget.count() == 0
+
+
+def test_crossref_dialog_empty_filter_shows_every_label(qapp):
+    labels = [Label(kind="fig", name="fig-1"), Label(kind="fig", name="fig-2")]
+    dlg = CrossRefDialog(labels)
+    dlg.filter_edit.setText("fig-1")
+    assert dlg.list_widget.count() == 1
+    dlg.filter_edit.setText("  ")
+    assert dlg.list_widget.count() == 2
