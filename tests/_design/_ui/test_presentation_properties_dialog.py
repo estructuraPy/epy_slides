@@ -163,3 +163,48 @@ def test_presentation_properties_pick_image_cancelled(qapp, monkeypatch):
     )
     dlg._pick_image(edit)
     assert edit.text() == "old.png"
+
+
+def test_the_theme_is_chosen_from_thumbnails_not_text(qapp):
+    from epy_export.epy_suite_connect import AppearanceGallery, identity_ids
+
+    dlg = PresentationPropertiesDialog(None, {"theme": "scientific"})
+    gallery = dlg._theme
+
+    assert isinstance(gallery, AppearanceGallery)
+    assert gallery.axis == "identity"
+    assert set(identity_ids()) <= set(gallery.ids())
+    assert len(gallery.ids()) == len(themes.THEMES)
+    assert gallery.current_id() == "scientific"
+    assert gallery.iconSize().width() > 0
+    assert not gallery.item(0).icon().isNull()
+
+
+def test_every_theme_id_round_trips_through_the_gallery(qapp):
+    for theme_id in themes.THEMES:
+        dlg = PresentationPropertiesDialog(None, {"theme": theme_id})
+        fields = {field: value for field, value, _raw in dlg.updates()}
+        assert fields["theme"] == theme_id
+
+
+def test_an_unknown_theme_selects_the_first_tile(qapp):
+    dlg = PresentationPropertiesDialog(None, {"theme": "no-such-theme"})
+    assert dlg._theme.current_id() == dlg._theme.ids()[0]
+
+
+def test_a_user_theme_is_a_tile_beside_the_published_ones(qapp, monkeypatch):
+    from epy_slides._core._themes_base import Theme
+
+    custom = Theme(
+        id="my-own",
+        display_name="My own",
+        qt_palette={},
+        css_vars={},
+        roles={"primary": "#112233", "accent": "#445566", "page": "#FFFFFF"},
+    )
+    monkeypatch.setitem(themes.THEMES, "my-own", custom)
+
+    dlg = PresentationPropertiesDialog(None, {"theme": "my-own"})
+
+    assert "my-own" in dlg._theme.ids()
+    assert dlg._theme.current_id() == "my-own"

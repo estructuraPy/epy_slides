@@ -8,6 +8,12 @@ the current front matter and exposes ``updates()`` returning
 
 from __future__ import annotations
 
+from epy_export.epy_suite_connect import (
+    AppearanceGallery,
+    CustomTile,
+    identity_ids,
+)
+from PySide6.QtCore import QSize
 from PySide6.QtWidgets import (
     QCheckBox,
     QComboBox,
@@ -28,6 +34,25 @@ from epy_slides._core._template import is_truthy
 
 _ASPECTS = ["16:9", "4:3"]
 _TRANSITIONS = ["none", "fade", "slide", "convex", "concave", "zoom"]
+
+
+def _custom_tiles() -> tuple[CustomTile, ...]:
+    """Return the user-made themes as gallery tiles (drawn from colours)."""
+    published = set(identity_ids())
+    return tuple(
+        CustomTile(
+            tile_id=theme.id,
+            label=theme.display_name,
+            identity_id="",
+            chips=(
+                theme.roles["primary"],
+                theme.roles["accent"],
+                theme.roles["page"],
+            ),
+        )
+        for theme in themes.THEMES.values()
+        if theme.id not in published
+    )
 
 
 class PresentationPropertiesDialog(QDialog):
@@ -53,13 +78,18 @@ class PresentationPropertiesDialog(QDialog):
         self._date = QLineEdit(meta.get("date", ""), self)
         form.addRow("Date:", self._date)
 
-        self._theme = QComboBox(self)
-        for theme_id in themes.THEMES:
-            self._theme.addItem(
-                themes.label(themes.THEMES[theme_id], i18n.current_language()),
-                theme_id,
-            )
-        self._select_data(self._theme, meta.get("theme", ""))
+        tiles = _custom_tiles()
+        known = {*identity_ids(), *(tile.tile_id for tile in tiles)}
+        wanted = meta.get("theme")
+        self._theme = AppearanceGallery(
+            "identity",
+            language=i18n.current_language(),
+            size=QSize(96, 66),
+            current_id=wanted if wanted in known else None,
+            custom=tiles,
+            parent=self,
+        )
+        self._theme.setMinimumHeight(190)
         form.addRow("Theme:", self._theme)
 
         self._aspect = QComboBox(self)
@@ -133,13 +163,6 @@ class PresentationPropertiesDialog(QDialog):
         if filename:
             edit.setText(filename)
 
-    @staticmethod
-    def _select_data(combo: QComboBox, data: str) -> None:
-        """Select the combo entry whose data equals ``data``, if present."""
-        index = combo.findData(data)
-        if index >= 0:
-            combo.setCurrentIndex(index)
-
     def updates(self) -> list[tuple[str, str, bool]]:
         """Return ``(field, value, raw)`` triplets for the front matter."""
         return [
@@ -147,7 +170,7 @@ class PresentationPropertiesDialog(QDialog):
             ("subtitle", self._subtitle.text().strip(), False),
             ("author", self._author.text().strip(), False),
             ("date", self._date.text().strip(), False),
-            ("theme", self._theme.currentData(), False),
+            ("theme", self._theme.current_id(), False),
             ("aspect-ratio", self._aspect.currentText(), False),
             ("margin", self._margin.text().strip(), False),
             ("transition", self._transition.currentText(), False),
