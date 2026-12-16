@@ -514,7 +514,8 @@ def build_epyson(values: dict[str, Any]) -> dict[str, Any]:
     ``code_font``; ``scales`` (``role -> {"size": float, "weight": str}``
     for h1..h6, text, caption); and ``callouts``
     (``kind -> {"bg": hex, "border": hex}``); ``treatment`` is the id of
-    the slide treatment the theme is presented with.
+    the slide treatment the theme is presented with. ``muted`` (optional) is
+    the caption colour; a theme that names none captions in its text colour.
     """
     def rgb(hex_color: str) -> list[int]:
         return list(_hex_to_rgb(hex_color))
@@ -540,7 +541,7 @@ def build_epyson(values: dict[str, Any]) -> dict[str, Any]:
             "code": {"background": rgb(values["code_bg"]),
                      "text": rgb(values["text"])},
             "border_color": rgb(values["border"]),
-            "caption_color": rgb(values["text"]),
+            "caption_color": rgb(values.get("muted", values["text"])),
             "colors": {"primary": rgb(values["primary"]),
                        "secondary": rgb(values["secondary"]),
                        "quaternary": rgb(values["mark"])},

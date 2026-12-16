@@ -19,6 +19,7 @@ from epy_export.epy_suite_connect import (
     AppHeader,
     FileAssociation,
     HandoffError,
+    ThemeController,
     WorkflowGuide,
     bibtex,
     delete_template,
@@ -50,6 +51,7 @@ from epy_slides._core import _snippets as snippets
 from epy_slides._core import _themes as themes
 from epy_slides._core._renderer import CSL_STYLES, export_pptx, render_revealjs
 from epy_slides._core._revealjs_theme import reveal_css_for
+from epy_slides._core._theme_store import SlidesThemeStore
 from epy_slides._design._ui.about_dialog import _load_branding_pixmap
 from epy_slides._design._ui.tab import MarkdownTab
 from epy_slides.epy_suite_connect._adapters.docs_bridge import (
@@ -209,6 +211,17 @@ class SlideWindow(QMainWindow):
         self.setAcceptDrops(True)
 
         self._settings = QSettings(ORGANIZATION, "epy_slides")
+        # The shared theme menu, gallery and editor over this application's
+        # own theme payload (the store maps one onto the other).
+        self.theme_controller = ThemeController(
+            QApplication.instance(),
+            self._settings,
+            language=i18n.current_language(),
+            on_apply=lambda theme_id: self._apply_theme(theme_id),
+            parent=self,
+            store=SlidesThemeStore(),
+        )
+        self.theme_controller.attach(self.theme_sub)
         # Autosave never writes on top of an export: every export raises
         # this counter on entry and lowers it when it ends -- the
         # asynchronous PDF one in _on_pdf_done, success or failure.
@@ -328,22 +341,6 @@ class SlideWindow(QMainWindow):
 
         self.act_about = QAction("About epy_slides…", self)
         self.act_about.triggered.connect(self._show_about)
-
-        self._build_theme_actions()
-        self.act_new_theme = QAction("New theme…", self)
-        self.act_new_theme.triggered.connect(
-            lambda: self._open_theme_editor(edit_id=None)
-        )
-        self.act_edit_theme = QAction("Edit current theme…", self)
-        self.act_edit_theme.triggered.connect(self._edit_current_theme)
-        self.act_delete_theme = QAction("Delete custom theme…", self)
-        self.act_delete_theme.triggered.connect(self._delete_custom_theme)
-        self.act_default_theme = QAction(
-            "Use current theme as default", self
-        )
-        self.act_default_theme.triggered.connect(self._set_default_theme)
-        self.act_theme_gallery = QAction("Browse themes…", self)
-        self.act_theme_gallery.triggered.connect(self._open_theme_gallery)
 
         self.lang_group = QActionGroup(self)
         self.lang_group.setExclusive(True)
@@ -625,7 +622,6 @@ class SlideWindow(QMainWindow):
         self.guide_action.setText(i18n.tr("Step by step"))
         self.view_menu.addAction(self.guide_action)
         self.theme_sub = self.view_menu.addMenu("Theme")
-        self._populate_theme_menu()
         self.view_menu.addSeparator()
         self.language_menu = self.view_menu.addMenu("Language")
         for act in self.lang_group.actions():
@@ -711,10 +707,7 @@ class SlideWindow(QMainWindow):
             menu.setTitle(i18n.tr(english))
         for btn, english in getattr(self, "_toolbar_buttons", []):
             btn.setText(i18n.tr(english))
-        for theme_id, action in self.theme_actions.items():
-            action.setText(
-                themes.label(themes.THEMES[theme_id], i18n.current_language())
-            )
+        self.theme_controller.set_language(i18n.current_language())
         self._sync_language_menu()
 
     def _set_language(self, code: str) -> None:
@@ -750,8 +743,8 @@ class SlideWindow(QMainWindow):
             if isinstance(widget, MarkdownTab):
                 widget.set_theme_css(css)
 
-        if theme.id in self.theme_actions:
-            self.theme_actions[theme.id].setChecked(True)
+        for theme_id, action in self.theme_controller.actions.items():
+            action.setChecked(theme_id == theme.id)
 
         if persist:
             self._settings.setValue("theme", theme.id)
@@ -761,90 +754,6 @@ class SlideWindow(QMainWindow):
                 ),
                 2000,
             )
-
-    def _build_theme_actions(self) -> None:
-        """(Re)create the exclusive group of theme radio actions."""
-        self.theme_group = QActionGroup(self)
-        self.theme_group.setExclusive(True)
-        self.theme_actions: dict[str, QAction] = {}
-        for theme in themes.THEMES.values():
-            act = QAction(
-                themes.label(theme, i18n.current_language()),
-                self,
-                checkable=True,
-            )
-            act.setData(theme.id)
-            self.theme_group.addAction(act)
-            self.theme_actions[theme.id] = act
-        self.theme_group.triggered.connect(
-            lambda action: self._apply_theme(action.data())
-        )
-
-    def _populate_theme_menu(self) -> None:
-        """Fill the Theme submenu: theme radios + custom-theme actions."""
-        self.theme_sub.clear()
-        self.theme_sub.addAction(self.act_theme_gallery)
-        self.theme_sub.addSeparator()
-        for act in self.theme_group.actions():
-            self.theme_sub.addAction(act)
-        self.theme_sub.addSeparator()
-        self.theme_sub.addAction(self.act_new_theme)
-        self.theme_sub.addAction(self.act_edit_theme)
-        self.theme_sub.addAction(self.act_delete_theme)
-        self.theme_sub.addAction(self.act_default_theme)
-
-    def _refresh_themes(self, select_id: str | None = None) -> None:
-        """Reload bundled + user themes and rebuild the Theme submenu."""
-        for act in self.theme_group.actions():
-            self._tr_actions.pop(act, None)
-        themes.reload()
-        self._build_theme_actions()
-        self._populate_theme_menu()
-        for act in self.theme_group.actions():
-            self._tr_actions[act] = act.text()
-        if i18n.current_language() != "en":
-            self._retranslate_ui()
-        if select_id:
-            self._apply_theme(select_id)
-
-    def _open_theme_editor(self, edit_id: str | None = None) -> None:
-        """Open the theme editor; on save, persist and select the theme."""
-        from epy_slides._design._ui.theme_editor_dialog import (  # noqa: PLC0415
-            ThemeEditorDialog,
-        )
-
-        dialog = ThemeEditorDialog(
-            self, base_theme_id=self._current_theme.id, edit_id=edit_id
-        )
-        if dialog.exec() != QDialog.DialogCode.Accepted:
-            return
-        try:
-            theme_id = themes.save_user_theme(dialog.epyson_payload())
-        except OSError as exc:
-            QMessageBox.warning(self, APP_NAME, str(exc))
-            return
-        self._refresh_themes(select_id=theme_id)
-        self.statusBar().showMessage(
-            i18n.tr("Theme saved: {name}").format(name=dialog.theme_name()),
-            3000,
-        )
-
-    def _set_default_theme(self) -> None:
-        """Remember the active theme as the startup default."""
-        self._settings.setValue("theme_default", self._current_theme.id)
-
-    def _open_theme_gallery(self) -> None:
-        """Open the theme gallery; apply the chosen theme on accept."""
-        from epy_slides._design._ui.theme_gallery_dialog import (  # noqa: PLC0415
-            ThemeGalleryDialog,
-        )
-
-        dialog = ThemeGalleryDialog(self, current_id=self._current_theme.id)
-        if dialog.exec() != QDialog.DialogCode.Accepted:
-            return
-        theme_id = dialog.selected_theme_id()
-        if theme_id:
-            self._apply_theme(theme_id)
 
     def _open_design_block_picker(self) -> None:
         """Open the design-block picker; insert the chosen block on accept."""
@@ -858,47 +767,6 @@ class SlideWindow(QMainWindow):
         kind = dialog.selected_kind()
         if kind:
             self._on_active_tab("insert_design_block", kind)
-
-    def _edit_current_theme(self) -> None:
-        """Edit the active theme in place if custom, otherwise clone it."""
-        current = self._current_theme.id
-        edit_id = current if current in themes.user_theme_ids() else None
-        self._open_theme_editor(edit_id=edit_id)
-
-    def _delete_custom_theme(self) -> None:
-        """Delete a custom theme chosen from the user-generated set."""
-        from PySide6.QtWidgets import QInputDialog  # noqa: PLC0415
-
-        user_ids = sorted(themes.user_theme_ids())
-        if not user_ids:
-            QMessageBox.information(
-                self, APP_NAME, i18n.tr("No custom themes to delete.")
-            )
-            return
-        names = [
-            themes.label(themes.THEMES[i], i18n.current_language())
-            for i in user_ids
-        ]
-        choice, ok = QInputDialog.getItem(
-            self, i18n.tr("Delete custom theme…"),
-            i18n.tr("Theme:"), names, 0, False,
-        )
-        if not ok:
-            return
-        theme_id = user_ids[names.index(choice)]
-        confirm = QMessageBox.question(
-            self, APP_NAME,
-            i18n.tr("Delete the custom theme {name}?").format(name=choice),
-        )
-        if confirm != QMessageBox.StandardButton.Yes:
-            return
-        themes.delete_user_theme(theme_id)
-        fallback = (
-            themes.DEFAULT_THEME_ID
-            if self._current_theme.id == theme_id
-            else self._current_theme.id
-        )
-        self._refresh_themes(select_id=fallback)
 
     def _open_updates(self) -> None:
         """Open the release page for this application."""
@@ -1517,7 +1385,7 @@ class SlideWindow(QMainWindow):
         elif index == 1:
             self._focus_active_editor()
         elif index == 2:
-            self._open_theme_gallery()
+            self.theme_controller.browse()
         elif index == 3:
             self._focus_active_preview()
         else:
