@@ -39,18 +39,18 @@ _ES: dict[str, str] = {
     "Present": "Presentar",
     "Review": "Revisar",
     "Follow the deck from source to export.":
-        "Siga la presentacion desde el origen hasta la exportacion.",
-    "Create or open a deck; the editor and slide preview sit together.":
-        "Cree o abra una presentacion; el editor y la vista previa "
-        "estan juntos.",
+        "Siga la presentación desde el origen hasta la exportación.",
+    "Start a new deck here, or open one from the File menu.":
+        "Inicie una presentación nueva aquí o abra una desde el menú Archivo.",
     "Write the slides; separate them with '## '.":
-        "Escriba las diapositivas; separelas con '## '.",
-    "Choose the theme and the design blocks.":
-        "Elija el tema y los bloques de diseno.",
-    "Review the slide order and the full-screen preview.":
-        "Revise el orden y la vista previa en pantalla completa.",
-    "Export the deck to PDF, PowerPoint or HTML.":
-        "Exporte la presentacion a PDF, PowerPoint o HTML.",
+        "Escriba las diapositivas; sepárelas con '## '.",
+    "Choose the theme; design blocks are in the Content menu.":
+        "Elija el tema; los bloques de diseño están en el menú Contenido.",
+    "Check the slide order in the preview and the full-screen view.":
+        "Revise el orden en la vista previa y en pantalla completa.",
+    "Export the deck to PDF; PowerPoint and HTML are in the File menu.":
+        "Exporte la presentación a PDF; PowerPoint y HTML están en el "
+        "menú Archivo.",
     # --- top-level menus (with & accelerator) ---
     "&File": "&Archivo",
     "&Text": "&Texto",

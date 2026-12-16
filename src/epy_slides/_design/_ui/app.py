@@ -83,12 +83,20 @@ AUTOSAVE_INTERVAL_MS = 30_000
 _GUIDE_STEPS = (
     (
         "Document",
-        "Create or open a deck; the editor and slide preview sit together.",
+        "Start a new deck here, or open one from the File menu.",
     ),
     ("Write", "Write the slides; separate them with '## '."),
-    ("Design", "Choose the theme and the design blocks."),
-    ("Present", "Review the slide order and the full-screen preview."),
-    ("Export", "Export the deck to PDF, PowerPoint or HTML."),
+    ("Design", "Choose the theme; design blocks are in the Content menu."),
+    (
+        "Present",
+        "Check the slide order in the preview and the "
+        "full-screen view.",
+    ),
+    (
+        "Export",
+        "Export the deck to PDF; PowerPoint and HTML are in the "
+        "File menu.",
+    ),
 )
 _GUIDE_STAGES = ((0, "Start"), (1, "Write"), (2, "Design"), (4, "Export"))
 
@@ -1342,6 +1350,7 @@ class SlideWindow(QMainWindow):
 
     def _assistant_context(self) -> dict[str, object]:
         """Return the active document context for the assistant."""
+        guide = self._guide_context()
         tab = self._current_tab()
         if tab is None:
             return {
@@ -1349,6 +1358,7 @@ class SlideWindow(QMainWindow):
                 "document": "",
                 "selection": "",
                 "language": i18n.current_language(),
+                **guide,
             }
         cursor = tab.editor.textCursor()
         return {
@@ -1357,6 +1367,25 @@ class SlideWindow(QMainWindow):
             "selection": cursor.selectedText().replace("\u2029", "\n"),
             "language": i18n.current_language(),
             "notes": str(tab.path) if tab.path is not None else "",
+            **guide,
+        }
+
+    def _guide_context(self) -> dict[str, object]:
+        """Return the declared guide, translated, for the assistant.
+
+        The steps and stages are the very tuples the visible guide is
+        built from, so the assistant guides the user through the same
+        workflow the panel shows, at the step the panel marks.
+        """
+        return {
+            "steps": [
+                (i18n.tr(title), i18n.tr(hint))
+                for title, hint in _GUIDE_STEPS
+            ],
+            "stages": [
+                (first, i18n.tr(name)) for first, name in _GUIDE_STAGES
+            ],
+            "current_step": self.guide.current(),
         }
 
     def _assistant_apply(self, text: str) -> bool:
