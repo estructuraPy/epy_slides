@@ -2011,7 +2011,8 @@ def test_insert_citation_inserts_key(window_4, tmp_path, monkeypatch):
         app_module.QDialog, "exec",
         lambda self: QDialog.DialogCode.Accepted,
     )
-    from epy_slides._core._snippets import Label
+    from epy_export.epy_suite_connect import Label
+
     from epy_slides._design._ui.xref_dialog import CrossRefDialog
 
     monkeypatch.setattr(

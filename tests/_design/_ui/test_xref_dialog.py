@@ -1,10 +1,9 @@
 from __future__ import annotations
 
 import pytest
-from epy_export.epy_suite_connect import bibtex
+from epy_export.epy_suite_connect import Label, bibtex
 from PySide6.QtWidgets import QApplication
 
-from epy_slides._core._snippets import Label
 from epy_slides._design._ui.xref_dialog import CrossRefDialog
 
 
