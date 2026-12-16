@@ -379,25 +379,11 @@ class _RaisingResource:
         )
 
 
-def test_refresh_themes_retranslates_when_localized(window, monkeypatch):
-    # Force a non-English current language so _refresh_themes calls
-    # _retranslate_ui, and pass select_id so _apply_theme runs too.
+def test_a_language_switch_relabels_the_shared_theme_menu(window, monkeypatch):
     monkeypatch.setattr(i18n, "current_language", lambda: "es")
-    retranslated = {"n": 0}
-    monkeypatch.setattr(
-        window,
-        "_retranslate_ui",
-        lambda: retranslated.update(n=retranslated["n"] + 1),
-    )
-    applied = {"id": None}
-    monkeypatch.setattr(
-        window, "_apply_theme", lambda tid, **k: applied.update(id=tid)
-    )
-    default_id = window._current_theme.id
-    window._refresh_themes(select_id=default_id)
-    assert retranslated["n"] == 1
-    assert applied["id"] == default_id
-
+    window._retranslate_ui()
+    assert window.theme_controller.language == "es"
+    assert window.theme_sub.title() == "Tema"
 
 def test_translate_widget_translates_plaintextedit_placeholder(qapp):
     from PySide6.QtWidgets import QPlainTextEdit, QVBoxLayout, QWidget
