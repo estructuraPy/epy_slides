@@ -1,5 +1,9 @@
 from __future__ import annotations
 
+import importlib
+
+import pytest
+
 import epy_slides
 from epy_slides.epy_suite_connect import get_suite_info
 
@@ -71,3 +75,22 @@ def test_door_templates_are_namespaced_by_this_app(tmp_path):
     }
     delete_template("epy_slides", "House", tmp_path)
     assert list_templates("epy_slides", tmp_path) == []
+
+
+@pytest.mark.parametrize(
+        ("name", "module"),
+    [
+        ("SlideDeck", "epy_slides.deck"),
+    ],
+)
+def test_door_publishes_the_entry_point_the_library_defines(name, module):
+    door = importlib.import_module("epy_slides.epy_suite_connect")
+    defined = getattr(importlib.import_module(module), name)
+    assert getattr(door, name) is defined
+
+
+def test_door_rejects_an_unknown_name():
+    door = importlib.import_module("epy_slides.epy_suite_connect")
+    missing = "not_a_published_name"
+    with pytest.raises(AttributeError):
+        getattr(door, missing)

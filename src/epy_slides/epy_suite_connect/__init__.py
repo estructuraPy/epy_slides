@@ -18,6 +18,9 @@ loaded.
 
 from __future__ import annotations
 
+import importlib
+from typing import TYPE_CHECKING
+
 from ._studio import (
     StudioManifest,
     launch_hint,
@@ -27,13 +30,33 @@ from ._studio import (
 )
 
 __all__ = [
-    "StudioManifest",
     "get_suite_info",
     "launch_hint",
     "manifest",
     "register",
+    "SlideDeck",
+    "StudioManifest",
     "unregister",
 ]
+
+if TYPE_CHECKING:
+    from epy_slides.deck import SlideDeck
+
+_LAZY = {
+    "SlideDeck": "epy_slides.deck",
+}
+
+
+def __getattr__(name: str) -> object:
+    """Publish the library's public entry points on the door, lazily.
+
+    The classes are imported on first access, so importing the door stays
+    free of Qt and of the heavy modules behind them.
+    """
+    module = _LAZY.get(name)
+    if module is None:
+        raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
+    return getattr(importlib.import_module(module), name)
 
 
 def get_suite_info() -> dict:
