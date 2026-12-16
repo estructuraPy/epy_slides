@@ -748,6 +748,10 @@ def build_reveal_document(
             "{ window._epy_resize_plotly(); });\n"
             "    deck.on('resize', function () "
             "{ window._epy_resize_plotly(); });\n"
+            "    // The print layout makes every slide visible at once: figures\n"
+            "    // drawn while their slide was hidden must be re-fitted here.\n"
+            "    deck.on('pdf-ready', function () "
+            "{ window._epy_resize_plotly(); });\n"
         )
         if plotly
         else ""
