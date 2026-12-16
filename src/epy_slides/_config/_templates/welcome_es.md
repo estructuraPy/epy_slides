@@ -169,7 +169,7 @@ En PowerPoint, las ecuaciones se exportan como imágenes.
 
 ```flowchart
 flowchart TD
-    A[Escribir] --> B[Disenar]
+    A[Escribir] --> B[Diseñar]
     B --> C[Exportar]
 ```
 :::
@@ -178,10 +178,10 @@ flowchart TD
 
 ```class
 classDiagram
-  class Presentacion
+  class Presentación
   class Diapositiva
   class Bloque
-  Presentacion --> Diapositiva
+  Presentación --> Diapositiva
   Diapositiva --> Bloque
 ```
 :::
@@ -268,7 +268,7 @@ from epy_slides._core._revealjs_theme import reveal_css_for
 deck = Path("charla.md").read_text(encoding="utf-8")
 css = reveal_css_for(themes.get("corporate"))
 
-# Presentacion reveal.js independiente (HTML)
+# Presentación reveal.js independiente (HTML)
 html = render_revealjs(deck, theme_css=css, for_export=True)
 Path("charla.html").write_text(html, encoding="utf-8")
 

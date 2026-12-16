@@ -26,16 +26,16 @@ _ES: dict[str, str] = {
     "Presentations from one Markdown source.":
         "Presentaciones desde una sola fuente Markdown.",
     "app.subtitle": "Presentaciones desde una sola fuente Markdown.",
-    "Hide guide": "Ocultar guia",
+    "Hide guide": "Ocultar guía",
     "Step by step": "Paso a paso",
     "GUIDED WORKFLOW": "FLUJO GUIADO",
     "Step {current} of {total}": "Paso {current} de {total}",
-    "Back": "Atras",
+    "Back": "Atrás",
     "Next: {step}": "Siguiente: {step}",
-    "End of the guide": "Fin de la guia",
+    "End of the guide": "Fin de la guía",
     "Start": "Inicio",
     "Write": "Escribir",
-    "Design": "Disenar",
+    "Design": "Diseñar",
     "Present": "Presentar",
     "Review": "Revisar",
     "Follow the deck from source to export.":
@@ -186,7 +186,7 @@ _ES: dict[str, str] = {
     "Export via epy_docs...": "Exportar con epy_docs...",
     "Requires the epy-docs package": "Requiere el paquete epy-docs",
     "The deck must be saved before exporting via epy_docs. Save now?":
-        "La presentacion debe guardarse antes de exportar con "
+        "La presentación debe guardarse antes de exportar con "
         "epy_docs. \u00bfGuardar ahora?",
     "Exporting via epy_docs...": "Exportando con epy_docs...",
     "Exported to {path}": "Exportado a {path}",
