@@ -150,6 +150,11 @@ def reveal_css_for(theme: Theme) -> str:
 .reveal #refs .csl-entry {{ display: flex; gap: 0.6em; margin: 0 0 0.35em; }}
 .reveal #refs .csl-left-margin {{ flex: 0 0 auto; min-width: 2.2em; }}
 .reveal #refs .csl-right-inline {{ flex: 1 1 auto; }}
+/* A long list flows into two columns so it stays legible on one slide. */
+.reveal #refs:has(.csl-entry:nth-child(12)) {{
+  columns: 2; column-gap: 1.6em; font-size: 0.45em;
+}}
+.reveal #refs .csl-entry {{ break-inside: avoid; }}
 .reveal .mermaid, .reveal .nomnoml {{ text-align: center; margin: 0.4em 0; }}
 .reveal .mermaid svg, .reveal .nomnoml svg {{
   display: inline-block; max-height: 62vh;

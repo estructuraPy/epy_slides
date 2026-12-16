@@ -65,3 +65,5 @@ def test_reveal_css_lays_the_bibliography_out_with_hanging_labels():
     assert ".reveal #refs { text-align: left;" in css
     assert ".reveal #refs .csl-entry { display: flex;" in css
     assert ".reveal #refs .csl-left-margin" in css
+    # A long list flows into two columns.
+    assert ".reveal #refs:has(.csl-entry:nth-child(12))" in css
