@@ -57,3 +57,13 @@ def test_the_formal_identity_has_the_same_structure_whatever_its_data():
     css = reveal_css_for(themes.get("corporate"))
     assert "data:image/svg+xml" not in css
     assert "text-transform:uppercase; letter-spacing:0.12em" not in css
+
+
+def test_reveal_css_lays_the_bibliography_out_with_hanging_labels():
+    css = reveal_css_for(themes.get("academic"))
+    # Entries read left-aligned and a numeric label stays on its entry's line.
+    assert ".reveal #refs { text-align: left;" in css
+    assert ".reveal #refs .csl-entry { display: flex;" in css
+    assert ".reveal #refs .csl-left-margin" in css
+    # Continuation pages of a paginated bibliography keep the same layout.
+    assert ".reveal .refs-page .csl-entry" in css

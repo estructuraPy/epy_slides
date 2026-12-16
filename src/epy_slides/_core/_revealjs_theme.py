@@ -144,6 +144,16 @@ def reveal_css_for(theme: Theme) -> str:
   max-height: 8%; opacity: 0.9; z-index: 10;
 }}
 {callouts}
+/* Bibliography (citeproc): left-aligned entries with a hanging label, so a
+   numeric style keeps "[n]" on the same line as its entry. */
+.reveal #refs {{ text-align: left; font-size: 0.55em; line-height: 1.25; }}
+.reveal #refs .csl-entry {{ display: flex; gap: 0.6em; margin: 0 0 0.35em; }}
+.reveal #refs .csl-left-margin {{ flex: 0 0 auto; min-width: 2.2em; }}
+.reveal #refs .csl-right-inline {{ flex: 1 1 auto; }}
+/* Continuation pages of a long bibliography (see _paginate_references). */
+.reveal .refs-page {{ text-align: left; font-size: 0.55em; line-height: 1.25; }}
+.reveal .refs-page .csl-entry {{ display: flex; gap: 0.6em; margin: 0 0 0.35em; }}
+.reveal .refs-page .csl-left-margin {{ flex: 0 0 auto; min-width: 2.2em; }}
 /* Centering is done here, not by reveal's JS (which misplaces slides in the
    PDF). Every slide fills its height; ``center`` layouts pack their content
    to the middle, content layouts stay top-aligned. */
