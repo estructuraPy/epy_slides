@@ -213,7 +213,7 @@
       "centered": false,
       "regions": {
         "title": {"kind": "heading", "rect": [6, 4, 88, 14], "placeholder": "Slide title", "placeholder_es": "Título de la diapositiva", "match": "h2", "valign": "middle"},
-        "diagram": {"kind": "diagram", "rect": [10, 22, 80, 62], "placeholder": "```mermaid\nflowchart LR\n  A[Start] --> B[End]\n```", "placeholder_es": "```mermaid\nflowchart LR\n  A[Inicio] --> B[Fin]\n```", "match": ".r-diagram", "align": "center", "valign": "middle", "fit": "contain"},
+        "diagram": {"kind": "diagram", "rect": [10, 22, 80, 62], "placeholder": "```flowchart\nflowchart LR\n  A[Start] --> B[End]\n```", "placeholder_es": "```flowchart\nflowchart LR\n  A[Inicio] --> B[Fin]\n```", "match": ".r-diagram", "align": "center", "valign": "middle", "fit": "contain"},
         "caption": {"kind": "caption", "rect": [10, 86, 80, 8], "placeholder": "Caption", "placeholder_es": "Leyenda", "match": ".r-caption", "align": "center", "valign": "top", "scale": 0.7}
       },
       "skeleton": "## @title@\n<!-- layout: diagram -->\n\n:::: {.comp}\n::: {.region .r-diagram}\n@diagram@\n:::\n::: {.region .r-caption}\n@caption@\n:::\n::::\n"

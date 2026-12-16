@@ -160,34 +160,37 @@ En PowerPoint, las ecuaciones se exportan como imágenes.
 :::
 ::::
 
-## Diagramas, dos motores
+## Diagramas, dibujados por la suite
 <!-- layout: two-column -->
 
 :::: {.columns}
 ::: {.column width="50%"}
-**Mermaid** — diagramas de flujo
+**Diagrama de flujo**
 
-```mermaid
+```flowchart
 flowchart TD
     A[Escribir] --> B[Disenar]
     B --> C[Exportar]
 ```
 :::
 ::: {.column width="50%"}
-**nomnoml** — estilo UML
+**Diagrama de clases**
 
-```nomnoml
-[Presentacion] -> [Diapositiva]
-[Diapositiva] -> [Bloque]
+```class
+classDiagram
+  class Presentacion
+  class Diapositiva
+  class Bloque
+  Presentacion --> Diapositiva
+  Diapositiva --> Bloque
 ```
 :::
 ::::
 
 ::: {.notes}
-Ambos motores de diagramas leen los colores del tema activo, así que un
-diagrama siempre combina con la presentación. Se renderizan en HTML y PDF, y
-la exportación a PowerPoint los rasteriza a una imagen con el color del tema
-para conservar el dibujo.
+Ambos diagramas los dibuja la suite con la identidad del tema activo, así que
+un diagrama siempre combina con la presentación. Se renderizan en HTML y PDF, y
+la exportación a PowerPoint coloca cada uno como imagen para conservar el dibujo.
 :::
 
 ## Temas

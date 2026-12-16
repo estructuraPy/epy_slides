@@ -24,14 +24,8 @@ from pathlib import Path
 import pypandoc
 
 from epy_slides._core import _diagram_blocks
-from epy_slides._core._media_export import (
-    collect_diagrams,
-    render_diagram_pngs,
-    substitute_diagram_images,
-)
 from epy_slides._core._plotly import uses_plotly
 from epy_slides._core._slide_md import (
-    diagram_engines,
     expand_for_pptx,
     expand_for_revealjs,
 )
@@ -287,7 +281,6 @@ def render_revealjs(
         theme_css=theme_css,
         for_export=for_export,
         continuous=continuous,
-        diagrams=frozenset(diagram_engines(source)),
         plotly=uses_plotly(source),
     )
 
@@ -341,31 +334,15 @@ def export_pptx(
     metadata = parse_front_matter(source)
     resolved_theme = theme_id or metadata.get("theme") or "corporate"
 
-    # PowerPoint cannot draw Mermaid/nomnoml, so render each diagram to a
-    # themed PNG (best-effort; falls back to the source text when no Qt is
-    # available) and swap the fences for image links before the conversion.
+    # PowerPoint has no diagram engine: the owner draws each suite diagram
+    # block into a themed PNG and the fence is swapped for its image link.
     suite_tmp = Path(tempfile.mkdtemp(prefix="epy_slides_pptx_suite_"))
-    source_body = _diagram_blocks.expand_for_pptx(
+    prepared_source = _diagram_blocks.expand_for_pptx(
         strip_front_matter(source),
         resolved_theme,
         _diagram_blocks.document_language(metadata),
         suite_tmp,
     )
-    prepared_source = source_body
-    diag_tmp: Path | None = None
-    diagrams = collect_diagrams(source_body)
-    if diagrams:
-        from epy_slides._core import _themes as _themes  # noqa: PLC0415
-        from epy_slides._core._revealjs_theme import (  # noqa: PLC0415
-            reveal_css_for,
-        )
-
-        diag_tmp = Path(
-            tempfile.mkdtemp(prefix="epy_slides_pptx_diag_")
-        )
-        css = reveal_css_for(_themes.get(resolved_theme))
-        pngs = render_diagram_pngs(diagrams, diag_tmp, theme_css=css)
-        prepared_source = substitute_diagram_images(source_body, pngs)
 
     prepared = expand_for_pptx(prepared_source)
     extra_args = ["--slide-level=2"]
@@ -416,5 +393,3 @@ def export_pptx(
         polish_pptx(target)
     finally:
         shutil.rmtree(suite_tmp, ignore_errors=True)
-        if diag_tmp is not None:
-            shutil.rmtree(diag_tmp, ignore_errors=True)

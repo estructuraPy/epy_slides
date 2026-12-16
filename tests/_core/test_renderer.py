@@ -215,19 +215,10 @@ def test_resolve_reference_pptx_resource_error_returns_none(monkeypatch):
     assert _resolve_reference_pptx("corporate") is None
 
 
-def test_export_pptx_with_diagram_and_incremental(qapp, tmp_path, monkeypatch):
-    # A deck with a Mermaid diagram and incremental: true drives the diagram
-    # rasterisation branch (mocked to avoid Chromium), the --incremental
-    # flag and the temp-dir cleanup. The diagram render is stubbed so the
-    # source-text fallback is substituted in.
-    rendered: dict = {}
-
-    def fake_render(diagrams, out_dir, *, theme_css="", timeout_ms=10000):
-        rendered["n"] = len(diagrams)
-        return [None] * len(diagrams)
-
-    monkeypatch.setattr(renderer, "render_diagram_pngs", fake_render)
-
+def test_export_pptx_with_diagram_and_incremental(qapp, tmp_path):
+    # A deck with an old mermaid fence and incremental: true: the owner
+    # decides the kind, draws the picture, and the incremental flag and the
+    # temp-dir cleanup still run.
     src = (
         "---\ntitle: Diag\nincremental: true\n---\n\n"
         "## Flow\n\n```mermaid\nflowchart LR\nA-->B\n```\n"
@@ -236,7 +227,8 @@ def test_export_pptx_with_diagram_and_incremental(qapp, tmp_path, monkeypatch):
     export_pptx(src, out, base_dir=tmp_path, theme_id="corporate")
     assert out.is_file()
     assert out.read_bytes()[:2] == b"PK"
-    assert rendered["n"] == 1
+    with zipfile.ZipFile(out) as archive:
+        assert any(n.startswith("ppt/media/") for n in archive.namelist())
 
 
 _DECK = """---

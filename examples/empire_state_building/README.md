@@ -11,8 +11,8 @@ the `newmark` example from epy_reports but built for **presentations**.
   labelled **comparison** layouts, an **image-left** split, a display
   equation, a titled callout, a code block, speaker notes, a **quote +
   portrait** layout and a closing quote. It also draws the load path twice —
-  once with a **Mermaid** flowchart and once with a **nomnoml** component
-  diagram — both auto-themed to match the active palette. Front matter sets
+  once with a **flowchart** and once with a **class**
+  diagram — both drawn by the suite and themed to match the active palette. Front matter sets
   the theme, 16:9 aspect ratio, footer, slide numbers, a grayscale watermark
   and a copyright notice.
 - `empire_state_building_es.md` — the same deck in Spanish (full translation,
@@ -44,7 +44,7 @@ One Markdown source, three formats:
   like a deck when shared as a link.
 - The **PDF** keeps the slide pagination (one slide per page) for printing.
 - The **PPTX** opens in PowerPoint with the standard slide layouts and the
-  theme's colours and fonts. Mermaid/nomnoml diagrams are rasterized to themed
+  theme's colours and fonts. The suite diagrams are placed as themed
   images and the design components become native tables/blocks, so the slides
   keep their look; the display equation is the one element the PowerPoint
   writer renders as text.
