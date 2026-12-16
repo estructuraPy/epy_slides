@@ -3,7 +3,7 @@
 Mirrors the epy_reports Document-properties contract: the dialog is built from
 the current front matter and exposes ``updates()`` returning
 ``(field, value, raw)`` triplets the window writes back with
-``snippets.set_metadata_field``.
+``epy_export.epy_suite_connect.set_metadata_field``.
 """
 
 from __future__ import annotations

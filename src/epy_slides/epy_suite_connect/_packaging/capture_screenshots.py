@@ -48,8 +48,14 @@ from PySide6.QtCore import (  # noqa: E402
 )
 from PySide6.QtWidgets import QApplication, QDialog  # noqa: E402
 
+from epy_export.epy_suite_connect import (  # noqa: E402
+    ThemeEditorDialog,
+    ThemeGalleryDialog,
+)
+
 from epy_slides._core import _i18n as i18n  # noqa: E402
 from epy_slides._core import _themes as themes  # noqa: E402
+from epy_slides._core._theme_store import SlidesThemeStore  # noqa: E402
 from epy_slides._design._ui.equation_dialog import EquationDialog  # noqa: E402
 from epy_slides._design._ui.figure_dialog import FigureDialog  # noqa: E402
 from epy_slides._design._ui.presentation_properties_dialog import (  # noqa: E402
@@ -57,10 +63,6 @@ from epy_slides._design._ui.presentation_properties_dialog import (  # noqa: E40
 )
 from epy_slides._design._ui.slide_dialogs import NewSlideDialog  # noqa: E402
 from epy_slides._design._ui.table_dialog import TableDialog  # noqa: E402
-from epy_slides._design._ui.theme_editor_dialog import ThemeEditorDialog  # noqa: E402
-from epy_slides._design._ui.theme_gallery_dialog import (
-    ThemeGalleryDialog,  # noqa: E402
-)
 from epy_slides._design._ui.app import SlideWindow  # noqa: E402
 
 OUT = ROOT / "src" / "epy_slides" / "_config" / "_media"
@@ -157,12 +159,22 @@ def capture_dialogs(app: QApplication, win: SlideWindow, suffix: str) -> None:
         ("dlg_equation", lambda: EquationDialog(win), None),
         (
             "dlg_theme",
-            lambda: ThemeEditorDialog(win, base_theme_id="corporate"),
+            lambda: ThemeEditorDialog(
+                win,
+                base_theme_id="corporate",
+                language=i18n.current_language(),
+                store=SlidesThemeStore(),
+            ),
             None,
         ),
         (
             "dlg_theme_gallery",
-            lambda: ThemeGalleryDialog(win, current_id="corporate"),
+            lambda: ThemeGalleryDialog(
+                win,
+                current_id="corporate",
+                language=i18n.current_language(),
+                store=SlidesThemeStore(),
+            ),
             (640, 460),
         ),
     ]

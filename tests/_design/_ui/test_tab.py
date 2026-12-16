@@ -1,8 +1,9 @@
 from __future__ import annotations
 
 import pytest
+from epy_export.epy_suite_connect import DiagramInsertDialog, diagram_owner
 from PySide6.QtCore import QSettings
-from PySide6.QtWidgets import QDialog, QFileDialog, QInputDialog
+from PySide6.QtWidgets import QDialog, QFileDialog, QInputDialog, QLabel
 
 from epy_slides._design._ui import tab as tab_module
 from epy_slides._design._ui.app import SlideWindow
@@ -236,21 +237,6 @@ def test_insert_slide_break(tab):
     tab.set_initial_text("a")
     tab.insert_slide_break()
     assert "---" in tab.text()
-
-
-def test_insert_diagram_mermaid_and_nomnoml(tab):
-    tab.set_initial_text("")
-    tab.insert_diagram("mermaid")
-    assert "```mermaid" in tab.text()
-    tab.set_initial_text("")
-    tab.insert_diagram("nomnoml")
-    assert "```nomnoml" in tab.text()
-
-
-def test_insert_diagram_unknown_engine_defaults_mermaid(tab):
-    tab.set_initial_text("")
-    tab.insert_diagram("bogus")
-    assert "```mermaid" in tab.text()
 
 
 def test_next_label_suffix_method(tab):
@@ -815,20 +801,49 @@ def test_insert_slide_break_2(tab_4):
     assert "---" in tab_4.text()
 
 
-def test_insert_diagram_mermaid(tab_4):
-    tab_4.insert_diagram("mermaid")
-    assert "```mermaid" in tab_4.text()
-    assert "flowchart" in tab_4.text()
+class _TextPreview(QLabel):
+    """A preview stand-in with the ``setHtml`` the dialog calls."""
+
+    def setHtml(self, html: str) -> None:  # noqa: N802 - Qt's name
+        """Keep the HTML as plain label text."""
+        self.setText(html)
 
 
-def test_insert_diagram_nomnoml(tab_4):
-    tab_4.insert_diagram("nomnoml")
-    assert "```nomnoml" in tab_4.text()
+@pytest.fixture
+def diagram_dialog(monkeypatch, qapp):
+    """Open the shared diagram dialog with a text preview, accepted."""
+
+    class _Dialog(DiagramInsertDialog):
+        def __init__(self, owner, **options):
+            super().__init__(owner, view_factory=_TextPreview, **options)
+
+        def exec(self):
+            return QDialog.DialogCode.Accepted
+
+    monkeypatch.setattr(tab_module, "DiagramInsertDialog", _Dialog)
 
 
-def test_insert_diagram_unknown_falls_back_to_mermaid(tab_4):
-    tab_4.insert_diagram("bogus")
-    assert "```mermaid" in tab_4.text()
+def test_insert_diagram_inserts_the_owners_fenced_block(tab_4, diagram_dialog):
+    """Insert diagram takes the owner's first kind and its sample."""
+    tab_4.insert_diagram()
+    first = diagram_owner().diagram_kinds()[0]
+    assert f"```{first}" in tab_4.text()
+
+
+class _Cancelled:
+    def __init__(self, *args, **options) -> None:
+        pass
+
+    def exec(self):
+        return QDialog.DialogCode.Rejected
+
+
+def test_insert_diagram_cancelled_leaves_the_text(tab_4, monkeypatch):
+    """A dialog the user cancels inserts nothing."""
+    monkeypatch.setattr(tab_module, "DiagramInsertDialog", _Cancelled)
+    before = tab_4.text()
+    tab_4.insert_diagram()
+    assert tab_4.text() == before
 
 
 def test_insert_new_slide(tab_4, accept):

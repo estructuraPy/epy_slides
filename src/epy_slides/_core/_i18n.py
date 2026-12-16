@@ -490,9 +490,7 @@ _ES: dict[str, str] = {
     "Quote + portrait": "Cita + retrato",
     "A quote beside a portrait.": "Una cita junto a un retrato.",
     # --- diagrams ---
-    "Diagram": "Diagrama",
-    "Diagram: Mermaid": "Diagrama: Mermaid",
-    "Diagram: nomnoml (UML)": "Diagrama: nomnoml (UML)",
+    "Insert diagram…": "Insertar diagrama…",
 
     "Use current theme as default":
         "Usar el tema actual como predeterminado",

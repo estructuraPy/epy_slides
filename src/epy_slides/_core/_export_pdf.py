@@ -135,6 +135,9 @@ def render_deck_pdf(
     timeout_ms: int = 60000,
 ) -> None:
     """Render slide Markdown ``source`` to a one-slide-per-page PDF."""
+    from epy_export.epy_suite_connect import (  # noqa: PLC0415
+        parse_front_matter,
+    )
     from PySide6.QtCore import (  # noqa: PLC0415
         QElapsedTimer,
         QEventLoop,
@@ -152,7 +155,6 @@ def render_deck_pdf(
     from PySide6.QtWidgets import QApplication  # noqa: PLC0415
 
     from epy_slides._core._renderer import render_revealjs  # noqa: PLC0415
-    from epy_slides._core._snippets import parse_front_matter  # noqa: PLC0415
 
     meta = parse_front_matter(source)
     aspect = (meta.get("aspect-ratio") or "16:9").strip()

@@ -309,108 +309,11 @@ def reveal_config(
     return config
 
 
-_DIAGRAM_PKG = {
-    "mermaid": [("epy_slides._config._vendor", "mermaid.min.js")],
-    # nomnoml needs its layout dependency (graphre) loaded first.
-    "nomnoml": [
-        ("epy_slides._config._vendor", "graphre.js"),
-        ("epy_slides._config._vendor", "nomnoml.js"),
-    ],
-}
-
-
-@lru_cache(maxsize=4)
-def _load_diagram_script(engine: str) -> str:
-    """Return the bundled engine file(s) wrapped in ``<script>`` (cached)."""
-    parts: list[str] = []
-    for pkg, name in _DIAGRAM_PKG[engine]:
-        js = resources.files(pkg).joinpath(name).read_text(encoding="utf-8")
-        parts.append(f"<script>{js}</script>")
-    return "".join(parts)
-
-
-_MERMAID_CONFIG = """
-<script>
-window._epy_init_mermaid = function () {
-  if (!window.mermaid) return Promise.resolve();
-  var cs = getComputedStyle(document.documentElement);
-  function v(n, d) { return (cs.getPropertyValue(n) || d).trim(); }
-  mermaid.initialize({
-    startOnLoad: false, securityLevel: 'loose', theme: 'base',
-    themeVariables: {
-      background: v('--epy-bg', '#ffffff'),
-      primaryColor: v('--epy-soft', '#eeeeee'),
-      primaryTextColor: v('--epy-fg', '#222222'),
-      primaryBorderColor: v('--epy-primary', '#2a76dd'),
-      lineColor: v('--epy-primary', '#2a76dd'),
-      secondaryColor: v('--epy-bg', '#ffffff'),
-      tertiaryColor: v('--epy-bg', '#ffffff'),
-      fontFamily: v('--r-main-font', 'sans-serif')
-    }
-  });
-  // reveal hides every slide but the active one, so mermaid.run() (which
-  // measures the element in place) would size a hidden diagram to zero.
-  // mermaid.render() measures in its own temporary container on <body>
-  // instead, so it renders at full size regardless of slide visibility.
-  var els = Array.prototype.slice.call(
-    document.querySelectorAll('pre.mermaid, .mermaid')
-  );
-  return Promise.all(els.map(function (el, i) {
-    var src = el.textContent;
-    return mermaid.render('epy-mermaid-' + i, src).then(function (out) {
-      var div = document.createElement('div');
-      div.className = 'mermaid';
-      div.innerHTML = out.svg;
-      var svg = div.querySelector('svg');
-      if (svg) {
-        // mermaid emits width="100%" + max-width:<natural>; inside a
-        // shrink-to-fit centred slide "100%" collapses to ~0. Pin the SVG
-        // to its natural size (from the viewBox) and let it scale down.
-        var vb = (svg.getAttribute('viewBox') || '').split(/\\s+/);
-        var w = parseFloat(vb[2]) || 0, h = parseFloat(vb[3]) || 0;
-        svg.removeAttribute('width');
-        svg.removeAttribute('height');
-        svg.style.maxWidth = '100%';
-        svg.style.height = 'auto';
-        if (w) { svg.style.width = w + 'px'; }
-        if (w && h) { svg.setAttribute('viewBox', '0 0 ' + w + ' ' + h); }
-      }
-      el.replaceWith(div);
-    }).catch(function (e) {
-      el.textContent = 'mermaid: ' + ((e && e.message) || e);
-    });
-  }));
-};
-</script>
-"""
-
-_NOMNOML_CONFIG = """
-<script>
-window._epy_init_nomnoml = function () {
-  if (!window.nomnoml) return Promise.resolve();
-  var cs = getComputedStyle(document.documentElement);
-  function v(n, d) { return (cs.getPropertyValue(n) || d).trim(); }
-  var head = '#stroke: ' + v('--epy-primary', '#2a76dd') + '\\n' +
-             '#fill: ' + v('--epy-soft', '#eeeeee') + '\\n';
-  document.querySelectorAll('pre.nomnoml').forEach(function (el) {
-    try {
-      var wrap = document.createElement('div');
-      wrap.className = 'nomnoml';
-      wrap.innerHTML = nomnoml.renderSvg(head + el.textContent);
-      el.replaceWith(wrap);
-    } catch (e) { el.textContent = 'nomnoml: ' + e.message; }
-  });
-  return Promise.resolve();
-};
-</script>
-"""
-
-
 @lru_cache(maxsize=1)
 def _load_plotly_script() -> str:
     """Return the bundled Plotly.js engine wrapped in ``<script>`` (cached).
 
-    Inlined (like MathJax and the diagram engines) so the preview, PDF and
+    Inlined (like MathJax) so the preview, PDF and
     standalone HTML export all render the interactive figures offline.
     """
     js = (
@@ -489,22 +392,15 @@ window._epy_resize_plotly = function () {
 """
 
 
-def _diagram_assets(
-    diagrams: frozenset[str], *, plotly: bool = False
-) -> tuple[str, list[str]]:
-    """Return ``(head_html, init_calls)`` for the engines in use.
+def _diagram_assets(*, plotly: bool = False) -> tuple[str, list[str]]:
+    """Return ``(head_html, init_calls)`` for the browser engines in use.
 
-    Covers the text-diagram engines (mermaid / nomnoml) and, when
-    ``plotly`` is set, the interactive Plotly.js bundle and its init.
+    The suite diagrams are drawn by their owner into static HTML, so the
+    only engine left is the interactive Plotly.js bundle and its init, when
+    ``plotly`` is set.
     """
     head = ""
     inits: list[str] = []
-    if "mermaid" in diagrams:
-        head += _load_diagram_script("mermaid") + _MERMAID_CONFIG
-        inits.append("window._epy_init_mermaid()")
-    if "nomnoml" in diagrams:
-        head += _load_diagram_script("nomnoml") + _NOMNOML_CONFIG
-        inits.append("window._epy_init_nomnoml()")
     if plotly:
         head += _load_plotly_script() + _PLOTLY_CONFIG
         inits.append("window._epy_init_plotly()")
@@ -538,8 +434,42 @@ _RESTORE_FN = (
 # ``.epy-fit`` box and, when that content is taller than the slide, scales it
 # down to fit. It runs after reveal lays out (and again after MathJax typesets,
 # which changes heights) so both the live preview and the PDF export fit.
-_AUTOFIT_FN = (
+# Grid slide types place each region absolutely, so a region's text never
+# reaches the slide's own height and the whole-slide fit below cannot see it
+# overflow. Each text region is fitted on its own first: its font size steps
+# down until the content fits the region box (the HTML/PDF counterpart of the
+# PowerPoint "shrink text on overflow" autofit). Regions holding a picture, a
+# chart or a diagram size their media by CSS and are left alone.
+_REGION_FIT_FN = (
+    "window._epyFitRegions = function () {\n"
+    "  var regs = document.querySelectorAll("
+    "'.reveal .slides section .comp .region');\n"
+    "  Array.prototype.forEach.call(regs, function (r) {\n"
+    "    if (r.querySelector('img, .epy-plotly, .mermaid, .nomnoml')) return;\n"
+    "    // MathJax typesets to inline SVG: that is text, not a picture.\n"
+    "    var pics = r.querySelectorAll('svg');\n"
+    "    for (var i = 0; i < pics.length; i++) {\n"
+    "      if (!pics[i].closest('mjx-container')) return;\n"
+    "    }\n"
+    "    r.style.fontSize = '';\n"
+    "    if (!r.clientHeight || !r.clientWidth) return;\n"
+    "    var jc = r.style.justifyContent;\n"
+    "    r.style.justifyContent = 'flex-start';\n"
+    "    var base = parseFloat(getComputedStyle(r).fontSize) || 0, s = 1;\n"
+    "    // Height only: decorations such as the process-step connectors\n"
+    "    // reach past the region's side on purpose.\n"
+    "    function over() { return r.scrollHeight > r.clientHeight + 1; }\n"
+    "    while (base && over() && s > 0.45) {\n"
+    "      s -= 0.05; r.style.fontSize = (base * s) + 'px';\n"
+    "    }\n"
+    "    r.style.justifyContent = jc;\n"
+    "  });\n"
+    "};\n"
+)
+
+_AUTOFIT_FN = _REGION_FIT_FN + (
     "window._epyAutofit = function () {\n"
+    "  window._epyFitRegions();\n"
     "  var deck = window._epyDeck, H = 0;\n"
     "  try { H = (deck && deck.getConfig && deck.getConfig().height) || 0; }\n"
     "  catch (e) { H = 0; }\n"
@@ -661,7 +591,6 @@ def build_reveal_document(
     *,
     for_export: bool = False,
     continuous: bool = False,
-    diagrams: frozenset[str] = frozenset(),
     plotly: bool = False,
 ) -> str:
     """Assemble a self-contained reveal.js deck around Pandoc's sections.
@@ -681,8 +610,6 @@ def build_reveal_document(
         continuous: Render the deck in reveal's scroll view — one
             continuous scrollable page instead of discrete slides. Used
             by the HTML export.
-        diagrams: Diagram engines used by the deck (``mermaid`` /
-            ``nomnoml``); their bundles and init are injected when present.
         plotly: When ``True``, inject the interactive Plotly.js bundle and
             its load-time init (used when the deck carries plotly figures).
 
@@ -702,7 +629,7 @@ def build_reveal_document(
     reveal_js = _reveal_text("reveal.js")
     title_slide = _title_slide(meta)
     overlays = _overlays(meta)
-    diagram_head, diagram_inits = _diagram_assets(diagrams, plotly=plotly)
+    diagram_head, diagram_inits = _diagram_assets(plotly=plotly)
     # When the deck carries interactive Plotly figures, re-fit each one to
     # its (reveal-scaled, now-visible) container whenever a slide is shown —
     # a figure drawn while its slide was hidden sizes to zero otherwise.
@@ -713,6 +640,10 @@ def build_reveal_document(
             "    deck.on('slidechanged', function () "
             "{ window._epy_resize_plotly(); });\n"
             "    deck.on('resize', function () "
+            "{ window._epy_resize_plotly(); });\n"
+            "    // The print layout makes every slide visible at once: figures\n"
+            "    // drawn while their slide was hidden must be re-fitted here.\n"
+            "    deck.on('pdf-ready', function () "
             "{ window._epy_resize_plotly(); });\n"
         )
         if plotly
