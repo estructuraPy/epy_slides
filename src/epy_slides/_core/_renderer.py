@@ -23,6 +23,7 @@ from pathlib import Path
 
 import pypandoc
 
+from epy_slides._core import _diagram_blocks
 from epy_slides._core._media_export import (
     collect_diagrams,
     render_diagram_pngs,
@@ -252,7 +253,11 @@ def render_revealjs(
     metadata = parse_front_matter(source)
     if metadata.get("title"):
         title = metadata["title"]
-    source_body = strip_front_matter(source)
+    source_body = _diagram_blocks.expand_for_html(
+        strip_front_matter(source),
+        metadata.get("theme"),
+        _diagram_blocks.document_language(metadata),
+    )
     prepared = _ensure_refs_slide(source_body, metadata)
     prepared = expand_for_revealjs(prepared)
     extra_args = [
@@ -339,7 +344,13 @@ def export_pptx(
     # PowerPoint cannot draw Mermaid/nomnoml, so render each diagram to a
     # themed PNG (best-effort; falls back to the source text when no Qt is
     # available) and swap the fences for image links before the conversion.
-    source_body = strip_front_matter(source)
+    suite_tmp = Path(tempfile.mkdtemp(prefix="epy_slides_pptx_suite_"))
+    source_body = _diagram_blocks.expand_for_pptx(
+        strip_front_matter(source),
+        resolved_theme,
+        _diagram_blocks.document_language(metadata),
+        suite_tmp,
+    )
     prepared_source = source_body
     diag_tmp: Path | None = None
     diagrams = collect_diagrams(source_body)
@@ -404,5 +415,6 @@ def export_pptx(
 
         polish_pptx(target)
     finally:
+        shutil.rmtree(suite_tmp, ignore_errors=True)
         if diag_tmp is not None:
             shutil.rmtree(diag_tmp, ignore_errors=True)

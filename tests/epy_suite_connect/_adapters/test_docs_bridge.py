@@ -192,3 +192,46 @@ def test_reading_an_identity_without_the_engine_says_it_is_required(
     assert "ePy Docs is required" in message
     assert "'corporate'" in message
     assert isinstance(raised.value.__cause__, BackendUnavailableError)
+
+
+def test_write_diagram_png_asks_the_owner_to_draw(tmp_path: Path) -> None:
+    from epy_export.epy_suite_connect import diagram_owner
+
+    kind = diagram_owner().diagram_kinds()[0]
+    source = diagram_owner().diagram_sample(kind, "en")
+    target = docs_bridge.write_diagram_png(
+        kind, source, "corporate", "en", tmp_path / "d.png"
+    )
+    assert target.read_bytes()[:4] == b"\x89PNG"
+
+
+def test_write_diagram_png_names_the_missing_engine(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    def refuse(name: str, *, why: str) -> None:
+        raise docs_bridge.BackendUnavailableError(f"{name} is absent")
+
+    monkeypatch.setattr(docs_bridge, "load_backend", refuse)
+    with pytest.raises(docs_bridge.BridgeUnavailableError, match="ePy Docs"):
+        docs_bridge.write_diagram_png(
+            "flowchart", "a", "corporate", "en", tmp_path / "d.png"
+        )
+
+
+def test_the_latex_palette_comes_from_the_owner_in_both_languages() -> None:
+    spanish = docs_bridge.latex_symbol_categories("es")
+    english = docs_bridge.latex_symbol_categories("en")
+    assert [c.category_id for c in spanish] == [c.category_id for c in english]
+    assert spanish[0].name != english[0].name
+    assert spanish[0].symbols[0].latex
+
+
+def test_the_latex_palette_names_the_missing_engine(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    def refuse(name: str, *, why: str) -> None:
+        raise docs_bridge.BackendUnavailableError(f"{name} is absent")
+
+    monkeypatch.setattr(docs_bridge, "load_backend", refuse)
+    with pytest.raises(docs_bridge.BridgeUnavailableError, match="ePy Docs"):
+        docs_bridge.latex_symbol_categories("en")

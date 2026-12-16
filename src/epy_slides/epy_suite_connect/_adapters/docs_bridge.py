@@ -207,3 +207,55 @@ def render_document(
             source_kind="markdown",
         ),
     )
+
+
+def latex_symbol_categories(language: str) -> tuple[Any, ...]:
+    """Return the LaTeX symbol palette, owned and named by ePy Docs.
+
+    Args:
+        language: ``"es"`` or ``"en"``.
+
+    Returns:
+        The owner's ``SymbolCategory`` entries (id, name, symbols).
+
+    Raises:
+        BridgeUnavailableError: When ePy Docs cannot be reached.
+    """
+    try:
+        door = load_backend(IDENTITY_DOOR, why="read the LaTeX symbol palette")
+    except BackendUnavailableError as err:
+        raise BridgeUnavailableError(
+            f"ePy Docs is required: it owns the LaTeX symbol palette ({err})."
+        ) from err
+    return tuple(door.latex_symbol_categories(language))
+
+
+def write_diagram_png(
+    kind: str, source: str, identity_id: str, language: str, path: Path
+) -> Path:
+    """Draw one suite diagram to a PNG file through the ePy Docs door.
+
+    PowerPoint has no diagram engine, so the deck export places the
+    owner's drawing as a picture. The owner draws it; nothing here
+    renders.
+
+    Args:
+        kind: A diagram kind the owner publishes.
+        source: The diagram source.
+        identity_id: The identity the drawing is themed with.
+        language: ``"es"`` or ``"en"``.
+        path: The ``.png`` file to write.
+
+    Returns:
+        ``path``.
+
+    Raises:
+        BridgeUnavailableError: When ePy Docs cannot be reached.
+    """
+    try:
+        door = load_backend(IDENTITY_DOOR, why="draw a diagram as a picture")
+    except BackendUnavailableError as err:
+        raise BridgeUnavailableError(
+            f"ePy Docs is required to draw {kind!r} diagrams ({err})."
+        ) from err
+    return door.diagram_write(kind, source, identity_id, language, path)

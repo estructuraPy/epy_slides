@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from epy_export.epy_suite_connect import bibtex
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
     QDialog,
@@ -15,7 +16,6 @@ from PySide6.QtWidgets import (
 )
 
 from epy_slides._core import _i18n as i18n
-from epy_slides._core._bib import BibEntry
 from epy_slides._core._snippets import KIND_DESCRIPTIONS, Label
 
 CITE_DESCRIPTION = "Citation"
@@ -28,7 +28,7 @@ class CrossRefDialog(QDialog):
         self,
         labels: list[Label],
         parent: QWidget | None = None,
-        bib_lookup: dict[str, BibEntry] | None = None,
+        bib_lookup: dict[str, bibtex.BibEntry] | None = None,
     ) -> None:
         """Show ``labels`` in a filterable list.
 
