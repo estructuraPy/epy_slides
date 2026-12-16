@@ -13,6 +13,7 @@ import re
 from pathlib import Path
 
 from epy_export.epy_suite_connect import (
+    DiagramError,
     expand_diagram_blocks,
     find_diagram_blocks,
     identity_ids,
@@ -26,7 +27,13 @@ __all__ = [
     "drawing_identity",
     "expand_for_html",
     "expand_for_pptx",
+    "route_legacy_fences",
 ]
+
+MERMAID = "mermaid"
+"""The fence language of the old browser-side route."""
+NOMNOML = "nomnoml"
+"""The fence language of a notation the owner does not draw."""
 
 _FENCE_OPEN_RE = re.compile(r"^[ \t]*`{3,}", re.MULTILINE)
 
@@ -56,6 +63,42 @@ def drawing_identity(theme_id: str | None) -> str:
     return DEFAULT_THEME_ID
 
 
+def route_legacy_fences(source: str) -> str:
+    """Rewrite the old ``mermaid`` fences as the owner's kinds.
+
+    The language of a ``mermaid`` fence is not a kind: the owner decides
+    the kind from the source (``diagram_kind_of``) and the fence is
+    rewritten with that kind, so the owner draws it. There is no second
+    vocabulary and no browser-side engine.
+
+    Raises:
+        DiagramError: Naming the line of a ``nomnoml`` fence (write it as a
+            ``class`` diagram), or of a ``mermaid`` fence the owner cannot
+            place (the message of the owner says why).
+    """
+    from epy_export.epy_suite_connect import diagram_owner  # noqa: PLC0415
+
+    owner = diagram_owner()
+    blocks = find_diagram_blocks(source, (MERMAID, NOMNOML))
+    out: list[str] = []
+    cursor = 0
+    for block in blocks:
+        if block.kind == NOMNOML:
+            raise DiagramError(
+                f"line {block.line}: a nomnoml diagram is not drawn; "
+                "write it as a class diagram (a ```class fence)"
+            )
+        try:
+            kind = owner.diagram_kind_of(block.source)
+        except ValueError as error:
+            raise DiagramError(f"line {block.line}: {error}") from error
+        out.append(source[cursor : block.start])
+        out.append(f"```{kind}\n{block.source}\n```")
+        cursor = block.end
+    out.append(source[cursor:])
+    return "".join(out)
+
+
 def _has_fence(source: str) -> bool:
     """Return whether ``source`` holds any fenced block at all."""
     return _FENCE_OPEN_RE.search(source) is not None
@@ -76,7 +119,10 @@ def expand_for_html(source: str, theme_id: str | None, language: str) -> str:
     from epy_export.epy_suite_connect import diagram_owner  # noqa: PLC0415
 
     return expand_diagram_blocks(
-        source, diagram_owner(), drawing_identity(theme_id), language
+        route_legacy_fences(source),
+        diagram_owner(),
+        drawing_identity(theme_id),
+        language,
     )
 
 
@@ -94,6 +140,7 @@ def expand_for_pptx(
         return source
     from epy_export.epy_suite_connect import diagram_owner  # noqa: PLC0415
 
+    source = route_legacy_fences(source)
     blocks = find_diagram_blocks(source, diagram_owner().diagram_kinds())
     out: list[str] = []
     cursor = 0

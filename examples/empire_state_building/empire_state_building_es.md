@@ -101,7 +101,7 @@ Un pórtico de acero remachado permitió a las cuadrillas erigir aproximadamente
 ## Cómo las cargas llegan hasta la roca
 <!-- layout: title-content -->
 
-```mermaid
+```flowchart
 flowchart TD
     W[Presión de viento] --> F[Pórtico de momento]
     G[Cargas gravitatorias] --> F
@@ -117,12 +117,19 @@ Guiar al público a lo largo de la trayectoria de cargas: el viento lateral y la
 ## La trayectoria de cargas, como vista de componentes
 <!-- layout: title-content -->
 
-```nomnoml
-[Viento] -> [Pórtico de momento]
-[Gravedad] -> [Pórtico de momento]
-[Pórtico de momento] -> [Columnas]
-[Columnas] -> [Zapatas]
-[Zapatas] -> [Roca firme]
+```class
+classDiagram
+  class Viento
+  class Gravedad
+  class Portico
+  class Columnas
+  class Zapatas
+  class RocaFirme
+  Viento --> Portico
+  Gravedad --> Portico
+  Portico --> Columnas
+  Columnas --> Zapatas
+  Zapatas --> RocaFirme
 ```
 
 ## Alcanzando el cielo

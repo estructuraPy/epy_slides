@@ -106,7 +106,7 @@ week** — the pace that made the 410-day schedule possible.
 ## How loads travel to bedrock
 <!-- layout: title-content -->
 
-```mermaid
+```flowchart
 flowchart TD
     W[Wind pressure] --> F[Moment frame]
     G[Gravity loads] --> F
@@ -124,12 +124,19 @@ Manhattan schist bedrock.
 ## The load path, as a component view
 <!-- layout: title-content -->
 
-```nomnoml
-[Wind] -> [Moment frame]
-[Gravity] -> [Moment frame]
-[Moment frame] -> [Columns]
-[Columns] -> [Footings]
-[Footings] -> [Bedrock]
+```class
+classDiagram
+  class Wind
+  class Gravity
+  class MomentFrame
+  class Columns
+  class Footings
+  class Bedrock
+  Wind --> MomentFrame
+  Gravity --> MomentFrame
+  MomentFrame --> Columns
+  Columns --> Footings
+  Footings --> Bedrock
 ```
 
 ## Reaching for the sky

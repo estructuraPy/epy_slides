@@ -144,10 +144,6 @@ def reveal_css_for(theme: Theme) -> str:
   max-height: 8%; opacity: 0.9; z-index: 10;
 }}
 {callouts}
-.reveal .mermaid, .reveal .nomnoml {{ text-align: center; margin: 0.4em 0; }}
-.reveal .mermaid svg, .reveal .nomnoml svg {{
-  display: inline-block; max-height: 62vh;
-}}
 /* Centering is done here, not by reveal's JS (which misplaces slides in the
    PDF). Every slide fills its height; ``center`` layouts pack their content
    to the middle, content layouts stay top-aligned. */
