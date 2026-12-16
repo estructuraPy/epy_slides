@@ -98,7 +98,7 @@ def infer_country(stem: str) -> str | None:
         return "USA"
     if s.startswith(("en_", "ec", "eurocode_")):
         return "EU"
-    if s.startswith(("csa_", "can_")):
+    if s.startswith(("can_",)):
         return "CAN"
     if s.startswith(("cscr_", "nec_se", "cfia_", "mopt_", "cr_")):
         return "Costa Rica"
