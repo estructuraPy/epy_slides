@@ -434,8 +434,42 @@ _RESTORE_FN = (
 # ``.epy-fit`` box and, when that content is taller than the slide, scales it
 # down to fit. It runs after reveal lays out (and again after MathJax typesets,
 # which changes heights) so both the live preview and the PDF export fit.
-_AUTOFIT_FN = (
+# Grid slide types place each region absolutely, so a region's text never
+# reaches the slide's own height and the whole-slide fit below cannot see it
+# overflow. Each text region is fitted on its own first: its font size steps
+# down until the content fits the region box (the HTML/PDF counterpart of the
+# PowerPoint "shrink text on overflow" autofit). Regions holding a picture, a
+# chart or a diagram size their media by CSS and are left alone.
+_REGION_FIT_FN = (
+    "window._epyFitRegions = function () {\n"
+    "  var regs = document.querySelectorAll("
+    "'.reveal .slides section .comp .region');\n"
+    "  Array.prototype.forEach.call(regs, function (r) {\n"
+    "    if (r.querySelector('img, .epy-plotly, .mermaid, .nomnoml')) return;\n"
+    "    // MathJax typesets to inline SVG: that is text, not a picture.\n"
+    "    var pics = r.querySelectorAll('svg');\n"
+    "    for (var i = 0; i < pics.length; i++) {\n"
+    "      if (!pics[i].closest('mjx-container')) return;\n"
+    "    }\n"
+    "    r.style.fontSize = '';\n"
+    "    if (!r.clientHeight || !r.clientWidth) return;\n"
+    "    var jc = r.style.justifyContent;\n"
+    "    r.style.justifyContent = 'flex-start';\n"
+    "    var base = parseFloat(getComputedStyle(r).fontSize) || 0, s = 1;\n"
+    "    // Height only: decorations such as the process-step connectors\n"
+    "    // reach past the region's side on purpose.\n"
+    "    function over() { return r.scrollHeight > r.clientHeight + 1; }\n"
+    "    while (base && over() && s > 0.45) {\n"
+    "      s -= 0.05; r.style.fontSize = (base * s) + 'px';\n"
+    "    }\n"
+    "    r.style.justifyContent = jc;\n"
+    "  });\n"
+    "};\n"
+)
+
+_AUTOFIT_FN = _REGION_FIT_FN + (
     "window._epyAutofit = function () {\n"
+    "  window._epyFitRegions();\n"
     "  var deck = window._epyDeck, H = 0;\n"
     "  try { H = (deck && deck.getConfig && deck.getConfig().height) || 0; }\n"
     "  catch (e) { H = 0; }\n"
@@ -606,6 +640,10 @@ def build_reveal_document(
             "    deck.on('slidechanged', function () "
             "{ window._epy_resize_plotly(); });\n"
             "    deck.on('resize', function () "
+            "{ window._epy_resize_plotly(); });\n"
+            "    // The print layout makes every slide visible at once: figures\n"
+            "    // drawn while their slide was hidden must be re-fitted here.\n"
+            "    deck.on('pdf-ready', function () "
             "{ window._epy_resize_plotly(); });\n"
         )
         if plotly
