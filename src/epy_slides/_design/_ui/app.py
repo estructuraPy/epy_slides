@@ -222,6 +222,7 @@ class SlideWindow(QMainWindow):
             on_apply=lambda theme_id: self._apply_theme(theme_id),
             parent=self,
             store=SlidesThemeStore(),
+            theme_radios=True,
         )
         self.theme_controller.attach(self.theme_sub)
         # Autosave never writes on top of an export: every export raises
