@@ -114,6 +114,51 @@ _REFS_HEADING_RE = re.compile(
 )
 
 
+#: Bibliography entries per slide when the deck does not set
+#: ``references-per-slide``: a long list is split over several slides so it
+#: stays legible instead of shrinking to fit one.
+DEFAULT_REFERENCES_PER_SLIDE = 8
+
+_REFS_SECTION_RE = re.compile(
+    r'(?P<open><section id="(?P<sid>[^"]*)"(?P<attrs>[^>]*)>)\s*'
+    r"(?P<head><h2[^>]*>(?P<title>(?:(?!</h2>).)*)</h2>)\s*"
+    r'(?P<refs_open><div id="refs"[^>]*>)(?P<inner>.*?)</div>\s*</section>',
+    re.DOTALL,
+)
+
+
+def _paginate_references(body: str, per_slide: int) -> str:
+    """Split the citeproc bibliography slide into slides of ``per_slide`` entries.
+
+    The continuation slides repeat the heading with a ``(k/n)`` counter, so a
+    long reference list reads at full size over several slides.
+    """
+    match = _REFS_SECTION_RE.search(body)
+    if not match or per_slide < 1:
+        return body
+    entries = [
+        piece for piece in re.split(r'(?=<div id="ref-)', match.group("inner"))
+        if piece.strip()
+    ]
+    if len(entries) <= per_slide:
+        return body
+    chunks = [entries[i:i + per_slide] for i in range(0, len(entries), per_slide)]
+    total = len(chunks)
+    slides = []
+    for k, chunk in enumerate(chunks, 1):
+        sid = match.group("sid") if k == 1 else f"{match.group('sid')}-{k}"
+        refs_open = match.group("refs_open")
+        if k > 1:
+            refs_open = refs_open.replace('id="refs"', f'id="refs-{k}"', 1)
+            refs_open = refs_open.replace('class="', 'class="refs-page ', 1)
+        slides.append(
+            f'<section id="{sid}"{match.group("attrs")}>\n'
+            f"<h2>{match.group('title')} ({k}/{total})</h2>\n"
+            f"{refs_open}{''.join(chunk)}</div>\n</section>"
+        )
+    return body[: match.start()] + "\n".join(slides) + body[match.end():]
+
+
 def _cards_sections_to_divs(body: str) -> str:
     """Rewrite Pandoc's ``<section class="card">`` blocks back to divs."""
     return _CARD_SECTION_RE.sub(
@@ -274,6 +319,11 @@ def render_revealjs(
         extra_args=extra_args,
     )
     body = _cards_sections_to_divs(body)
+    try:
+        per_slide = int(metadata.get("references-per-slide") or DEFAULT_REFERENCES_PER_SLIDE)
+    except ValueError:
+        per_slide = DEFAULT_REFERENCES_PER_SLIDE
+    body = _paginate_references(body, per_slide)
     return build_reveal_document(
         body=body,
         base_dir=base_dir,

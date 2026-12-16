@@ -475,3 +475,40 @@ def test_pptx_export_composes_the_deck(tmp_path):
     export_pptx("## One\n\n- a\n", out, theme_id="creative")
     with zipfile.ZipFile(out) as z:
         assert "<p:transition" in z.read("ppt/slides/slide1.xml").decode()
+
+
+def _refs_body(n: int) -> str:
+    entries = "".join(
+        f'<div id="ref-k{i}" class="csl-entry" role="listitem">'
+        f'<div class="csl-left-margin">[{i}] </div>'
+        f'<div class="csl-right-inline">Entry {i}.</div></div>\n'
+        for i in range(1, n + 1)
+    )
+    return (
+        '<section id="a" class="slide level2"><h2>A</h2><p>x</p></section>\n'
+        '<section id="references" class="slide level2">\n<h2>References</h2>\n'
+        '<div id="refs" class="references csl-bib-body" role="list">\n'
+        f"{entries}</div>\n</section>"
+    )
+
+
+def test_a_long_bibliography_is_split_over_several_slides():
+    from epy_slides._core._renderer import _paginate_references
+
+    out = _paginate_references(_refs_body(10), 4)
+    assert out.count('class="slide level2"') == 1 + 3
+    assert "<h2>References (1/3)</h2>" in out
+    assert "<h2>References (3/3)</h2>" in out
+    assert 'id="references-2"' in out and 'id="refs-3"' in out
+    assert out.count('class="csl-entry"') == 10
+    assert out.index("Entry 4.") < out.index("References (2/3)") < out.index("Entry 5.")
+
+
+def test_a_short_bibliography_stays_on_one_slide():
+    from epy_slides._core._renderer import _paginate_references
+
+    body = _refs_body(3)
+    assert _paginate_references(body, 4) == body
+    assert _paginate_references("<section><h2>x</h2></section>", 4) == (
+        "<section><h2>x</h2></section>"
+    )
