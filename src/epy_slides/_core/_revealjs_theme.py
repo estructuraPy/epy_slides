@@ -144,6 +144,12 @@ def reveal_css_for(theme: Theme) -> str:
   max-height: 8%; opacity: 0.9; z-index: 10;
 }}
 {callouts}
+/* Bibliography (citeproc): left-aligned entries with a hanging label, so a
+   numeric style keeps "[n]" on the same line as its entry. */
+.reveal #refs {{ text-align: left; font-size: 0.55em; line-height: 1.25; }}
+.reveal #refs .csl-entry {{ display: flex; gap: 0.6em; margin: 0 0 0.35em; }}
+.reveal #refs .csl-left-margin {{ flex: 0 0 auto; min-width: 2.2em; }}
+.reveal #refs .csl-right-inline {{ flex: 1 1 auto; }}
 .reveal .mermaid, .reveal .nomnoml {{ text-align: center; margin: 0.4em 0; }}
 .reveal .mermaid svg, .reveal .nomnoml svg {{
   display: inline-block; max-height: 62vh;
