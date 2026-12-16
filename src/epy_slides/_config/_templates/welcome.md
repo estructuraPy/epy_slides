@@ -160,33 +160,37 @@ In PowerPoint, equations export as images.
 :::
 ::::
 
-## Diagrams, two engines
+## Diagrams, drawn by the suite
 <!-- layout: two-column -->
 
 :::: {.columns}
 ::: {.column width="50%"}
-**Mermaid** — flowcharts
+**Flowchart**
 
-```mermaid
+```flowchart
 flowchart TD
     A[Write] --> B[Design]
     B --> C[Export]
 ```
 :::
 ::: {.column width="50%"}
-**nomnoml** — UML-style
+**Class diagram**
 
-```nomnoml
-[Deck] -> [Slide]
-[Slide] -> [Block]
+```class
+classDiagram
+  class Deck
+  class Slide
+  class Block
+  Deck --> Slide
+  Slide --> Block
 ```
 :::
 ::::
 
 ::: {.notes}
-Both diagram engines read the active theme's colours, so a diagram always
-matches the deck. They render in HTML and PDF, and the PowerPoint export
-rasterizes each one to a themed image so the slide keeps the picture.
+Both diagrams are drawn by the suite with the active theme's identity, so a
+diagram always matches the deck. They render in HTML and PDF, and the
+PowerPoint export places each one as an image so the slide keeps the picture.
 :::
 
 ## Themes

@@ -6,13 +6,13 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+from epy_export.epy_suite_connect import bibtex
 from PySide6.QtCore import QMimeData, QPointF, QSettings, Qt, QUrl
 from PySide6.QtGui import QDropEvent, QPixmap
 from PySide6.QtWidgets import QDialog, QInputDialog, QMessageBox
 
 from epy_slides._core import _i18n as i18n
 from epy_slides._core import _themes as themes
-from epy_slides._core._bib import BibEntryDraft
 from epy_slides._design._ui import app as app_module
 from epy_slides._design._ui import tab as tab_module
 from epy_slides._design._ui.app import (
@@ -343,7 +343,7 @@ def test_window_builds_with_welcome_tab(window_2):
     assert isinstance(window_2._current_tab(), MarkdownTab)
     # The toolbar dropdowns and theme actions were created.
     assert window_2._toolbar_buttons
-    assert window_2.theme_actions
+    assert window_2.theme_controller.actions
     assert window_2.lang_actions == {"en": window_2.lang_actions["en"],
                                    "es": window_2.lang_actions["es"]}
 
@@ -389,7 +389,7 @@ def test_open_path_with_theme_front_matter_applies_it(window_2, tmp_path):
     )
     window_2.open_path(deck)
     assert window_2._current_theme.id == "minimal"
-    assert window_2.theme_actions["minimal"].isChecked()
+    assert window_2.theme_controller.actions["minimal"].isChecked()
     assert str(window_2._settings.value("theme")) == "corporate"
 
 
@@ -484,7 +484,7 @@ def test_apply_theme_switches_current(window_2):
     window_2._apply_theme("minimal")
     assert window_2._current_theme.id == "minimal"
     # The matching radio action is ticked.
-    assert window_2.theme_actions["minimal"].isChecked()
+    assert window_2.theme_controller.actions["minimal"].isChecked()
 
 
 def test_apply_theme_persists_to_settings(window_2):
@@ -493,9 +493,9 @@ def test_apply_theme_persists_to_settings(window_2):
     assert saved == "scientific"
 
 
-def test_refresh_themes_keeps_default(window_2):
-    window_2._refresh_themes()
-    assert themes.DEFAULT_THEME_ID in window_2.theme_actions
+def test_repopulating_the_theme_menu_keeps_the_default(window_2):
+    window_2.theme_controller.populate()
+    assert themes.DEFAULT_THEME_ID in window_2.theme_controller.actions
 
 
 def test_set_language_updates_state_and_settings(window_2):
@@ -710,13 +710,15 @@ def test_main_dispatches_gui(monkeypatch):
 
 
 def test_run_register_reports_changes(monkeypatch, capsys):
-    from epy_slides._core import _winreg_assoc as winreg_assoc
+    from epy_export.epy_suite_connect import file_association as winreg_assoc
 
     monkeypatch.setattr(
-        winreg_assoc, "register", lambda make_default: ["did A", "did B"]
+        winreg_assoc,
+        "register",
+        lambda association, make_default: ["did A", "did B"],
     )
     monkeypatch.setattr(
-        winreg_assoc, "open_default_apps_settings", lambda: True
+        winreg_assoc, "open_default_apps_settings", lambda association: True
     )
     assert app_module._run_register(make_default=True) == 0
     out = capsys.readouterr().out
@@ -724,9 +726,9 @@ def test_run_register_reports_changes(monkeypatch, capsys):
 
 
 def test_run_register_handles_runtime_error(monkeypatch, capsys):
-    from epy_slides._core import _winreg_assoc as winreg_assoc
+    from epy_export.epy_suite_connect import file_association as winreg_assoc
 
-    def boom(make_default):
+    def boom(association, make_default):
         raise RuntimeError("not on windows")
 
     monkeypatch.setattr(winreg_assoc, "register", boom)
@@ -735,25 +737,27 @@ def test_run_register_handles_runtime_error(monkeypatch, capsys):
 
 
 def test_run_unregister_nothing_to_remove(monkeypatch, capsys):
-    from epy_slides._core import _winreg_assoc as winreg_assoc
+    from epy_export.epy_suite_connect import file_association as winreg_assoc
 
-    monkeypatch.setattr(winreg_assoc, "unregister", lambda: [])
+    monkeypatch.setattr(winreg_assoc, "unregister", lambda association: [])
     assert app_module._run_unregister() == 0
     assert "Nothing to remove" in capsys.readouterr().out
 
 
 def test_run_unregister_reports_changes(monkeypatch, capsys):
-    from epy_slides._core import _winreg_assoc as winreg_assoc
+    from epy_export.epy_suite_connect import file_association as winreg_assoc
 
-    monkeypatch.setattr(winreg_assoc, "unregister", lambda: ["removed X"])
+    monkeypatch.setattr(
+        winreg_assoc, "unregister", lambda association: ["removed X"]
+    )
     assert app_module._run_unregister() == 0
     assert "removed X" in capsys.readouterr().out
 
 
 def test_run_unregister_handles_runtime_error(monkeypatch):
-    from epy_slides._core import _winreg_assoc as winreg_assoc
+    from epy_export.epy_suite_connect import file_association as winreg_assoc
 
-    def boom():
+    def boom(association):
         raise RuntimeError("nope")
 
     monkeypatch.setattr(winreg_assoc, "unregister", boom)
@@ -761,19 +765,19 @@ def test_run_unregister_handles_runtime_error(monkeypatch):
 
 
 def test_run_set_default_success(monkeypatch):
-    from epy_slides._core import _winreg_assoc as winreg_assoc
+    from epy_export.epy_suite_connect import file_association as winreg_assoc
 
     monkeypatch.setattr(
-        winreg_assoc, "open_default_apps_settings", lambda: True
+        winreg_assoc, "open_default_apps_settings", lambda association: True
     )
     assert app_module._run_set_default() == 0
 
 
 def test_run_set_default_failure(monkeypatch, capsys):
-    from epy_slides._core import _winreg_assoc as winreg_assoc
+    from epy_export.epy_suite_connect import file_association as winreg_assoc
 
     monkeypatch.setattr(
-        winreg_assoc, "open_default_apps_settings", lambda: False
+        winreg_assoc, "open_default_apps_settings", lambda association: False
     )
     assert app_module._run_set_default() == 2
     assert "Could not open Settings" in capsys.readouterr().err
@@ -807,7 +811,7 @@ def test_the_guide_walks_the_deck_steps(window_2, monkeypatch) -> None:
         window_2, "_focus_active_editor", lambda: calls.append("write")
     )
     monkeypatch.setattr(
-        window_2, "_open_theme_gallery", lambda: calls.append("design")
+        window_2.theme_controller, "browse", lambda: calls.append("design")
     )
     monkeypatch.setattr(
         window_2, "_focus_active_preview", lambda: calls.append("present")
@@ -915,7 +919,7 @@ def test_open_updates_opens_the_release_page(window_2, monkeypatch):
 
 def test_set_default_theme_remembers_the_current_theme(window_2):
     """The default-theme action persists the active theme id."""
-    window_2._set_default_theme()
+    window_2.theme_controller.set_default()
     assert window_2._settings.value("theme_default") == (
         window_2._current_theme.id
     )
@@ -2007,7 +2011,8 @@ def test_insert_citation_inserts_key(window_4, tmp_path, monkeypatch):
         app_module.QDialog, "exec",
         lambda self: QDialog.DialogCode.Accepted,
     )
-    from epy_slides._core._snippets import Label
+    from epy_export.epy_suite_connect import Label
+
     from epy_slides._design._ui.xref_dialog import CrossRefDialog
 
     monkeypatch.setattr(
@@ -2161,7 +2166,7 @@ def test_new_bib_entry_appends_to_file(window_4, tmp_path, monkeypatch):
 
     monkeypatch.setattr(
         BibEntryDialog, "build_draft",
-        lambda self: BibEntryDraft(
+        lambda self: bibtex.BibEntryDraft(
             type="article", key="new2021", author="Doe, J",
             title="New", year="2021", journal="J",
         ),
@@ -2252,189 +2257,137 @@ def window_5(qapp):
     win.deleteLater()
 
 
-def test_open_theme_editor_saves_and_selects(window_5, monkeypatch):
-    from epy_slides._design._ui import theme_editor_dialog as ted
+def test_the_theme_menu_is_the_shared_controller_over_the_slides_store(
+    window_5,
+):
+    from epy_export.epy_suite_connect import ThemeController
+
+    from epy_slides._core._theme_store import SlidesThemeStore
+
+    controller = window_5.theme_controller
+    assert isinstance(controller, ThemeController)
+    assert isinstance(controller.store, SlidesThemeStore)
+    assert controller.menu is window_5.theme_sub
+    assert set(controller.actions) == set(themes.THEMES)
+    assert controller.actions[window_5._current_theme.id].isChecked()
+
+
+@pytest.fixture
+def themes_folder(tmp_path, monkeypatch):
+    """Send the custom themes to a temporary folder; restore the catalogue."""
+    from epy_slides._core import _epyson
+
+    monkeypatch.setattr(_epyson, "user_themes_dir", lambda: tmp_path)
+    themes.reload()
+    yield tmp_path
+    monkeypatch.undo()
+    themes.reload()
+
+
+def test_a_theme_made_in_the_shared_editor_is_saved_and_selected(
+    window_5, monkeypatch, themes_folder
+):
+    from epy_export._ui import theme_manager as tm
 
     monkeypatch.setattr(
-        ted.ThemeEditorDialog, "exec",
+        tm.ThemeEditorDialog, "exec",
         lambda self: QDialog.DialogCode.Accepted,
     )
     monkeypatch.setattr(
-        ted.ThemeEditorDialog, "epyson_payload", lambda self: {"id": "x"}
+        tm.ThemeEditorDialog, "theme_name", lambda self: "My Theme"
     )
-    monkeypatch.setattr(
-        ted.ThemeEditorDialog, "theme_name", lambda self: "My Theme"
-    )
-    monkeypatch.setattr(
-        themes, "save_user_theme", lambda payload: "mytheme"
-    )
-    selected: dict = {}
-    monkeypatch.setattr(
-        window_5, "_refresh_themes",
-        lambda select_id=None: selected.update(id=select_id),
-    )
-    window_5._open_theme_editor()
-    assert selected["id"] == "mytheme"
+    window_5.theme_controller.create()
+    assert (themes_folder / "my-theme.epyson").is_file()
+    assert window_5._current_theme.id == "my-theme"
+    assert "my-theme" in window_5.theme_controller.actions
+    assert str(window_5._settings.value("theme")) == "my-theme"
 
 
-def test_open_theme_editor_cancelled_is_noop(window_5, monkeypatch):
-    from epy_slides._design._ui import theme_editor_dialog as ted
-
-    monkeypatch.setattr(
-        ted.ThemeEditorDialog, "exec",
-        lambda self: QDialog.DialogCode.Rejected,
-    )
-    saved = {"n": 0}
-    monkeypatch.setattr(
-        themes, "save_user_theme",
-        lambda payload: saved.update(n=saved["n"] + 1),
-    )
-    window_5._open_theme_editor()
-    assert saved["n"] == 0
-
-
-def test_open_theme_editor_save_error_warns(window_5, monkeypatch):
-    from epy_slides._design._ui import theme_editor_dialog as ted
-
-    monkeypatch.setattr(
-        ted.ThemeEditorDialog, "exec",
-        lambda self: QDialog.DialogCode.Accepted,
-    )
-    monkeypatch.setattr(
-        ted.ThemeEditorDialog, "epyson_payload", lambda self: {}
-    )
-
-    def boom(payload):
-        raise OSError("disk full")
-
-    monkeypatch.setattr(themes, "save_user_theme", boom)
-    warned = {"n": 0}
-    monkeypatch.setattr(
-        app_module.QMessageBox, "warning",
-        staticmethod(lambda *a, **k: warned.update(n=warned["n"] + 1)),
-    )
-    window_5._open_theme_editor()
-    assert warned["n"] == 1
-
-
-def test_edit_current_theme_clones_builtin(window_5, monkeypatch):
-    captured: dict = {}
-    monkeypatch.setattr(
-        window_5, "_open_theme_editor",
-        lambda edit_id=None: captured.update(edit_id=edit_id),
-    )
-    # The active theme is a builtin → edit_id stays None (clone path).
-    window_5._edit_current_theme()
-    assert captured["edit_id"] is None
-
-
-def test_open_theme_gallery_applies_selection(window_5, monkeypatch):
-    from epy_slides._design._ui import theme_gallery_dialog as tgd
-
-    monkeypatch.setattr(
-        tgd.ThemeGalleryDialog, "exec",
-        lambda self: QDialog.DialogCode.Accepted,
-    )
-    monkeypatch.setattr(
-        tgd.ThemeGalleryDialog, "selected_theme_id", lambda self: "minimal"
-    )
-    window_5._open_theme_gallery()
-    assert window_5._current_theme.id == "minimal"
-
-
-def test_open_theme_gallery_cancelled_keeps_theme(window_5, monkeypatch):
-    from epy_slides._design._ui import theme_gallery_dialog as tgd
+def test_a_cancelled_theme_editor_saves_nothing(
+    window_5, monkeypatch, themes_folder
+):
+    from epy_export._ui import theme_manager as tm
 
     before = window_5._current_theme.id
     monkeypatch.setattr(
-        tgd.ThemeGalleryDialog, "exec",
+        tm.ThemeEditorDialog, "exec",
         lambda self: QDialog.DialogCode.Rejected,
     )
-    window_5._open_theme_gallery()
+    window_5.theme_controller.create()
+    assert list(themes_folder.iterdir()) == []
     assert window_5._current_theme.id == before
 
 
-def test_delete_custom_theme_no_customs_informs(window_5, monkeypatch):
-    monkeypatch.setattr(themes, "user_theme_ids", lambda: set())
-    informed = {"n": 0}
+def test_editing_a_bundled_theme_clones_it_into_a_custom_one(
+    window_5, monkeypatch, themes_folder
+):
+    from epy_export._ui import theme_manager as tm
+
     monkeypatch.setattr(
-        app_module.QMessageBox, "information",
-        staticmethod(lambda *a, **k: informed.update(n=informed["n"] + 1)),
-    )
-    window_5._delete_custom_theme()
-    assert informed["n"] == 1
-
-
-def test_delete_custom_theme_confirmed(window_5, monkeypatch):
-    # Stub a single custom theme and confirm deletion.
-    monkeypatch.setattr(themes, "user_theme_ids", lambda: {"custom1"})
-
-    class _T:
-        display_name = "Custom One"
-
-    monkeypatch.setattr(themes, "THEMES", {"custom1": _T()})
-    monkeypatch.setattr(
-        QInputDialog, "getItem",
-        staticmethod(lambda *a, **k: ("Custom One", True)),
+        tm.ThemeEditorDialog, "exec",
+        lambda self: QDialog.DialogCode.Accepted,
     )
     monkeypatch.setattr(
-        app_module.QMessageBox, "question",
+        tm.ThemeEditorDialog, "theme_name", lambda self: "Clone"
+    )
+    base = window_5._current_theme.id
+    window_5.theme_controller.edit()
+    assert window_5._current_theme.id == "clone"
+    assert window_5.theme_controller.store.is_custom("clone")
+    assert not window_5.theme_controller.store.is_custom(base)
+
+
+def test_the_shared_gallery_applies_the_selection(window_5, monkeypatch):
+    from epy_export._ui import theme_manager as tm
+
+    monkeypatch.setattr(
+        tm.ThemeGalleryDialog, "exec",
+        lambda self: QDialog.DialogCode.Accepted,
+    )
+    monkeypatch.setattr(
+        tm.ThemeGalleryDialog, "selected_theme_id", lambda self: "minimal"
+    )
+    window_5.theme_controller.browse()
+    assert window_5._current_theme.id == "minimal"
+
+
+def test_the_shared_gallery_cancelled_keeps_the_theme(window_5, monkeypatch):
+    from epy_export._ui import theme_manager as tm
+
+    before = window_5._current_theme.id
+    monkeypatch.setattr(
+        tm.ThemeGalleryDialog, "exec",
+        lambda self: QDialog.DialogCode.Rejected,
+    )
+    window_5.theme_controller.browse()
+    assert window_5._current_theme.id == before
+
+
+def test_deleting_the_active_custom_theme_falls_back(
+    window_5, monkeypatch, themes_folder
+):
+    from epy_export._ui import theme_manager as tm
+
+    saved = window_5.theme_controller.store.save(
+        "Short Lived",
+        window_5.theme_controller.store.palette(themes.DEFAULT_THEME_ID),
+        theme_id=None,
+        document_layout="corporate",
+        typography=None,
+        callouts=None,
+    )
+    window_5.theme_controller.populate()
+    window_5.theme_controller.apply(saved)
+    assert window_5._current_theme.id == saved
+    monkeypatch.setattr(
+        tm.QMessageBox, "question",
         staticmethod(lambda *a, **k: QMessageBox.StandardButton.Yes),
     )
-    deleted: dict = {}
-    monkeypatch.setattr(
-        themes, "delete_user_theme",
-        lambda tid: deleted.update(id=tid),
-    )
-    monkeypatch.setattr(
-        window_5, "_refresh_themes", lambda select_id=None: None
-    )
-    window_5._delete_custom_theme()
-    assert deleted["id"] == "custom1"
-
-
-def test_delete_custom_theme_cancel_picker_is_noop(window_5, monkeypatch):
-    monkeypatch.setattr(themes, "user_theme_ids", lambda: {"custom1"})
-
-    class _T:
-        display_name = "Custom One"
-
-    monkeypatch.setattr(themes, "THEMES", {"custom1": _T()})
-    monkeypatch.setattr(
-        QInputDialog, "getItem",
-        staticmethod(lambda *a, **k: ("", False)),
-    )
-    deleted = {"n": 0}
-    monkeypatch.setattr(
-        themes, "delete_user_theme",
-        lambda tid: deleted.update(n=deleted["n"] + 1),
-    )
-    window_5._delete_custom_theme()
-    assert deleted["n"] == 0
-
-
-def test_delete_custom_theme_decline_confirm_is_noop(window_5, monkeypatch):
-    monkeypatch.setattr(themes, "user_theme_ids", lambda: {"custom1"})
-
-    class _T:
-        display_name = "Custom One"
-
-    monkeypatch.setattr(themes, "THEMES", {"custom1": _T()})
-    monkeypatch.setattr(
-        QInputDialog, "getItem",
-        staticmethod(lambda *a, **k: ("Custom One", True)),
-    )
-    monkeypatch.setattr(
-        app_module.QMessageBox, "question",
-        staticmethod(lambda *a, **k: QMessageBox.StandardButton.No),
-    )
-    deleted = {"n": 0}
-    monkeypatch.setattr(
-        themes, "delete_user_theme",
-        lambda tid: deleted.update(n=deleted["n"] + 1),
-    )
-    window_5._delete_custom_theme()
-    assert deleted["n"] == 0
+    window_5.theme_controller.delete(saved)
+    assert not (themes_folder / f"{saved}.epyson").exists()
+    fallback = window_5.theme_controller.store.fallback_id()
+    assert window_5._current_theme.id == fallback
+    assert saved not in window_5.theme_controller.actions
 
 
 def test_show_about_execs_dialog(window_5, monkeypatch):
@@ -2756,25 +2709,25 @@ def test_theme_change_skips_a_tab_that_is_not_a_markdown_tab(window_6):
 
 
 def test_apply_theme_without_a_menu_action_for_it_still_applies(window_6):
-    window_6.theme_actions.clear()
+    window_6.theme_controller.actions.clear()
     window_6._apply_theme("minimal")
     assert window_6._current_theme.id == "minimal"
 
 
-def test_open_theme_gallery_accepted_with_no_choice_changes_nothing(
+def test_the_shared_gallery_accepted_with_no_choice_changes_nothing(
     window_6, monkeypatch
 ):
-    from epy_slides._design._ui import theme_gallery_dialog as tgd
+    from epy_export._ui import theme_manager as tm
 
     before = window_6._current_theme.id
     monkeypatch.setattr(
-        tgd.ThemeGalleryDialog, "exec",
+        tm.ThemeGalleryDialog, "exec",
         lambda self: QDialog.DialogCode.Accepted,
     )
     monkeypatch.setattr(
-        tgd.ThemeGalleryDialog, "selected_theme_id", lambda self: ""
+        tm.ThemeGalleryDialog, "selected_theme_id", lambda self: ""
     )
-    window_6._open_theme_gallery()
+    window_6.theme_controller.browse()
     assert window_6._current_theme.id == before
 
 
@@ -2963,13 +2916,13 @@ def test_drop_event_ignores_an_unsupported_extension(window_6, tmp_path):
 def test_run_register_without_make_default_skips_the_settings_page(
     monkeypatch, capsys
 ):
-    from epy_slides._core import _winreg_assoc as winreg_assoc
+    from epy_export.epy_suite_connect import file_association as winreg_assoc
 
     monkeypatch.setattr(
-        winreg_assoc, "register", lambda make_default: ["did A"]
+        winreg_assoc, "register", lambda association, make_default: ["did A"]
     )
 
-    def _never() -> bool:
+    def _never(association) -> bool:
         raise AssertionError("not asked for")
 
     monkeypatch.setattr(winreg_assoc, "open_default_apps_settings", _never)
@@ -2983,3 +2936,15 @@ def test_focus_helpers_without_a_current_tab_do_nothing(
     monkeypatch.setattr(window_6, "_current_tab", lambda: None)
     window_6._focus_active_editor()
     window_6._focus_active_preview()
+
+
+def test_insert_diagram_action_opens_the_shared_dialog(window_2, monkeypatch):
+    """Content > Insert diagram forwards to the active tab's single action."""
+    calls: list[tuple] = []
+    monkeypatch.setattr(
+        window_2,
+        "_on_active_tab",
+        lambda name, *args: calls.append((name, args)),
+    )
+    window_2.act_diagram.trigger()
+    assert calls == [("insert_diagram", ())]

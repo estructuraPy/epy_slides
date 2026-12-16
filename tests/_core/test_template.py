@@ -176,21 +176,12 @@ def test_build_reveal_document_no_title_slide_without_meta():
     assert "deck-title" not in html
 
 
-def test_build_reveal_document_injects_mermaid_assets():
+def test_build_reveal_document_carries_no_browser_diagram_engine():
     html = build_reveal_document(
-        "<section><pre class='mermaid'>A-->B</pre></section>",
-        None, "Deck", diagrams=frozenset({"mermaid"}),
+        "<section><p>A</p></section>", None, "Deck",
     )
-    assert "_epy_init_mermaid" in html
+    assert "_epy_init_mermaid" not in html
     assert "_epy_init_nomnoml" not in html
-
-
-def test_build_reveal_document_injects_nomnoml_assets():
-    html = build_reveal_document(
-        "<section><pre class='nomnoml'>[A]->[B]</pre></section>",
-        None, "Deck", diagrams=frozenset({"nomnoml"}),
-    )
-    assert "_epy_init_nomnoml" in html
 
 
 def test_build_reveal_document_base_href(tmp_path):

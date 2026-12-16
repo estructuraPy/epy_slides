@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-from epy_slides._core import _snippets as snippets
 from epy_slides._core._slide_md import (
     _heading_with_layout,
     _stats_to_table,
@@ -79,24 +78,6 @@ def test_callouts_and_columns_are_preserved():
 def test_plain_text_is_unchanged():
     src = "## Title\n\nA paragraph with **bold** and a list:\n\n- one\n- two\n"
     assert simplify_components_for_export(src) == src
-
-
-def test_image_markdown_includes_width():
-    """The formatted snippet carries the chosen width attribute."""
-    md = snippets.IMAGE_MARKDOWN.format(
-        caption="Beam", path="figures/beam.png", label="3", width="80%"
-    )
-    assert md == "![Beam](figures/beam.png){#fig-3 width=80%}"
-    assert "width=80%" in md
-
-
-def test_image_markdown_custom_width():
-    """A pixel width is passed through unchanged."""
-    md = snippets.IMAGE_MARKDOWN.format(
-        caption="Plan", path="figures/plan.svg", label="1", width="300px"
-    )
-    assert "width=300px" in md
-    assert md == "![Plan](figures/plan.svg){#fig-1 width=300px}"
 
 
 def test_layout_directive_adds_class_revealjs():

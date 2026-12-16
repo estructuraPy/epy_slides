@@ -15,6 +15,16 @@ from collections.abc import Callable
 from pathlib import Path
 
 import epy_export
+from epy_export.epy_suite_connect import (
+    DiagramInsertDialog,
+    bibtex,
+    callout_template,
+    diagram_owner,
+    find_labels,
+    parse_front_matter,
+    set_metadata_field,
+    snippet_template,
+)
 from PySide6.QtCore import QMarginsF, QSizeF, Qt, QTimer, QUrl, Signal
 from PySide6.QtGui import (
     QDesktopServices,
@@ -39,7 +49,10 @@ from PySide6.QtWidgets import (
 )
 
 from epy_slides._core import _i18n as i18n
-from epy_slides._core import _snippets as snippets
+from epy_slides._core._diagram_blocks import (
+    document_language,
+    drawing_identity,
+)
 from epy_slides._core._export_pdf import stamp_pdf
 from epy_slides._core._renderer import render_revealjs
 from epy_slides._design._ui.checklist_dialog import ChecklistDialog
@@ -87,7 +100,7 @@ def next_label_suffix(text: str, kind: str) -> str:
     ``eq``) and returns ``str(max + 1)``, or ``"1"`` when none exist. Kept
     module-level so it is unit-testable without a widget instance.
     """
-    labels = snippets.find_labels(text)
+    labels = find_labels(text)
     prefix = f"{kind}-"
     ints = [
         int(label.name[len(prefix):])
@@ -340,18 +353,18 @@ class MarkdownTab(QWidget):
             return
         self._insert_block(dialog.build_markdown())
 
-    def insert_diagram(self, engine: str = "mermaid") -> None:
-        """Insert a diagram code block (Mermaid or nomnoml) at the caret."""
-        skeletons = {
-            "mermaid": (
-                "```mermaid\nflowchart LR\n"
-                "  A[Start] --> B[Build] --> C[Ship]\n```"
-            ),
-            "nomnoml": (
-                "```nomnoml\n[First] -> [Second]\n[Second] -> [Third]\n```"
-            ),
-        }
-        self._insert_block(skeletons.get(engine, skeletons["mermaid"]))
+    def insert_diagram(self) -> None:
+        """Open the shared diagram dialog and insert its fenced block."""
+        metadata = parse_front_matter(self.editor.toPlainText())
+        dialog = DiagramInsertDialog(
+            diagram_owner(),
+            language=document_language(metadata),
+            identity_id=drawing_identity(metadata.get("theme")),
+            parent=self,
+        )
+        if dialog.exec() != QDialog.DialogCode.Accepted:
+            return
+        self._insert_block(dialog.markdown())
 
     # --------------------------------------------- reused content blocks
 
@@ -392,7 +405,7 @@ class MarkdownTab(QWidget):
     def bib_path(self) -> Path | None:
         """Return the .bib path declared in the front matter, if any."""
         text = self.editor.toPlainText()
-        meta = snippets.parse_front_matter(text)
+        meta = parse_front_matter(text)
         bib_value = meta.get("bibliography")
         if not bib_value:
             return None
@@ -403,12 +416,10 @@ class MarkdownTab(QWidget):
 
     def bib_entries(self):
         """Return parsed BibEntry list from the linked .bib, or []."""
-        from epy_slides._core._bib import parse_bib_file  # noqa: PLC0415
-
         bib = self.bib_path()
         if bib is None:
             return []
-        return parse_bib_file(bib)
+        return bibtex.parse_bib_file(bib)
 
     def link_bibliography(self, bib_path: Path) -> None:
         """Write ``bibliography: <path>`` into the deck's YAML front matter.
@@ -425,7 +436,7 @@ class MarkdownTab(QWidget):
         else:
             value = str(bib_path).replace("\\", "/")
         text = self.editor.toPlainText()
-        updated = snippets.set_metadata_field(
+        updated = set_metadata_field(
             text, "bibliography", value
         )
         if updated != text:
@@ -437,7 +448,7 @@ class MarkdownTab(QWidget):
 
     def insert_code_block(self) -> None:
         """Insert a fenced Python code-block skeleton."""
-        self._insert_template(snippets.CODE_BLOCK_TEMPLATE, "CODE")
+        self._insert_template(snippet_template("code"), "CODE")
 
     def insert_design_block(self, kind: str = "stat") -> None:
         """Insert a shared design block (card, big stat, timeline, ...)."""
@@ -455,9 +466,7 @@ class MarkdownTab(QWidget):
 
     def insert_callout(self, kind: str = "note") -> None:
         """Insert a Quarto fenced callout, prompting for a title if needed."""
-        template = snippets.CALLOUT_TEMPLATES.get(
-            kind, snippets.CALLOUT_TEMPLATES["note"]
-        )
+        template = callout_template(kind)
         if "TITLE" in template:
             title, ok = QInputDialog.getText(
                 self, "Callout title", "Title:", text=kind.title()
@@ -552,7 +561,7 @@ class MarkdownTab(QWidget):
             text = cursor.selectedText()
             cursor.insertText(f"[{text}](URL)")
         else:
-            self._insert_template(snippets.LINK_TEMPLATE, "TEXT")
+            self._insert_template(snippet_template("link"), "TEXT")
         self.editor.setFocus()
 
     # ----------------------------------------------------- PDF export
@@ -581,7 +590,7 @@ class MarkdownTab(QWidget):
         # is printing from (which would make printToPdf fail and the file
         # never be written). It re-arms on the next edit (single-shot).
         self._render_timer.stop()
-        meta = snippets.parse_front_matter(text)
+        meta = parse_front_matter(text)
         base_dir = self._path.parent if self._path is not None else None
         title = self._path.name if self._path is not None else UNTITLED
 
