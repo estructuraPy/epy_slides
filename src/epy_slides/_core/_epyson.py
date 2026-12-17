@@ -17,19 +17,18 @@ from pathlib import Path
 from typing import Any
 
 from epy_export.epy_suite_connect import (
-    apply_qt_palette,
+    chrome_contrast_text as _contrast_text,
+)
+from epy_export.epy_suite_connect import (
+    chrome_hex_to_rgb as _hex_to_rgb,
+)
+from epy_export.epy_suite_connect import (
     chrome_is_dark,
     identity_colours,
     identity_theme_vars,
     list_user_theme_files,
     themed_qss,
     write_user_theme_json,
-)
-from epy_export.epy_suite_connect import (
-    chrome_contrast_text as _contrast_text,
-)
-from epy_export.epy_suite_connect import (
-    chrome_hex_to_rgb as _hex_to_rgb,
 )
 from epy_export.epy_suite_connect import (
     chrome_rgb_to_hex as _rgb_to_hex,
@@ -465,6 +464,9 @@ def load_all_themes() -> dict[str, Theme]:
 
 def apply_palette(app: Any, theme: Theme) -> None:
     """Apply ``theme.qt_palette`` to the running Qt application."""
+    # Qt-backed door export: imported here so ``_core`` loads without PySide6.
+    from epy_export.epy_suite_connect import apply_qt_palette  # noqa: PLC0415
+
     apply_qt_palette(app, theme.qt_palette)
 
 
