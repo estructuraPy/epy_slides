@@ -121,6 +121,25 @@ def _identity_door(layout_id: str) -> Any:
         ) from err
 
 
+def docs_asset(asset_id: str) -> Path:
+    """Return one bundled asset of ePy Docs, resolved by id and hash-verified.
+
+    ePy Docs owns the citation styles (``csl_*``); this package carries none.
+
+    Args:
+        asset_id: An id of the owner's asset catalogue, e.g. ``csl_ieee``.
+
+    Returns:
+        The absolute path of the file.
+
+    Raises:
+        BridgeUnavailableError: Naming what is missing, when ePy Docs
+            cannot be reached.
+    """
+    door = load_backend(IDENTITY_DOOR, why=f"resolve the asset {asset_id!r}")
+    return Path(door.resolve_asset(asset_id))
+
+
 def load_identity(layout_id: str) -> LayoutIdentity:
     """Read one identity from ePy Docs, the only owner of the layouts.
 

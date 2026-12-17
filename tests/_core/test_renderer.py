@@ -5,6 +5,8 @@ import tempfile
 import zipfile
 from pathlib import Path
 
+import pytest
+
 from epy_slides._core import _renderer as renderer
 from epy_slides._core import _themes as themes
 from epy_slides._core._epyson import is_dark
@@ -25,6 +27,7 @@ from epy_slides._core._template import (
     _watermark_css,
     reveal_config,
 )
+from epy_slides.epy_suite_connect._adapters import docs_bridge
 
 
 def test_csl_styles_keys():
@@ -195,31 +198,21 @@ def test_resolve_csl_relative_missing_is_none(tmp_path):
     assert _resolve_csl("missing.csl", tmp_path) is None
 
 
-def test_resolve_csl_builtin_resource_missing_returns_none(monkeypatch):
-    # A builtin key whose bundled .csl resource cannot be located falls
-    # through to None (the resource-lookup failure branch).
-    def boom(_package):
-        raise FileNotFoundError("no csl assets")
+def test_resolve_csl_refuses_when_epy_docs_is_unreachable(monkeypatch):
+    def absent(module, *, why):
+        raise docs_bridge.BridgeUnavailableError(f"{why} needs {module}")
 
-    monkeypatch.setattr(renderer.resources, "files", boom)
-    assert _resolve_csl("ieee", None) is None
+    monkeypatch.setattr(docs_bridge, "load_backend", absent)
+    with pytest.raises(docs_bridge.BridgeUnavailableError):
+        _resolve_csl("ieee", None)
 
 
-def test_resolve_csl_builtin_resource_not_a_file_returns_none(
-    tmp_path, monkeypatch
-):
-    # The bundled key resolves but the on-disk path is not a file: the
-    # function falls through to the trailing ``return None``.
-    import contextlib
-
-    missing = tmp_path / "does_not_exist.csl"
-
-    @contextlib.contextmanager
-    def fake_as_file(_target):
-        yield missing
-
-    monkeypatch.setattr(renderer.resources, "as_file", fake_as_file)
-    assert _resolve_csl("apa", None) is None
+def test_citation_options_pass_a_published_style_by_its_id(tmp_path):
+    (tmp_path / "refs.bib").write_text("@misc{k, title={T}}", encoding="utf-8")
+    _, style = _citation_options(
+        {"bibliography": "refs.bib", "csl": "apa"}, tmp_path
+    )
+    assert style == "apa"
 
 
 def test_resolve_reference_pptx_resource_error_returns_none(monkeypatch):
@@ -415,7 +408,6 @@ def test_citation_options_without_a_resolvable_style_pick_the_default(
 
 
 # ---- every slide type, rendered to reveal.js -------------------------------
-import pytest  # noqa: E402
 
 from epy_slides._core import _slide_types  # noqa: E402
 

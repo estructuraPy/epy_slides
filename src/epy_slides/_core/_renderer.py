@@ -37,25 +37,27 @@ from epy_slides._core._slide_md import (
     expand_for_revealjs,
 )
 from epy_slides._core._template import build_reveal_document
+from epy_slides.epy_suite_connect._adapters.docs_bridge import docs_asset
 
 # Citation Style Language: short names users can type in YAML
 # (``citation-style: ieee``) or pick from the References menu,
-# mapped to the bundled .csl file under ``epy_slides/_config/_citations/``.
+# mapped to the asset id under which ePy Docs, the owner of the styles,
+# publishes the .csl file.
 CSL_STYLES: dict[str, str] = {
-    "ieee":      "ieee.csl",
-    "apa":       "apa.csl",
-    "chicago":   "chicago-author-date.csl",
-    "harvard":   "harvard-cite-them-right.csl",
-    "mla":       "modern-language-association.csl",
-    "acs":       "american-chemical-society.csl",
-    "ama":       "american-medical-association.csl",
-    "vancouver": "elsevier-vancouver.csl",
-    "nature":    "nature.csl",
-    "science":   "science.csl",
-    "asce":      "american-society-of-civil-engineers.csl",
-    "elsevier":  "elsevier-harvard.csl",
-    "springer":  "springer-basic-author-date.csl",
-    "apsa":      "american-political-science-association.csl",
+    "ieee":      "csl_ieee",
+    "apa":       "csl_apa",
+    "chicago":   "csl_chicago_author_date",
+    "harvard":   "csl_harvard_cite_them_right",
+    "mla":       "csl_modern_language_association",
+    "acs":       "csl_american_chemical_society",
+    "ama":       "csl_american_medical_association",
+    "vancouver": "csl_elsevier_vancouver",
+    "nature":    "csl_nature",
+    "science":   "csl_science",
+    "asce":      "csl_american_society_of_civil_engineers",
+    "elsevier":  "csl_elsevier_harvard",
+    "springer":  "csl_springer_basic_author_date",
+    "apsa":      "csl_american_political_science_association",
 }
 DEFAULT_CSL_STYLE = "ieee"
 
@@ -141,21 +143,17 @@ def _resolve_csl(
     """Resolve a YAML ``citation-style:`` value to a .csl file.
 
     Accepts a short name (``ieee`` / ``apa`` / ``chicago``) that maps to
-    a bundled stylesheet, a relative path to a ``.csl`` next to the
-    document, or an absolute path. ``None`` or empty selects the bundled
-    default (IEEE).
+    a stylesheet ePy Docs publishes, a relative path to a ``.csl`` next to the
+    document, or an absolute path. ``None`` or empty selects the default
+    (IEEE). A short name is resolved through ePy Docs, the owner.
+
+    Raises:
+        BridgeUnavailableError: A short name was asked and ePy Docs
+            cannot be reached.
     """
     key = (csl_value or DEFAULT_CSL_STYLE).strip().lower()
     if key in CSL_STYLES:
-        try:
-            anchor = resources.files("epy_slides._config._citations")
-            target = anchor.joinpath(CSL_STYLES[key])
-            with resources.as_file(target) as path:
-                if Path(path).is_file():
-                    return Path(path)
-        except (FileNotFoundError, ModuleNotFoundError):
-            return None
-        return None
+        return docs_asset(CSL_STYLES[key])
     return _resolve_doc_path(csl_value or "", base_dir)
 
 
@@ -186,8 +184,9 @@ def _citation_options(
     )
     if csl_path is None:
         return bib_path, None
-    if csl_path.stem in citation_style_names():
-        return bib_path, csl_path.stem
+    style_id = csl_path.stem.removeprefix("csl_").replace("_", "-")
+    if style_id in citation_style_names():
+        return bib_path, style_id
     return bib_path, csl_path
 
 

@@ -1,7 +1,0 @@
-{
-  "manifest_id": "citation_styles",
-  "version": "1.0.0",
-  "description": "Bundled CSL citation styles.",
-  "audit_status": "n_a",
-  "styles": ["american-chemical-society.csl", "american-medical-association.csl", "american-political-science-association.csl", "american-society-of-civil-engineers.csl", "apa.csl", "chicago-author-date.csl", "elsevier-harvard.csl", "elsevier-vancouver.csl", "harvard-cite-them-right.csl", "ieee.csl", "modern-language-association.csl", "nature.csl", "science.csl", "springer-basic-author-date.csl"]
-}

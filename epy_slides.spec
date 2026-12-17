@@ -41,7 +41,6 @@ hiddenimports += collect_submodules("pygments")
 # these packages dynamically; PyInstaller cannot detect that statically.
 hiddenimports += [
     "epy_slides._config",
-    "epy_slides._config._citations",
     "epy_slides._config._catalogs",
     "epy_slides._config._settings",
     "epy_slides._config._media",
