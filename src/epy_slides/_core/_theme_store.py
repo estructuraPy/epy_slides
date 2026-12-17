@@ -44,7 +44,7 @@ from typing import Any
 from epy_export.epy_suite_connect import (
     UserTheme,
     read_theme_file,
-    theme_palette,
+    stored_palette,
 )
 
 from epy_slides._core import _epyson
@@ -169,10 +169,7 @@ class SlidesThemeStore:
 
     def palette(self, theme_id: str) -> dict[str, str]:
         """Return the eight colours of ``theme_id``."""
-        stored = self.stored(theme_id)
-        if stored is not None:
-            return dict(stored.palette)
-        return dict(theme_palette(theme_id))
+        return stored_palette(self.stored(theme_id), theme_id)
 
     def document_layout(self, theme_id: str) -> str:
         """Return the identity whose treatment ``theme_id`` carries."""

@@ -32,6 +32,7 @@ from epy_export import (
     load_backend,
     render,
 )
+from epy_export.epy_suite_connect import read_identity
 
 ENGINE_ID = "docs"
 """The engine this bridge speaks for, as the shared catalogue names it."""
@@ -101,6 +102,25 @@ class LayoutIdentity:
     fonts: Mapping[str, FontFiles]
 
 
+def _identity_door(layout_id: str) -> Any:
+    """Load the identity door of ePy Docs, naming the identity wanted.
+
+    Raises:
+        BridgeUnavailableError: Naming what is missing, when ePy Docs
+            cannot be reached.
+    """
+    try:
+        return load_backend(
+            IDENTITY_DOOR, why="read the slide identity (layout and fonts)"
+        )
+    except BackendUnavailableError as err:
+        raise BridgeUnavailableError(
+            f"ePy Docs is required: it is the only owner of the slide "
+            f"identities and {layout_id!r} cannot be read without it "
+            f"({err}). Install epy_docs, or run inside ePy Studio."
+        ) from err
+
+
 def load_identity(layout_id: str) -> LayoutIdentity:
     """Read one identity from ePy Docs, the only owner of the layouts.
 
@@ -114,23 +134,9 @@ def load_identity(layout_id: str) -> LayoutIdentity:
         BridgeUnavailableError: Naming what is missing, when ePy Docs
             cannot be reached.
     """
-    try:
-        door = load_backend(
-            IDENTITY_DOOR, why="read the slide identity (layout and fonts)"
-        )
-    except BackendUnavailableError as err:
-        raise BridgeUnavailableError(
-            f"ePy Docs is required: it is the only owner of the slide "
-            f"identities and {layout_id!r} cannot be read without it "
-            f"({err}). Install epy_docs, or run inside ePy Studio."
-        ) from err
-    layout = door.load_layout(layout_id)
-    resolved = door.resolve_fonts(layout)
-    fonts = {
-        role: FontFiles(family=font.family, faces=dict(font.faces))
-        for role, font in resolved.roles.items()
-    }
-    return LayoutIdentity(layout_id=layout_id, layout=layout, fonts=fonts)
+    return read_identity(
+        _identity_door(layout_id), layout_id, LayoutIdentity, FontFiles
+    )
 
 
 def list_document_types() -> list[str]:

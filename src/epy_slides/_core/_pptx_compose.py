@@ -27,8 +27,9 @@ from pathlib import Path
 from typing import Any
 from xml.etree import ElementTree as ET
 
+from epy_export.epy_suite_connect import chrome_blend
+
 from epy_slides._core import _slide_types, _treatments
-from epy_slides._core._epyson import _mix
 from epy_slides._core._pptx_polish import ensure_declared_ns
 from epy_slides._core._themes_base import Theme
 
@@ -615,7 +616,7 @@ def _mark_colour(theme: Theme, role: str, params: dict[str, Any]) -> str:
     toward the page by the treatment's ``highlight_mix`` keeps the visual
     weight of the two close.
     """
-    blended = _mix(
+    blended = chrome_blend(
         theme.roles[role], theme.roles["page"], float(params["highlight_mix"])
     )
     return blended.lstrip("#").upper()

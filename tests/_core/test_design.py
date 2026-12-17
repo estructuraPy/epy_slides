@@ -1,11 +1,14 @@
 from __future__ import annotations
 
+import pytest
+
 from epy_slides._core import _themes as themes
 from epy_slides._core._design import (
     DESIGN_BLOCK_LABELS,
     DESIGN_BLOCKS,
     DISCLOSURE_KINDS,
     DISCLOSURE_PRESETS,
+    DesignBlockError,
     design_block,
     design_css,
     disclosure_block,
@@ -35,9 +38,9 @@ def test_every_block_has_label_skeleton_and_token():
         assert token in skeleton
 
 
-def test_design_block_unknown_falls_back_to_card():
-    skeleton, _ = design_block("does-not-exist")
-    assert ".card" in skeleton
+def test_an_unknown_design_block_is_refused_by_name():
+    with pytest.raises(DesignBlockError, match="does-not-exist"):
+        design_block("does-not-exist")
 
 
 def test_design_css_defines_component_selectors():
@@ -76,9 +79,8 @@ def test_disclosure_presets_render_a_disclosure_block():
         skeleton, token = disclosure_block(kind)
         assert "{.disclosure}" in skeleton
         assert token in skeleton
-    # Unknown kinds fall back to the AI-use disclosure.
-    skeleton, _ = disclosure_block("nope")
-    assert "{.disclosure}" in skeleton
+    with pytest.raises(DesignBlockError, match="nope"):
+        disclosure_block("nope")
 
 
 def test_the_big_figure_follows_the_identitys_declared_scale():

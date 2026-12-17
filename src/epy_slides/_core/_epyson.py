@@ -17,8 +17,22 @@ from pathlib import Path
 from typing import Any
 
 from epy_export.epy_suite_connect import (
+    apply_qt_palette,
+    chrome_is_dark,
+    identity_colours,
+    identity_theme_vars,
     list_user_theme_files,
+    themed_qss,
     write_user_theme_json,
+)
+from epy_export.epy_suite_connect import (
+    chrome_contrast_text as _contrast_text,
+)
+from epy_export.epy_suite_connect import (
+    chrome_hex_to_rgb as _hex_to_rgb,
+)
+from epy_export.epy_suite_connect import (
+    chrome_rgb_to_hex as _rgb_to_hex,
 )
 
 from epy_slides._core import _loader, _treatments
@@ -33,18 +47,6 @@ _EMBEDDED_ROLES = ("heading", "body", "table", "code")
 # ---------------------------------------------------------------- utils
 
 
-def _rgb_to_hex(arr: list[int] | tuple[int, int, int]) -> str:
-    """Convert an ``[r, g, b]`` triplet (0-255 ints) to ``#RRGGBB``."""
-    r, g, b = (int(arr[0]), int(arr[1]), int(arr[2]))
-    return f"#{r:02X}{g:02X}{b:02X}"
-
-
-def _hex_to_rgb(hex_color: str) -> tuple[int, int, int]:
-    """Convert ``#RRGGBB`` to an ``(r, g, b)`` int triplet."""
-    h = hex_color.lstrip("#")
-    return (int(h[0:2], 16), int(h[2:4], 16), int(h[4:6], 16))
-
-
 def _coerce_hex(value: str | list[int] | tuple[int, int, int]) -> str:
     """Return ``#RRGGBB`` from a hex string or an ``[r, g, b]`` triplet."""
     if isinstance(value, str):
@@ -52,60 +54,20 @@ def _coerce_hex(value: str | list[int] | tuple[int, int, int]) -> str:
     return _rgb_to_hex(value)
 
 
-def _mix(c1: str, c2: str, t: float) -> str:
-    """Linear blend: ``t=0`` is ``c1``, ``t=1`` is ``c2``.
-
-    Args:
-        c1: Source hex color.
-        c2: Target hex color.
-        t: Blend weight toward ``c2`` in [0, 1].
-
-    Returns:
-        Blended ``#RRGGBB`` hex string.
-    """
-    r1, g1, b1 = _hex_to_rgb(c1)
-    r2, g2, b2 = _hex_to_rgb(c2)
-    r = int(r1 + (r2 - r1) * t)
-    g = int(g1 + (g2 - g1) * t)
-    b = int(b1 + (b2 - b1) * t)
-    return f"#{r:02X}{g:02X}{b:02X}"
-
-
-def _lighten(c: str, t: float) -> str:
-    """Mix ``c`` toward white by factor ``t`` in [0, 1]."""
-    return _mix(c, "#FFFFFF", t)
-
-
-def _darken(c: str, t: float) -> str:
-    """Mix ``c`` toward black by factor ``t`` in [0, 1]."""
-    return _mix(c, "#000000", t)
-
-
-def _is_dark(c: str) -> bool:
-    """Return True if ``c`` has WCAG relative luminance below 0.5."""
-    r, g, b = (v / 255 for v in _hex_to_rgb(c))
-    return (0.2126 * r + 0.7152 * g + 0.0722 * b) < 0.5
-
-
 def is_dark(color: str | list[int] | tuple[int, int, int] | None) -> bool:
     """Return True when ``color`` reads as a dark background.
 
-    Public, defensive wrapper over :func:`_is_dark`. Accepts a ``#RRGGBB``
-    string or an ``[r, g, b]`` triplet; an unparseable or missing value is
-    treated as light (returns False) so callers can pass raw theme values
-    without guarding.
+    Public, defensive wrapper over :func:`chrome_is_dark`. Accepts a
+    ``#RRGGBB`` string or an ``[r, g, b]`` triplet; an unparseable or
+    missing value is treated as light (returns False) so callers can pass
+    raw theme values without guarding.
     """
     if not color:
         return False
     try:
-        return _is_dark(_coerce_hex(color))
+        return chrome_is_dark(_coerce_hex(color))
     except (ValueError, IndexError, TypeError):
         return False
-
-
-def _contrast_text(bg_hex: str) -> str:
-    """Pick black or white text for ``bg_hex`` using WCAG luminance."""
-    return "#000000" if not _is_dark(bg_hex) else "#FFFFFF"
 
 
 # ---------------------------------------------------------------- load
@@ -144,23 +106,6 @@ def _callout_vars(callouts: dict[str, Any]) -> dict[str, str]:
 _CALLOUT_KINDS = ("note", "tip", "warning", "important", "caution")
 
 
-def _identity_callouts(
-    callouts: Any, page: str
-) -> dict[str, str]:
-    """Derive per-callout colours from an identity's callout block.
-
-    The border is the owner's colour for the kind; the background is that
-    colour thinned toward the page by the owner's ``fill_alpha``.
-    """
-    alpha = float(callouts["fill_alpha"])
-    out: dict[str, str] = {}
-    for kind in _CALLOUT_KINDS:
-        colour = _rgb_to_hex(callouts["colors"][kind])
-        out[f"callout-{kind}-border"] = colour
-        out[f"callout-{kind}-bg"] = _mix(colour, page, 1.0 - alpha)
-    return out
-
-
 def _embedded_faces(identity: docs_bridge.LayoutIdentity) -> tuple[
     FontFace, ...
 ]:
@@ -180,79 +125,12 @@ def _embedded_faces(identity: docs_bridge.LayoutIdentity) -> tuple[
     )
 
 
-def theme_from_identity(identity: docs_bridge.LayoutIdentity) -> Theme:
-    """Build a :class:`Theme` from one identity read from its owner."""
-    layout = identity.layout
-    pal = layout["palette"]
-    c = {
-        name: _rgb_to_hex(value)
-        for name, value in pal.items()
-        if name != "series"
-    }
-    page = c["page"]
-    ink = c["ink"]
-    scale = layout["type_scale"]
-    heads = layout["headings"]
-    fonts = identity.fonts
-    weights = _treatments.weight_names()
-
-    def stack(role: str) -> str:
-        return f'"{fonts[role].family}"'
-
-    css_vars: dict[str, str] = {
-        "fg": ink,
-        "fg-muted": c["ink_muted"],
-        "bg": page,
-        "bg-soft": c["code_fill"],
-        "bg-stripe": c["table_stripe"],
-        "bg-quote": c["code_fill"],
-        "border": c["table_rule"],
-        "border-soft": c["rule"],
-        "link": c["link"],
-        "link-hover": c["h2"],
-        "mark-bg": c["accent"],
-        "kbd-bg": c["code_fill"],
-        "heading-color": c["h1"],
-        "heading-rule": c["accent"],
-        "quote-rule": c["link"],
-        "table-header-bg": c["table_head_fill"],
-        "table-header-text": c["table_head_ink"],
-        "code-bg": c["code_fill"],
-        "code-fg": c["code_ink"],
-        "font-family-text": stack("body"),
-        "font-family-headings": stack("heading"),
-        "font-family-table": stack("table"),
-        "font-family-code": stack("code"),
-        "body-size": f"{float(scale['body']['size_pt']):g}pt",
-        "body-weight": weights["regular"],
-        "caption-size": f"{float(scale['caption']['size_pt']):g}pt",
-    }
-    for level in ("h1", "h2", "h3", "h4"):
-        css_vars[f"{level}-size"] = (
-            f"{float(scale[level]['size_pt']):g}pt"
-        )
-        css_vars[f"{level}-weight"] = weights[heads[level]["weight"]]
-    css_vars.update(_identity_callouts(layout["callouts"], page))
-
-    qt_palette: dict[str, str] = {
-        "Window": page,
-        "WindowText": ink,
-        "Base": page,
-        "AlternateBase": c["code_fill"],
-        "Text": ink,
-        "PlaceholderText": c["ink_muted"],
-        "Button": c["code_fill"],
-        "ButtonText": ink,
-        "Highlight": c["link"],
-        "HighlightedText": _contrast_text(c["link"]),
-        "ToolTipBase": ink,
-        "ToolTipText": page,
-        "Link": c["link"],
-        "LinkVisited": c["h2"],
-    }
-    roles = {
-        "page": page,
-        "ink": ink,
+def _slide_roles(layout: Any) -> dict[str, str]:
+    """Return the colour roles slide shapes are painted from."""
+    c = identity_colours(layout)
+    return {
+        "page": c["page"],
+        "ink": c["ink"],
         "muted": c["ink_muted"],
         "primary": c["h1"],
         "secondary": c["h2"],
@@ -260,12 +138,19 @@ def theme_from_identity(identity: docs_bridge.LayoutIdentity) -> Theme:
         "soft": c["code_fill"],
         "rule": c["rule"],
     }
+
+
+def theme_from_identity(identity: docs_bridge.LayoutIdentity) -> Theme:
+    """Build a :class:`Theme` from one identity read from its owner."""
+    built = identity_theme_vars(
+        identity.layout, identity.fonts, _treatments.weight_names()
+    )
     return Theme(
         id=identity.layout_id,
         display_name=identity.layout_id.replace("-", " ").title(),
-        qt_palette=qt_palette,
-        css_vars=css_vars,
-        roles=roles,
+        qt_palette=built.qt_palette,
+        css_vars=built.css_vars,
+        roles=_slide_roles(identity.layout),
         treatment=identity.layout_id,
         faces=_embedded_faces(identity),
     )
@@ -580,63 +465,7 @@ def load_all_themes() -> dict[str, Theme]:
 
 def apply_palette(app: Any, theme: Theme) -> None:
     """Apply ``theme.qt_palette`` to the running Qt application."""
-    from PySide6.QtGui import QColor, QFont, QPalette  # noqa: PLC0415
-
-    app.setStyle("Fusion")
-    # Fluent-style typography: a clean system sans for the chrome. The
-    # editor keeps its own monospace font (set explicitly per widget).
-    chrome_font = QFont("Segoe UI Variable Text")
-    if "segoe ui variable" not in chrome_font.family().lower():
-        chrome_font = QFont("Segoe UI")
-    chrome_font.setPointSize(10)
-    app.setFont(chrome_font)
-    palette = QPalette()
-    for role_name, hex_color in theme.qt_palette.items():
-        role = getattr(QPalette.ColorRole, role_name, None)
-        if role is None:
-            continue
-        palette.setColor(role, QColor(hex_color))
-    app.setPalette(palette)
-
-
-def _tonal_variants(
-    bg: str, accent: str, is_dark_theme: bool
-) -> dict[str, str]:
-    """Derive subtle tonal variants from ``bg`` and ``accent``.
-
-    Args:
-        bg: Window background hex color.
-        accent: Primary accent (link/highlight) hex color.
-        is_dark_theme: True when the palette background is dark.
-
-    Returns:
-        Dict with keys: bg_toolbar, bg_statusbar, bg_panel,
-        bg_menu, accent_soft, accent_strong, scrollbar_handle.
-    """
-    if is_dark_theme:
-        bg_toolbar = _lighten(bg, 0.08)
-        bg_statusbar = _darken(bg, 0.06)
-        bg_panel = _lighten(bg, 0.05)
-        bg_menu = _lighten(bg, 0.06)
-    else:
-        bg_toolbar = _darken(bg, 0.06)
-        bg_statusbar = _darken(bg, 0.04)
-        bg_panel = _darken(bg, 0.03)
-        bg_menu = _darken(bg, 0.02)
-
-    accent_soft = _mix(accent, bg, 0.82)
-    accent_strong = _mix(accent, bg, 0.55)
-    # Scrollbar handle: mid-tone between fg and bg
-    scrollbar_handle = _mix(accent, bg, 0.70)
-    return {
-        "bg_toolbar": bg_toolbar,
-        "bg_statusbar": bg_statusbar,
-        "bg_panel": bg_panel,
-        "bg_menu": bg_menu,
-        "accent_soft": accent_soft,
-        "accent_strong": accent_strong,
-        "scrollbar_handle": scrollbar_handle,
-    }
+    apply_qt_palette(app, theme.qt_palette)
 
 
 def qss_for(theme: Theme) -> str:
@@ -645,146 +474,9 @@ def qss_for(theme: Theme) -> str:
     Derives subtle tonal variants from the theme palette so each zone
     (toolbar, statusbar, menus, tabs, scrollbars) has a visibly distinct
     but harmonious tone.
+
+    Raises:
+        ThemeDeclarationError: Naming the theme and the palette role or
+            variable, when the theme leaves one out.
     """
-    p = theme.qt_palette
-    window = p.get("Window", "#ffffff")
-    text = p.get("WindowText", "#000000")
-    base = p.get("Base", window)
-    highlight = p.get("Highlight", "#0969da")
-    highlight_text = p.get("HighlightedText", "#ffffff")
-    border = theme.css_vars.get("border", "#cccccc")
-
-    # Fluent-style tones: flat surfaces, subtle neutral hover fills, with
-    # the accent reserved for the active tab, focus and default button.
-    subtle = _mix(text, window, 0.94)
-    subtle_strong = _mix(text, window, 0.88)
-    accent_tint = _mix(highlight, window, 0.86)
-    accent_tint_text = _contrast_text(accent_tint)
-    accent_hover = _darken(highlight, 0.12)
-    hairline = _mix(border, window, 0.55)
-    muted_text = _mix(text, window, 0.40)
-
-    return f"""
-    QMainWindow, QDialog {{ background: {window}; color: {text}; }}
-
-    QToolBar {{
-        background: {window}; color: {text};
-        border: 0; border-bottom: 1px solid {hairline};
-        spacing: 2px; padding: 6px 8px;
-    }}
-    QToolBar::separator {{
-        background: {hairline}; width: 1px; margin: 7px 6px;
-    }}
-    QToolButton {{
-        background: transparent; color: {text};
-        padding: 6px 12px; border-radius: 6px; border: none;
-    }}
-    QToolButton:hover {{ background: {subtle}; }}
-    QToolButton:pressed {{ background: {subtle_strong}; }}
-    QToolButton:checked {{
-        background: {accent_tint}; color: {accent_tint_text};
-    }}
-    QToolButton::menu-indicator {{ image: none; width: 0; }}
-
-    QMenuBar {{ background: {window}; color: {text}; border: 0; }}
-    QMenuBar::item {{
-        padding: 6px 10px; border-radius: 6px; background: transparent;
-    }}
-    QMenuBar::item:selected {{ background: {subtle}; }}
-
-    QMenu {{
-        background: {window}; color: {text};
-        border: 1px solid {hairline}; border-radius: 8px; padding: 6px;
-    }}
-    QMenu::item {{ padding: 6px 28px 6px 14px; border-radius: 6px; }}
-    QMenu::item:selected {{ background: {subtle}; }}
-    QMenu::separator {{
-        height: 1px; background: {hairline}; margin: 6px 10px;
-    }}
-
-    QTabWidget::pane {{
-        background: {base}; border: 1px solid {hairline};
-        border-radius: 8px;
-    }}
-    QTabBar {{ qproperty-drawBase: 0; }}
-    QTabBar::tab {{
-        background: transparent; color: {muted_text};
-        padding: 8px 16px; border: 0; margin-right: 2px;
-        border-top-left-radius: 8px; border-top-right-radius: 8px;
-    }}
-    QTabBar::tab:hover:!selected {{ background: {subtle}; color: {text}; }}
-    QTabBar::tab:selected {{
-        background: {base}; color: {text};
-        border-bottom: 2px solid {highlight};
-    }}
-
-    QPlainTextEdit, QTextEdit, QLineEdit, QListWidget,
-    QComboBox, QSpinBox, QDoubleSpinBox {{
-        background: {base}; color: {text};
-        border: 1px solid {hairline}; border-radius: 8px; padding: 6px 8px;
-        selection-background-color: {accent_tint}; selection-color: {text};
-    }}
-    QPlainTextEdit:focus, QTextEdit:focus, QLineEdit:focus,
-    QListWidget:focus, QComboBox:focus, QSpinBox:focus,
-    QDoubleSpinBox:focus {{ border: 1px solid {highlight}; }}
-    QComboBox::drop-down {{ border: 0; width: 22px; }}
-
-    QGroupBox {{
-        border: 1px solid {hairline}; border-radius: 8px;
-        margin-top: 10px; padding: 10px 8px 8px;
-    }}
-    QGroupBox::title {{
-        subcontrol-origin: margin; left: 10px; padding: 0 4px;
-        color: {muted_text};
-    }}
-    QCheckBox, QRadioButton, QLabel {{
-        color: {text}; background: transparent;
-    }}
-
-    QStatusBar {{
-        background: {window}; color: {muted_text};
-        border-top: 1px solid {hairline};
-    }}
-    QStatusBar::item {{ border: 0; }}
-
-    QSplitter::handle {{ background: transparent; }}
-    QSplitter::handle:hover {{ background: {subtle}; }}
-
-    QScrollBar:vertical {{
-        background: transparent; border: 0; width: 12px; margin: 0;
-    }}
-    QScrollBar:horizontal {{
-        background: transparent; border: 0; height: 12px; margin: 0;
-    }}
-    QScrollBar::handle:vertical, QScrollBar::handle:horizontal {{
-        background: {subtle_strong}; border-radius: 5px; margin: 3px;
-        min-height: 32px; min-width: 32px;
-    }}
-    QScrollBar::handle:hover {{ background: {muted_text}; }}
-    QScrollBar::add-line, QScrollBar::sub-line {{
-        background: transparent; border: 0; width: 0; height: 0;
-    }}
-    QScrollBar::add-page, QScrollBar::sub-page {{
-        background: transparent;
-    }}
-
-    QPushButton {{
-        background: {subtle}; color: {text};
-        border: 1px solid {hairline}; border-radius: 6px;
-        padding: 6px 16px;
-    }}
-    QPushButton:hover {{ background: {subtle_strong}; }}
-    QPushButton:pressed {{ background: {subtle_strong}; }}
-    QPushButton:default {{
-        background: {highlight}; color: {highlight_text};
-        border-color: {highlight};
-    }}
-    QPushButton:default:hover {{
-        background: {accent_hover}; border-color: {accent_hover};
-    }}
-
-    QToolTip {{
-        background: {window}; color: {text};
-        border: 1px solid {hairline}; border-radius: 6px; padding: 4px 8px;
-    }}
-    """
+    return themed_qss(theme.id, theme.qt_palette, theme.css_vars)
