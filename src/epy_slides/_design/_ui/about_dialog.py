@@ -6,8 +6,7 @@ organisation logos (ANM Ingenieria + estructuraPy).
 
 from __future__ import annotations
 
-import importlib.resources
-
+from epy_export.epy_suite_connect import load_branding_pixmap
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QPixmap
 from PySide6.QtWidgets import (
@@ -25,28 +24,8 @@ from epy_slides._core import _i18n as i18n
 
 
 def _load_branding_pixmap(name: str) -> QPixmap:
-    """Load a branding image by filename and return a QPixmap.
-
-    Reads bytes via ``importlib.resources`` so the image is accessible
-    both from a source install and from a frozen (zip-backed) build.
-
-    Args:
-        name: Filename inside ``epy_slides._config._media``,
-            e.g. ``"epy_slides.png"``.
-
-    Returns:
-        A :class:`~PySide6.QtGui.QPixmap` loaded from the embedded bytes.
-
-    Raises:
-        FileNotFoundError: the image is not bundled in ``_config/_media``.
-        ValueError: the bundled bytes are not a readable image.
-    """
-    pkg = importlib.resources.files("epy_slides._config._media")
-    data = (pkg / name).read_bytes()
-    pixmap = QPixmap()
-    if not pixmap.loadFromData(data):
-        raise ValueError(f"_config/_media/{name} is not a readable image")
-    return pixmap
+    """Load a branding image of this application by filename."""
+    return load_branding_pixmap("epy_slides._config._media", name)
 
 
 class AboutDialog(QDialog):

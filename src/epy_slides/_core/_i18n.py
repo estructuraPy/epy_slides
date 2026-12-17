@@ -13,6 +13,19 @@ from __future__ import annotations
 
 from collections.abc import Callable
 
+from epy_export.epy_suite_connect import (
+    i18n_is_change as is_change,
+)
+from epy_export.epy_suite_connect import (
+    i18n_lookup as lookup,
+)
+from epy_export.epy_suite_connect import (
+    i18n_notify_observers as notify_observers,
+)
+from epy_export.epy_suite_connect import (
+    i18n_translate_widget as translate_tree,
+)
+
 #: Supported languages: code -> endonym shown in the Language menu.
 LANGUAGES: dict[str, str] = {"en": "English", "es": "Español"}
 
@@ -501,19 +514,16 @@ _ES: dict[str, str] = {
 
 def tr(text: str) -> str:
     """Return ``text`` in the current language (English is the identity)."""
-    if _lang == "en":
-        return text
-    return _ES.get(text, text)
+    return lookup(text, _lang, _ES)
 
 
 def set_language(lang: str) -> None:
     """Switch the active language and relabel every registered widget."""
     global _lang
-    if lang not in LANGUAGES or lang == _lang:
+    if not is_change(lang, _lang, LANGUAGES):
         return
     _lang = lang
-    for callback in list(_observers):
-        callback()
+    notify_observers(_observers)
 
 
 def current_language() -> str:
@@ -531,39 +541,8 @@ def translate_widget(root) -> None:
 
     Reads the current language at call time, so it is meant to be called at
     the end of a modal dialog's ``__init__`` (dialogs are rebuilt each time
-    they open). Only strings present in ``_ES`` change; everything else —
-    user data, untranslated labels, rich content — passes through unchanged.
+    they open). Only strings present in ``_ES`` change; everything else
+    passes through unchanged.
     """
-    if _lang == "en":
-        return
-    from PySide6.QtWidgets import (
-        QAbstractButton,
-        QGroupBox,
-        QLabel,
-        QLineEdit,
-        QPlainTextEdit,
-    )
+    translate_tree(root, tr, _lang)
 
-    title = root.windowTitle()
-    if title:
-        root.setWindowTitle(tr(title))
-    for label in root.findChildren(QLabel):
-        text = label.text()
-        if text:
-            label.setText(tr(text))
-    for button in root.findChildren(QAbstractButton):
-        text = button.text()
-        if text:
-            button.setText(tr(text))
-    for box in root.findChildren(QGroupBox):
-        text = box.title()
-        if text:
-            box.setTitle(tr(text))
-    for field in root.findChildren(QLineEdit):
-        placeholder = field.placeholderText()
-        if placeholder:
-            field.setPlaceholderText(tr(placeholder))
-    for area in root.findChildren(QPlainTextEdit):
-        placeholder = area.placeholderText()
-        if placeholder:
-            area.setPlaceholderText(tr(placeholder))

@@ -41,6 +41,8 @@ import tarfile
 import textwrap
 from pathlib import Path
 
+from epy_export.epy_suite_connect import debian_package
+
 
 # ---------------------------------------------------------------------------
 # Configuration
@@ -114,78 +116,20 @@ import pypandoc as _pypandoc
 PYPANDOC_SRC = Path(_pypandoc.__file__).parent
 
 # ---------------------------------------------------------------------------
-# ar(5) helper — fixed 60-byte header format
+# ar(5) container and tar members: one writer, owned by epy_export
 # ---------------------------------------------------------------------------
-AR_MAGIC = b"!<arch>\n"
-
-def _ar_header(name: str, size: int, mode: int = 0o100644) -> bytes:
-    """Build one 60-byte ar member header."""
-    # Field widths: name(16) mtime(12) uid(6) gid(6) mode(8) size(10) fmag(2)
-    header = (
-        f"{name:<16}"      # file identifier, space-padded to 16
-        f"0           "    # mtime (12 chars)
-        f"0     "          # uid (6)
-        f"0     "          # gid (6)
-        f"{mode:<8o}"      # mode octal (8)
-        f"{size:<10}"      # size decimal (10)
-        "\x60\n"           # fmag (2)
-    )
-    encoded = header.encode("ascii")
-    assert len(encoded) == 60, f"ar header wrong length: {len(encoded)}"
-    return encoded
+AR_MAGIC = debian_package.AR_MAGIC
+_ar_header = debian_package.ar_header
+_ar_pad = debian_package.ar_pad
+_tar_add_data = debian_package.tar_add_data
+_tar_add_dir = debian_package.tar_add_dir
 
 
-def _ar_pad(data: bytes) -> bytes:
-    """Pad data to an even byte boundary (ar requires this)."""
-    if len(data) % 2 == 1:
-        return data + b"\n"
-    return data
-
-
-# ---------------------------------------------------------------------------
-# Tar helpers
-# ---------------------------------------------------------------------------
-
-def _tar_add_data(tf: tarfile.TarFile, arcname: str, data: bytes,
-                  mode: int = 0o644) -> None:
-    """Add raw bytes as a file entry in a TarFile."""
-    info = tarfile.TarInfo(name=arcname)
-    info.size = len(data)
-    info.mode = mode
-    tf.addfile(info, io.BytesIO(data))
-
-
-def _tar_add_dir(tf: tarfile.TarFile, arcname: str,
-                 mode: int = 0o755) -> None:
-    """Add a directory entry in a TarFile."""
-    info = tarfile.TarInfo(name=arcname)
-    info.type = tarfile.DIRTYPE
-    info.mode = mode
-    tf.addfile(info)
-
-
-def _tar_add_tree(tf: tarfile.TarFile, src_dir: Path,
-                  dst_prefix: str, skip_pycache: bool = True) -> None:
-    """Recursively add all files from src_dir into dst_prefix/.
-
-    ``epy_suite_connect/_packaging`` (this very build tooling, including its gitignored
-    ``dist/`` installer output) lives *inside* ``src/epy_slides`` and must
-    never be shipped as part of the installed package — same rule as the
-    wheel's ``force-exclude`` in ``pyproject.toml``.
-    """
-    for path in sorted(src_dir.rglob("*")):
-        if skip_pycache and ("__pycache__" in path.parts or
-                             path.suffix == ".pyc"):
-            continue
-        if path == PKG_ROOT or PKG_ROOT in path.parents:
-            continue
-        rel = path.relative_to(src_dir)
-        arcname = f"{dst_prefix}/{rel}".replace("\\", "/")
-        if path.is_dir():
-            _tar_add_dir(tf, arcname)
-        else:
-            data = path.read_bytes()
-            _tar_add_data(tf, arcname, data)
+def _tar_add_tree(
+    tf: tarfile.TarFile, src_dir: Path, dst_prefix: str
+) -> None:
+    """Add ``src_dir`` to ``tf``, leaving this folder's tooling out."""
+    debian_package.tar_add_tree(tf, src_dir, dst_prefix, skip=PKG_ROOT)
 
 
 # ---------------------------------------------------------------------------
@@ -413,41 +357,14 @@ def _build_data_tar(png_path: Path) -> bytes:
 
 
 # ---------------------------------------------------------------------------
-# ar writer
+# ar writer and verification
 # ---------------------------------------------------------------------------
+_write_ar = debian_package.write_ar
 
-def _write_ar(path: Path, members: list[tuple[str, bytes]]) -> None:
-    """Write an ar archive to path with the given (name, data) members."""
-    with open(path, "wb") as fh:
-        fh.write(AR_MAGIC)
-        for name, data in members:
-            fh.write(_ar_header(name, len(data)))
-            fh.write(_ar_pad(data))
-
-
-# ---------------------------------------------------------------------------
-# Verify
-# ---------------------------------------------------------------------------
 
 def _verify_deb(path: Path) -> None:
     """Read the ar archive back and print member names + sizes."""
-    print(f"\nVerification — ar members in {path.name}:")
-    with open(path, "rb") as fh:
-        magic = fh.read(8)
-        if magic != AR_MAGIC:
-            raise ValueError(f"Bad ar magic: {magic!r}")
-        while True:
-            header = fh.read(60)
-            if not header:
-                break
-            if len(header) < 60:
-                raise ValueError("Truncated ar header")
-            name = header[0:16].decode("ascii").rstrip()
-            size = int(header[48:58].decode("ascii").strip())
-            print(f"  {name:<20} {size:>10,} bytes")
-            # Skip content (+padding)
-            fh.read(size + (size % 2))
-    print("  (structure OK)")
+    print(debian_package.verify_deb(path))
 
 
 # ---------------------------------------------------------------------------

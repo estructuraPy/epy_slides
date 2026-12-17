@@ -16,7 +16,11 @@ Public API:
 
 from __future__ import annotations
 
-from epy_export.epy_suite_connect import appearance_label, identity_ids
+from epy_export.epy_suite_connect import (
+    appearance_label,
+    identity_ids,
+    pick_theme,
+)
 
 from epy_slides._core._epyson import (
     UserThemeError,
@@ -71,12 +75,9 @@ def get(theme_id: str | None) -> Theme:
     any registered theme. The function never raises so the GUI can
     boot even if every layout file is corrupt.
     """
-    if theme_id and theme_id in THEMES:
-        return THEMES[theme_id]
-    if DEFAULT_THEME_ID in THEMES:
-        return THEMES[DEFAULT_THEME_ID]
-    if THEMES:
-        return next(iter(THEMES.values()))
+    chosen = pick_theme(THEMES, theme_id, DEFAULT_THEME_ID)
+    if chosen is not None:
+        return chosen
     # Last resort: an empty theme. Lets the app boot without colours.
     return Theme(
         id="fallback",
