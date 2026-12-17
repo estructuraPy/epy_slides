@@ -9,7 +9,6 @@ from __future__ import annotations
 import argparse
 import importlib.resources
 import os
-import shutil
 import sys
 from pathlib import Path
 from typing import cast
@@ -17,19 +16,22 @@ from typing import cast
 from epy_export import ORGANIZATION, apply_chrome
 from epy_export.epy_suite_connect import (
     AppHeader,
+    EditorWindowMixin,
     FileAssociation,
     HandoffError,
     Label,
     ThemeController,
     WorkflowGuide,
     bibtex,
-    delete_template,
+    dispatch_cli,
     file_association,
     install_header,
-    list_templates,
+    load_manual_text,
     load_template,
     open_app,
     parse_front_matter,
+    run_register,
+    run_unregister,
     save_template,
     set_metadata_field,
 )
@@ -102,37 +104,8 @@ _GUIDE_STAGES = ((0, "Start"), (1, "Write"), (2, "Design"), (4, "Export"))
 
 
 def _load_manual_text(filename: str = "welcome.md") -> str:
-    """Load a bundled manual deck and resolve its image placeholders.
-
-    The manual ships as Markdown under ``_config/_templates/`` so it can be
-    edited freely. ``__EPY_LOGO__`` and ``__SHOT_*__`` placeholders are
-    replaced with ``file://`` URIs to bundled images so they render even
-    though the tab has no file path. The Spanish manual (``*_es``)
-    resolves the ``*_es.png`` screenshot variants.
-
-    Raises:
-        FileNotFoundError: the manual or one of its images is not bundled;
-            the message names the missing file.
-    """
-    text = (
-        importlib.resources.files("epy_slides._config._templates")
-        .joinpath(filename)
-        .read_text(encoding="utf-8")
-    )
-    is_es = Path(filename).stem.endswith("_es")
-    media = importlib.resources.files("epy_slides._config._media")
-    for placeholder, (is_shot, name) in _MANUAL_IMAGES.items():
-        if is_es and is_shot:
-            stem, _, ext = name.rpartition(".")
-            name = f"{stem}_es.{ext}"
-        image = media.joinpath(name)
-        if not image.is_file():
-            raise FileNotFoundError(
-                f"manual {filename} needs the bundled image {name}, which "
-                f"is missing from epy_slides/_config/_media"
-            )
-        text = text.replace(placeholder, Path(str(image)).resolve().as_uri())
-    return text
+    """Load a bundled manual deck and resolve its image placeholders."""
+    return load_manual_text("epy_slides", filename, _MANUAL_IMAGES)
 
 
 #: Manual placeholder -> (is a screenshot with a Spanish twin, file name).
@@ -167,8 +140,13 @@ def demo_deck_path() -> Path:
     return target
 
 
-class SlideWindow(QMainWindow):
+class SlideWindow(EditorWindowMixin, QMainWindow):
     """Main window: a tab bar with one slide-deck editor per file."""
+
+    _app_name = APP_NAME
+    _extensions = SUPPORTED_EXTENSIONS
+    _i18n = i18n
+    _tab_class = MarkdownTab
 
     def __init__(self) -> None:
         """Build the tab widget, toolbar, menu, and welcome tab."""
@@ -363,59 +341,6 @@ class SlideWindow(QMainWindow):
             self.lang_actions[code] = act
         self.lang_group.triggered.connect(
             lambda action: self._set_language(action.data())
-        )
-
-    def _on_active_tab(self, fn_name: str, *args) -> None:
-        """Forward an action to the active tab if there is one."""
-        tab = self._current_tab()
-        if tab is None:
-            return
-        getattr(tab, fn_name)(*args)
-
-    def _build_format_actions(self) -> None:
-        """Create text-formatting actions (headings, bold/italic, ...)."""
-        self.heading_actions: list[QAction] = []
-        for level in range(1, 7):
-            act = QAction(
-                i18n.tr("Heading {level}").format(level=level),
-                self,
-            )
-            act.setShortcut(QKeySequence(f"Ctrl+{level}"))
-            act.triggered.connect(
-                lambda checked=False, lv=level: self._on_active_tab(
-                    "set_heading_level", lv
-                )
-            )
-            self.heading_actions.append(act)
-
-        self.act_no_heading = QAction("Remove heading", self)
-        self.act_no_heading.setShortcut(QKeySequence("Ctrl+0"))
-        self.act_no_heading.triggered.connect(
-            lambda: self._on_active_tab("set_heading_level", 0)
-        )
-
-        self.act_bold = QAction("Bold", self)
-        self.act_bold.setShortcut(QKeySequence("Ctrl+B"))
-        self.act_bold.triggered.connect(
-            lambda: self._on_active_tab("toggle_bold")
-        )
-
-        self.act_italic = QAction("Italic", self)
-        self.act_italic.setShortcut(QKeySequence("Ctrl+I"))
-        self.act_italic.triggered.connect(
-            lambda: self._on_active_tab("toggle_italic")
-        )
-
-        self.act_inline_code = QAction("Inline code", self)
-        self.act_inline_code.setShortcut(QKeySequence("Ctrl+E"))
-        self.act_inline_code.triggered.connect(
-            lambda: self._on_active_tab("toggle_inline_code")
-        )
-
-        self.act_link = QAction("Link...", self)
-        self.act_link.setShortcut(QKeySequence("Ctrl+K"))
-        self.act_link.triggered.connect(
-            lambda: self._on_active_tab("insert_link")
         )
 
     def _build_slide_actions(self) -> None:
@@ -675,40 +600,7 @@ class SlideWindow(QMainWindow):
         bar.addSeparator()
         bar.addAction(self.act_reload)
 
-    def _add_dropdown(self, bar: QToolBar, text: str, menu: QMenu) -> None:
-        """Add a popup-style QToolButton to ``bar`` that opens ``menu``."""
-        btn = QToolButton(self)
-        btn.setText(i18n.tr(text))
-        btn.setMenu(menu)
-        btn.setPopupMode(QToolButton.ToolButtonPopupMode.InstantPopup)
-        bar.addWidget(btn)
-        self._toolbar_buttons.append((btn, text))
-
     # --------------------------------------------- internationalization
-
-    def _capture_i18n(self) -> None:
-        """Snapshot the English text of every stable action/menu."""
-        self._tr_actions: dict[QAction, str] = {}
-        self._tr_menus: dict[QMenu, str] = {}
-        for obj in vars(self).values():
-            if isinstance(obj, QAction):
-                if obj.text():
-                    self._tr_actions[obj] = obj.text()
-            elif isinstance(obj, QMenu):
-                if obj.title():
-                    self._tr_menus[obj] = obj.title()
-            elif isinstance(obj, QActionGroup):
-                for act in obj.actions():
-                    if act.text():
-                        self._tr_actions[act] = act.text()
-            elif isinstance(obj, list):
-                for act in obj:
-                    if isinstance(act, QAction) and act.text():
-                        self._tr_actions[act] = act.text()
-            elif isinstance(obj, dict):
-                for act in obj.values():
-                    if isinstance(act, QAction) and act.text():
-                        self._tr_actions[act] = act.text()
 
     def _retranslate_ui(self) -> None:
         """Re-apply translations to every captured widget (live switch)."""
@@ -795,56 +687,6 @@ class SlideWindow(QMainWindow):
 
     # ----------------------------------------------- config templates
 
-    def _build_templates_menu(self) -> None:
-        """Build the Templates dropdown (save / apply / delete)."""
-        self.templates_menu = QMenu("&Templates", self)
-        self.act_save_template = QAction(
-            "Save current settings as template…", self
-        )
-        self.act_save_template.triggered.connect(self._save_template)
-        self.apply_template_menu = QMenu("Apply template", self)
-        self.delete_template_menu = QMenu("Delete template", self)
-        self.templates_menu.addAction(self.act_save_template)
-        self.templates_menu.addSeparator()
-        self.templates_menu.addMenu(self.apply_template_menu)
-        self.templates_menu.addMenu(self.delete_template_menu)
-        self.apply_template_menu.aboutToShow.connect(
-            self._populate_apply_template_menu
-        )
-        self.delete_template_menu.aboutToShow.connect(
-            self._populate_delete_template_menu
-        )
-
-    def _populate_apply_template_menu(self) -> None:
-        """Rebuild the Apply-template submenu from disk."""
-        menu = self.apply_template_menu
-        menu.clear()
-        names = list_templates(APP_NAME)
-        if not names:
-            placeholder = menu.addAction("(no templates saved)")
-            placeholder.setEnabled(False)
-            return
-        for name in names:
-            act = menu.addAction(name)
-            act.triggered.connect(
-                lambda _checked=False, n=name: self._apply_template(n)
-            )
-
-    def _populate_delete_template_menu(self) -> None:
-        """Rebuild the Delete-template submenu from disk."""
-        menu = self.delete_template_menu
-        menu.clear()
-        names = list_templates(APP_NAME)
-        if not names:
-            placeholder = menu.addAction("(no templates saved)")
-            placeholder.setEnabled(False)
-            return
-        for name in names:
-            act = menu.addAction(name)
-            act.triggered.connect(
-                lambda _checked=False, n=name: self._delete_template(n)
-            )
-
     def _save_template(self) -> None:
         """Capture the current appearance and save it under a name."""
         from PySide6.QtWidgets import QInputDialog  # noqa: PLC0415
@@ -913,23 +755,6 @@ class SlideWindow(QMainWindow):
             i18n.tr("Applied template: {name}").format(name=name), 3000
         )
 
-    def _delete_template(self, name: str) -> None:
-        """Delete a saved template after confirmation."""
-        choice = QMessageBox.question(
-            self,
-            i18n.tr("Delete template"),
-            i18n.tr("Delete template '{name}'?").format(name=name),
-            QMessageBox.StandardButton.Yes
-            | QMessageBox.StandardButton.No,
-            QMessageBox.StandardButton.No,
-        )
-        if choice != QMessageBox.StandardButton.Yes:
-            return
-        delete_template(APP_NAME, name)
-        self.statusBar().showMessage(
-            i18n.tr("Deleted template: {name}").format(name=name), 3000
-        )
-
     # ----------------------------------------------- presentation props
 
     def _edit_properties(self) -> None:
@@ -979,25 +804,6 @@ class SlideWindow(QMainWindow):
         cursor.select(cursor.SelectionType.Document)
         cursor.insertText(new_text)
         cursor.endEditBlock()
-
-    @staticmethod
-    def _localize_asset(tab: MarkdownTab, value: str) -> str:
-        """Copy a picked image into the deck's ``figures/`` directory.
-
-        Returns a project-relative path (``figures/<name>``) so the logo or
-        watermark travels with the deck and resolves in the preview and
-        every export. Values that are already relative, missing on disk, or
-        belong to an unsaved deck are returned unchanged.
-        """
-        src = Path(value)
-        if tab.path is None or not src.is_absolute() or not src.is_file():
-            return value
-        figures = tab.path.parent / "figures"
-        figures.mkdir(parents=True, exist_ok=True)
-        dst = figures / src.name
-        if src.resolve() != dst.resolve() and not dst.exists():
-            shutil.copy2(str(src), str(dst))
-        return f"figures/{dst.name}"
 
     # ----------------------------------------------- export helpers
 
@@ -1187,28 +993,9 @@ class SlideWindow(QMainWindow):
                 ).format(why=exc),
             )
 
-    def _open_manual(self, filename: str) -> None:
-        """Open a bundled manual deck (Help menu) in a new tab."""
-        try:
-            text = _load_manual_text(filename)
-        except FileNotFoundError:
-            QMessageBox.warning(
-                self,
-                i18n.tr("Manual unavailable"),
-                i18n.tr(
-                    "Could not load the bundled manual '{filename}'."
-                ).format(filename=filename),
-            )
-            return
-        existing = getattr(self, "_manual_tab", None)
-        if existing is not None and self.tabs.indexOf(existing) >= 0:
-            if not getattr(existing, "_dirty", False):
-                existing.set_initial_text(text, path=None)
-            self.tabs.setCurrentWidget(existing)
-            return
-        tab = self._create_tab()
-        tab.set_initial_text(text, path=None)
-        self._manual_tab = tab
+    def _manual_text(self, filename: str) -> str:
+        """Return the bundled manual deck ``filename``, images resolved."""
+        return _load_manual_text(filename)
 
     def _create_tab(self) -> MarkdownTab:
         """Instantiate a new tab and wire its signals."""
@@ -1221,17 +1008,6 @@ class SlideWindow(QMainWindow):
         index = self.tabs.addTab(tab, tab.title())
         self.tabs.setCurrentIndex(index)
         return tab
-
-    def _refresh_tab_title(self, tab: MarkdownTab) -> None:
-        """Update the tab label and window title for ``tab``."""
-        index = self.tabs.indexOf(tab)
-        if index < 0:
-            return
-        self.tabs.setTabText(index, tab.title())
-        if tab.path is not None:
-            self.tabs.setTabToolTip(index, str(tab.path))
-        if tab is self._current_tab():
-            self._update_window_title()
 
     def _update_window_title(self) -> None:
         """Reflect the current tab's title in the main window."""
@@ -1348,28 +1124,6 @@ class SlideWindow(QMainWindow):
         action.setText("Assistant")
         self.view_menu.addAction(action)
 
-    def _assistant_context(self) -> dict[str, object]:
-        """Return the active document context for the assistant."""
-        guide = self._guide_context()
-        tab = self._current_tab()
-        if tab is None:
-            return {
-                "title": "",
-                "document": "",
-                "selection": "",
-                "language": i18n.current_language(),
-                **guide,
-            }
-        cursor = tab.editor.textCursor()
-        return {
-            "title": tab.title(),
-            "document": tab.editor.toPlainText(),
-            "selection": cursor.selectedText().replace("\u2029", "\n"),
-            "language": i18n.current_language(),
-            "notes": str(tab.path) if tab.path is not None else "",
-            **guide,
-        }
-
     def _guide_context(self) -> dict[str, object]:
         """Return the declared guide, translated, for the assistant.
 
@@ -1387,17 +1141,6 @@ class SlideWindow(QMainWindow):
             ],
             "current_step": self.guide.current(),
         }
-
-    def _assistant_apply(self, text: str) -> bool:
-        """Replace the selection, or insert at the caret, with the proposal."""
-        tab = self._current_tab()
-        if tab is None:
-            return False
-        cursor = tab.editor.textCursor()
-        cursor.insertText(text)
-        tab.editor.setTextCursor(cursor)
-        tab.editor.setFocus()
-        return True
 
     def _current_tab(self) -> MarkdownTab | None:
         """Return the currently visible tab, if any."""
@@ -1458,41 +1201,9 @@ class SlideWindow(QMainWindow):
 
     def open_path(self, path: Path) -> None:
         """Open a Markdown document, or the Markdown inside a .zepy package."""
-        if path.suffix.lower() == ".zepy":
-            try:
-                from epy_export import zepy  # noqa: PLC0415
-
-                path = zepy.first_markdown(path)
-            except (OSError, ValueError) as exc:
-                QMessageBox.warning(self, APP_NAME, str(exc))
-                return
-        """Open ``path`` in a new tab, or focus the existing tab."""
-        if not path.is_file():
-            QMessageBox.warning(
-                self, APP_NAME,
-                i18n.tr("Not a file:\n{path}").format(path=str(path)),
-            )
+        target = self._open_document(path)
+        if target is None:
             return
-        path = path.resolve()
-        for i in range(self.tabs.count()):
-            existing = self.tabs.widget(i)
-            if (
-                isinstance(existing, MarkdownTab)
-                and existing.path is not None
-                and existing.path.resolve() == path
-            ):
-                self.tabs.setCurrentIndex(i)
-                return
-        target = self._current_tab()
-        if (
-            target is None
-            or target.path is not None
-            or target.dirty
-            or target.text().strip()
-        ):
-            target = self._create_tab()
-        target.load_file(path)
-        self._refresh_tab_title(target)
         meta = parse_front_matter(target.text())
         theme_id = meta.get("theme")
         if theme_id and theme_id in themes.THEMES:
@@ -1511,36 +1222,6 @@ class SlideWindow(QMainWindow):
             i18n.tr("Saved: {path}").format(path=str(tab.path)), 3000
         )
         return True
-
-    def _toggle_autosave(self, checked: bool) -> None:
-        """Persist the autosave choice and start or stop its timer."""
-        self._settings.setValue("autosave", "true" if checked else "false")
-        if checked:
-            self._autosave_timer.start()
-        else:
-            self._autosave_timer.stop()
-
-    def _autosave_current(self) -> None:
-        """Write the current tab when autosave is on and it is safe.
-
-        Goes through ``tab.save()`` and never ``_save_current``: a buffer
-        without a path returns ``False`` and nothing happens, whereas the
-        manual path falls back to a modal Save As dialog that would
-        interrupt the person typing.
-        """
-        if not self.act_autosave.isChecked():
-            return
-        if self._exports_in_flight > 0:
-            return
-        tab = self._current_tab()
-        if tab is None or not tab.dirty:
-            return
-        if not tab.save():
-            return
-        self._refresh_tab_title(tab)
-        self.statusBar().showMessage(
-            i18n.tr("Autosaved: {path}").format(path=str(tab.path)), 3000
-        )
 
     def _save_current_as(self) -> bool:
         """Prompt for a target path and write the current tab there."""
@@ -1585,60 +1266,9 @@ class SlideWindow(QMainWindow):
 
     # ------------------------------------------------ closing logic
 
-    def _confirm_close(self, tab: MarkdownTab) -> bool:
-        """Prompt how to handle a dirty tab. Returns False to abort."""
-        if not tab.dirty:
-            return True
-        name = tab.path.name if tab.path is not None else "untitled.md"
-        choice = QMessageBox.question(
-            self,
-            i18n.tr("Unsaved changes"),
-            i18n.tr(
-                "'{name}' has unsaved changes. Save before closing?"
-            ).format(name=name),
-            QMessageBox.StandardButton.Save
-            | QMessageBox.StandardButton.Discard
-            | QMessageBox.StandardButton.Cancel,
-            QMessageBox.StandardButton.Save,
-        )
-        if choice == QMessageBox.StandardButton.Save:
-            self.tabs.setCurrentWidget(tab)
-            return self._save_current()
-        return choice == QMessageBox.StandardButton.Discard
-
-    def _close_tab_at(self, index: int) -> None:
-        """Handle the close button on a specific tab."""
-        widget = self.tabs.widget(index)
-        if not isinstance(widget, MarkdownTab):
-            return
-        if not self._confirm_close(widget):
-            return
-        self.tabs.removeTab(index)
-        widget.cleanup_preview_tmp()
-        widget.deleteLater()
-        if self.tabs.count() == 0:
-            self._open_welcome_tab()
-
     def _close_current_tab(self) -> None:
         """Close the active tab via the ``Ctrl+W`` shortcut."""
         self._close_tab_at(self.tabs.currentIndex())
-
-    def closeEvent(self, event) -> None:  # noqa: N802
-        """Prompt to save every dirty tab, then release the previews."""
-        for i in range(self.tabs.count()):
-            widget = self.tabs.widget(i)
-            if isinstance(widget, MarkdownTab) and not self._confirm_close(
-                widget
-            ):
-                event.ignore()
-                return
-        # The window is going away: every tab hands its preview directory
-        # back while the web engine is still alive to release the file.
-        for i in range(self.tabs.count()):
-            widget = self.tabs.widget(i)
-            if isinstance(widget, MarkdownTab):
-                widget.cleanup_preview_tmp()
-        event.accept()
 
     # -------------------------------------------------- drag & drop
 
@@ -1646,14 +1276,6 @@ class SlideWindow(QMainWindow):
         """Accept drags that carry file URLs."""
         if event.mimeData().hasUrls():
             event.acceptProposedAction()
-
-    def dropEvent(self, event) -> None:  # noqa: N802
-        """Open every dropped Markdown/Quarto file in its own tab."""
-        for url in event.mimeData().urls():
-            path = Path(url.toLocalFile())
-            if path.suffix.lower() in SUPPORTED_EXTENSIONS:
-                self.open_path(path)
-
 
     # ----------------------------------------------- citations / bib
 
@@ -1811,22 +1433,7 @@ def _run_gui(files: list[str]) -> int:
 
 def _run_register(make_default: bool) -> int:
     """Register the app for ``.md`` / ``.qmd`` on Windows."""
-    try:
-        changes = file_association.register(
-            ASSOCIATION, make_default=make_default
-        )
-    except RuntimeError as exc:
-        print(f"error: {exc}", file=sys.stderr)
-        return 2
-    for line in changes:
-        print(line)
-    print(
-        f"\nDone. Right-click a .md / .markdown / .qmd file > Open with "
-        f"> {APP_NAME}."
-    )
-    if make_default:
-        file_association.open_default_apps_settings(ASSOCIATION)
-    return 0
+    return run_register(ASSOCIATION, make_default=make_default)
 
 
 def _run_set_default() -> int:
@@ -1843,17 +1450,7 @@ def _run_set_default() -> int:
 
 def _run_unregister() -> int:
     """Remove the file-association keys created by ``--register``."""
-    try:
-        changes = file_association.unregister(ASSOCIATION)
-    except RuntimeError as exc:
-        print(f"error: {exc}", file=sys.stderr)
-        return 2
-    if not changes:
-        print("Nothing to remove.")
-        return 0
-    for line in changes:
-        print(line)
-    return 0
+    return run_unregister(ASSOCIATION)
 
 
 def _build_parser() -> argparse.ArgumentParser:
@@ -1887,33 +1484,16 @@ def _build_parser() -> argparse.ArgumentParser:
     return parser
 
 
-def _ensure_utf8_streams() -> None:
-    """Force stdout/stderr to UTF-8 so non-ASCII help text works."""
-    import contextlib  # noqa: PLC0415
-
-    for stream in (sys.stdout, sys.stderr):
-        if stream is None:
-            continue
-        reconfigure = getattr(stream, "reconfigure", None)
-        if reconfigure is None:
-            continue
-        with contextlib.suppress(ValueError, OSError):
-            reconfigure(encoding="utf-8", errors="replace")
-
-
 def main(argv: list[str] | None = None) -> int:
     """Entry point for the ``epy_slides`` console script."""
-    _ensure_utf8_streams()
-    parser = _build_parser()
-    args = parser.parse_args(argv)
-
-    if args.unregister:
-        return _run_unregister()
-    if args.register:
-        return _run_register(make_default=args.as_default)
-    if args.set_default:
-        return _run_set_default()
-    return _run_gui(args.files)
+    return dispatch_cli(
+        argv,
+        parser=_build_parser(),
+        register=_run_register,
+        unregister=_run_unregister,
+        set_default=_run_set_default,
+        gui=_run_gui,
+    )
 
 
 # pragma below: module-run entrypoint; never imported as __main__ in tests.

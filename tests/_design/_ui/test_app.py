@@ -6,6 +6,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+from epy_export._ui import editor_window
 from epy_export.epy_suite_connect import bibtex
 from PySide6.QtCore import QMimeData, QPointF, QSettings, Qt, QUrl
 from PySide6.QtGui import QDropEvent, QPixmap
@@ -19,7 +20,6 @@ from epy_slides._design._ui.app import (
     SUPPORTED_EXTENSIONS,
     SlideWindow,
     _build_parser,
-    _ensure_utf8_streams,
     _load_manual_text,
     _run_gui,
     main,
@@ -652,25 +652,6 @@ def test_build_parser_flags():
     assert args.files == ["a.md"]
     assert args.register is True
     assert args.as_default is True
-
-
-def test_ensure_utf8_streams_runs():
-    _ensure_utf8_streams()  # must not raise
-
-
-def test_ensure_utf8_streams_handles_none_and_missing_reconfigure(
-    monkeypatch,
-):
-    import sys
-
-    class _NoReconfigure:
-        # A stream object without a ``reconfigure`` attribute.
-        pass
-
-    # stdout is None (skipped), stderr lacks reconfigure (also skipped).
-    monkeypatch.setattr(sys, "stdout", None)
-    monkeypatch.setattr(sys, "stderr", _NoReconfigure())
-    _ensure_utf8_streams()  # must not raise
 
 
 def test_on_active_tab_without_tab_is_noop(window_2, monkeypatch):
@@ -1963,7 +1944,7 @@ def test_delete_template_confirmed(window_4, monkeypatch):
     )
     deleted = {"name": None}
     monkeypatch.setattr(
-        app_module, "delete_template",
+        editor_window, "delete_template",
         lambda app, name: deleted.update(app=app, name=name),
     )
     window_4._delete_template("Old")
@@ -1977,7 +1958,7 @@ def test_delete_template_declined_is_noop(window_4, monkeypatch):
     )
     called = {"deleted": False}
     monkeypatch.setattr(
-        app_module, "delete_template",
+        editor_window, "delete_template",
         lambda *a: called.update(deleted=True),
     )
     window_4._delete_template("Old")
@@ -2438,7 +2419,7 @@ def test_show_about_execs_dialog(window_5, monkeypatch):
 
 
 def test_populate_apply_template_menu_empty(window_5, monkeypatch):
-    monkeypatch.setattr(app_module, "list_templates", lambda app: [])
+    monkeypatch.setattr(editor_window, "list_templates", lambda app: [])
     window_5._populate_apply_template_menu()
     # A disabled placeholder action is added when there are no templates.
     actions = window_5.apply_template_menu.actions()
@@ -2448,7 +2429,7 @@ def test_populate_apply_template_menu_empty(window_5, monkeypatch):
 
 def test_populate_apply_template_menu_lists_names(window_5, monkeypatch):
     monkeypatch.setattr(
-        app_module, "list_templates", lambda app: ["A", "B"]
+        editor_window, "list_templates", lambda app: ["A", "B"]
     )
     window_5._populate_apply_template_menu()
     texts = [a.text() for a in window_5.apply_template_menu.actions()]
@@ -2456,7 +2437,7 @@ def test_populate_apply_template_menu_lists_names(window_5, monkeypatch):
 
 
 def test_populate_delete_template_menu_empty(window_5, monkeypatch):
-    monkeypatch.setattr(app_module, "list_templates", lambda app: [])
+    monkeypatch.setattr(editor_window, "list_templates", lambda app: [])
     window_5._populate_delete_template_menu()
     actions = window_5.delete_template_menu.actions()
     assert len(actions) == 1
@@ -2465,7 +2446,7 @@ def test_populate_delete_template_menu_empty(window_5, monkeypatch):
 
 def test_populate_delete_template_menu_lists_names(window_5, monkeypatch):
     monkeypatch.setattr(
-        app_module, "list_templates", lambda app: ["One"]
+        editor_window, "list_templates", lambda app: ["One"]
     )
     window_5._populate_delete_template_menu()
     texts = [a.text() for a in window_5.delete_template_menu.actions()]

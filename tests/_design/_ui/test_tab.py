@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import types
+
 import pytest
 from epy_export.epy_suite_connect import DiagramInsertDialog, diagram_owner
 from PySide6.QtCore import QSettings
@@ -17,40 +19,6 @@ def tab(qapp):
     yield widget
     widget.cleanup_preview_tmp()
     widget.deleteLater()
-
-
-def test_popup_links_open_in_system_browser(qapp, monkeypatch):
-    """target=_blank navigation is handed to the OS browser."""
-    from PySide6.QtCore import QUrl
-    from PySide6.QtGui import QDesktopServices
-    from PySide6.QtWebEngineCore import QWebEnginePage
-
-    from epy_slides._design._ui import tab as tab_mod
-
-    opened: list[str] = []
-    monkeypatch.setattr(
-        QDesktopServices, "openUrl", lambda url: opened.append(url.toString())
-    )
-    page = tab_mod._ExternalOpenPage(None)
-    accepted = page.acceptNavigationRequest(
-        QUrl("https://example.test/deck"),
-        QWebEnginePage.NavigationType.NavigationTypeLinkClicked,
-        True,
-    )
-    assert accepted is False
-    assert opened == ["https://example.test/deck"]
-
-
-def test_preview_view_creates_external_page(qapp):
-    """CreateWindow returns the throwaway external-open page."""
-    from PySide6.QtWebEngineCore import QWebEnginePage
-
-    from epy_slides._design._ui import tab as tab_mod
-
-    view = tab_mod._PreviewView()
-    page = view.createWindow(QWebEnginePage.WebWindowType.WebBrowserTab)
-    assert isinstance(page, tab_mod._ExternalOpenPage)
-    view.deleteLater()
 
 
 def test_render_load_clears_history_flagged(tab):
@@ -349,6 +317,13 @@ class _FakeView:
 
     def page(self):
         return self._page
+
+    def setUrl(self, _url):  # noqa: N802 (Qt name)
+        """Accept the blank page the preview cleanup navigates to."""
+
+    def history(self):
+        """Return a history whose ``clear`` has nothing to clear."""
+        return types.SimpleNamespace(clear=lambda: None)
 
     def load(self, _url):
         slot = self.loadFinished.slot
