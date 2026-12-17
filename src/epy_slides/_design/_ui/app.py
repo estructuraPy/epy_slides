@@ -18,7 +18,6 @@ from epy_export.epy_suite_connect import (
     AppHeader,
     EditorWindowMixin,
     FileAssociation,
-    HandoffError,
     Label,
     ThemeController,
     WorkflowGuide,
@@ -28,12 +27,12 @@ from epy_export.epy_suite_connect import (
     install_header,
     load_manual_text,
     load_template,
-    open_app,
     parse_front_matter,
     run_register,
     run_unregister,
     save_template,
     set_metadata_field,
+    studio_launcher,
 )
 from PySide6.QtCore import QSettings, Qt, QTimer
 from PySide6.QtGui import QAction, QActionGroup, QIcon, QKeySequence
@@ -1404,11 +1403,6 @@ def _run_gui(files: list[str]) -> int:
     logo_pix = _load_branding_pixmap("epy_slides.png")
     app.setWindowIcon(QIcon(logo_pix))
     window = SlideWindow()
-    def _studio() -> None:
-        try:
-            open_app("epy_studio")
-        except HandoffError as exc:
-            QMessageBox.warning(window, "ePy Studio", str(exc))
 
     window.header = install_header(
         window,
@@ -1420,7 +1414,7 @@ def _run_gui(files: list[str]) -> int:
         / "epy_slides.png",
         guide_dock=getattr(window, "guide_dock", None),
         assistant_dock=getattr(window, "assistant_dock", None),
-        on_studio=_studio,
+        on_studio=studio_launcher(window),
         language=i18n.current_language(),
     )
     window.show()
