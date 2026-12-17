@@ -1,12 +1,21 @@
 from __future__ import annotations
 
+import plotly.graph_objects as go
+from epy_export.epy_suite_connect import (
+    expand_plotly,
+    figure_to_markdown,
+    has_plotly,
+    simplify_components_for_export,
+    strip_plotly_for_export,
+    uses_plotly,
+)
+
 from epy_slides._core._slide_md import (
     _heading_with_layout,
-    _stats_to_table,
     expand_for_pptx,
     expand_for_revealjs,
-    simplify_components_for_export,
 )
+from epy_slides._core._template import build_reveal_document
 
 STATS = """\
 :::: {.stats}
@@ -239,11 +248,6 @@ def test_expand_pptx_callout_with_nested_div():
     assert "after nested" in out
 
 
-def test_stats_to_table_empty_returns_empty_list():
-    # A stats block with no inner .stat divs yields no table at all.
-    assert _stats_to_table(["plain text", "no stats here"]) == []
-
-
 def test_simplify_stats_block_ignores_non_stat_lines():
     # Lines inside a .stats block that are not .stat divs are skipped, and a
     # block with no stats produces no table (the empty-numbers branch).
@@ -262,7 +266,7 @@ def test_simplify_cards_block_ignores_non_card_lines():
 
 def test_simplify_handles_unterminated_div():
     # A component fence that never closes is collected to end-of-input
-    # without raising (the loop-exhaustion branch in _collect_div).
+    # without raising (the loop-exhaustion branch in collect_fenced_div).
     src = "::: {.cards}\n::: {.card}\n#### Solo\nbody\n"
     out = simplify_components_for_export(src)
     assert "Solo" in out
@@ -329,3 +333,126 @@ def test_expand_pptx_background_image_carries_its_caption_block():
     )
     out = expand_for_pptx(src)
     assert "![A caption](figs/cover.png)" in out
+
+
+# ---------------------------------------------------------------------------
+# Plotly fences inside a deck (the fence handling itself lives in epy_export)
+# ---------------------------------------------------------------------------
+
+
+class _FakeFig:
+    """A minimal duck-typed figure — no plotly install needed."""
+
+    def to_json(self):
+        return '{"data": [{"type": "scatter", "y": [1, 2, 3]}], "layout": {}}'
+
+
+def test_figure_to_markdown_detected_by_uses_plotly():
+    """The emitted fence is recognised by the renderer's detector."""
+    assert uses_plotly(figure_to_markdown(_FakeFig()))
+
+
+def test_expand_for_revealjs_makes_interactive_div():
+    """A plotly fence becomes a live div + JSON script in a reveal deck."""
+    md = figure_to_markdown(
+        _FakeFig(), fallback="figs/twin.png", height="360px"
+    )
+    out = expand_for_revealjs(md)
+    assert 'class="epy-plotly"' in out
+    assert 'data-plotly-for="epy-plotly-0"' in out
+    assert 'style="height: 360px;"' in out
+    assert '"type": "scatter"' in out
+
+
+def test_expand_for_pptx_degrades_to_fallback_image():
+    """PowerPoint has no Plotly renderer, so the fence becomes the raster."""
+    md = figure_to_markdown(_FakeFig(), fallback="figs/twin.png")
+    out = expand_for_pptx(md)
+    assert "![](figs/twin.png)" in out
+    assert "epy-plotly" not in out
+
+
+def test_strip_plotly_for_export_uses_fallback():
+    """The static export helper substitutes the declared fallback image."""
+    md = figure_to_markdown(_FakeFig(), fallback="figs/twin.png")
+    assert "![](figs/twin.png)" in strip_plotly_for_export(md)
+
+
+def test_strip_plotly_for_export_without_fallback_shows_note():
+    """Without a declared fallback the export gets a placeholder note.
+
+    The note is italic text instead of a broken image reference.
+    """
+    md = figure_to_markdown(_FakeFig())
+    out = strip_plotly_for_export(md)
+    assert "Interactive figure — see the HTML edition." in out
+    assert "epy-plotly" not in out
+
+
+def test_expand_plotly_static_uses_fallback_image():
+    """A static export target (print/PPTX) swaps the fence for its raster.
+
+    fallback instead of the interactive div/script pair.
+    """
+    md = figure_to_markdown(_FakeFig(), fallback="figs/twin.png")
+    out = expand_plotly(md, static=True)
+    assert out.strip() == "![](figs/twin.png)"
+    assert "epy-plotly" not in out
+
+
+def test_expand_plotly_static_without_fallback_stays_interactive():
+    """Counter-example to the guard above: a fence with NO fallback must still.
+
+    degrade gracefully — it is left interactive (best effort) rather than
+    dropped, even when ``static=True``.
+    """
+    md = figure_to_markdown(_FakeFig())
+    out = expand_plotly(md, static=True)
+    assert 'class="epy-plotly"' in out
+
+
+def test_has_plotly_true_after_expand():
+    """After expansion, a figure's interactive div is detectable."""
+    md = figure_to_markdown(_FakeFig(), fallback="figs/twin.png")
+    out = expand_plotly(md)
+    assert has_plotly(out) is True
+
+
+def test_has_plotly_false_when_absent():
+    """Counter-example: plain markdown with no expanded figure is False."""
+    assert has_plotly("plain markdown, no figures here") is False
+
+
+def test_build_reveal_document_injects_bundle_and_init_when_plotly():
+    """With ``plotly=True`` the deck carries the engine, init and resize."""
+    doc = build_reveal_document(
+        body="<section>x</section>", base_dir=None, title="t", plotly=True,
+    )
+    assert "window._epy_init_plotly" in doc
+    assert "Plotly.newPlot" in doc
+    assert "window._epy_resize_plotly" in doc
+    assert (
+        "deck.on('slidechanged', function () "
+        "{ window._epy_resize_plotly(); });"
+    ) in doc
+
+
+def test_build_reveal_document_omits_plotly_when_absent():
+    """The ~3.5 MB bundle is inlined only when the deck uses a figure."""
+    with_p = build_reveal_document(
+        body="<section>x</section>", base_dir=None, title="t", plotly=True,
+    )
+    without = build_reveal_document(
+        body="<section>x</section>", base_dir=None, title="t", plotly=False,
+    )
+    assert "_epy_init_plotly" not in without
+    assert "_epy_resize_plotly" not in without
+    assert (len(with_p) - len(without)) > 3_000_000
+
+
+def test_real_plotly_figure_roundtrips_into_revealjs():
+    """A real Plotly figure serializes and expands into a reveal div."""
+    fig = go.Figure(go.Scatter(y=[1, 2, 3]))
+    out = expand_for_revealjs(figure_to_markdown(fig))
+    assert 'class="epy-plotly"' in out
+    assert "scatter" in out.lower()

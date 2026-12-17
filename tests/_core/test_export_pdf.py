@@ -612,18 +612,6 @@ def test_the_temporary_file_is_removed_when_it_can_be(tmp_path):
     assert not staged.exists()
 
 
-def test_scale_pdf_leaves_a_zero_width_page_alone(tmp_path):
-    from pypdf import PdfReader, PdfWriter
-
-    pdf = tmp_path / "flat.pdf"
-    writer = PdfWriter()
-    writer.add_blank_page(width=0, height=10)
-    with pdf.open("wb") as handle:
-        writer.write(handle)
-    _export_pdf._scale_pdf(pdf, 10.0)
-    assert float(PdfReader(str(pdf)).pages[0].mediabox.width) == 0.0
-
-
 @pytest.mark.parametrize(
     "absolute", [True, False], ids=["absolute", "missing"]
 )

@@ -20,7 +20,7 @@ from epy_export.epy_suite_connect import (
     bibtex,
     callout_template,
     diagram_owner,
-    find_labels,
+    next_label_suffix,
     parse_front_matter,
     set_metadata_field,
     snippet_template,
@@ -101,23 +101,6 @@ _CAPTURE_POS_JS = (
     "  return '';"
     "})()"
 )
-
-
-def next_label_suffix(text: str, kind: str) -> str:
-    """Return the next sequential integer suffix for ``kind`` labels.
-
-    Scans Quarto labels of the given kind in ``text`` (``fig`` / ``tbl`` /
-    ``eq``) and returns ``str(max + 1)``, or ``"1"`` when none exist. Kept
-    module-level so it is unit-testable without a widget instance.
-    """
-    labels = find_labels(text)
-    prefix = f"{kind}-"
-    ints = [
-        int(label.name[len(prefix):])
-        for label in labels
-        if label.kind == kind and label.name[len(prefix):].isdigit()
-    ]
-    return str(max(ints) + 1) if ints else "1"
 
 
 _RELEASE_TIMEOUT_MS = 1_000

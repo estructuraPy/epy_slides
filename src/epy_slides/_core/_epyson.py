@@ -16,6 +16,11 @@ import re
 from pathlib import Path
 from typing import Any
 
+from epy_export.epy_suite_connect import (
+    list_user_theme_files,
+    write_user_theme_json,
+)
+
 from epy_slides._core import _loader, _treatments
 from epy_slides._core._themes_base import FontFace, Theme
 from epy_slides.epy_suite_connect._adapters import docs_bridge
@@ -469,13 +474,13 @@ def migrate_user_theme(path: Path, treatment_id: str) -> None:
         )
     raw = _read_user_theme(path)
     raw["treatment"] = treatment_id
-    _loader.write_user_theme_json(path, raw)
+    write_user_theme_json(path, raw)
 
 
 def user_theme_ids() -> set[str]:
     """Return the ids of themes that live in the user directory."""
     ids: set[str] = set()
-    for path in _loader.list_user_theme_files(user_themes_dir()):
+    for path in list_user_theme_files(user_themes_dir()):
         raw = _read_user_theme(path)
         ids.add(raw.get("layout_name") or path.stem)
     return ids
@@ -494,7 +499,7 @@ def save_user_theme(payload: dict[str, Any]) -> str:
     payload = {**payload, "layout_name": layout_id}
     directory = user_themes_dir()
     directory.mkdir(parents=True, exist_ok=True)
-    _loader.write_user_theme_json(
+    write_user_theme_json(
         directory / f"{layout_id}.epyson", payload
     )
     return layout_id
@@ -565,7 +570,7 @@ def load_all_themes() -> dict[str, Theme]:
 
     # User-generated themes (override bundled ids of the same name).
     directory = user_themes_dir()
-    for path in _loader.list_user_theme_files(directory):
+    for path in list_user_theme_files(directory):
         theme = load_user_theme(path)
         discovered[theme.id] = theme
     return discovered

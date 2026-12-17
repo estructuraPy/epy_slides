@@ -22,6 +22,7 @@ from pathlib import Path
 # copies differed only in how much of the rule their docstring
 # wrote down; the accepted spellings were already the same.
 from epy_export import is_truthy
+from epy_export.epy_suite_connect import base_href
 
 from epy_slides._core import _slide_types, _treatments
 from epy_slides._core._epyson import is_dark
@@ -86,16 +87,6 @@ def _reveal_text(name: str) -> str:
         .joinpath(f"revealjs_{name}")
         .read_text(encoding="utf-8")
     )
-
-
-def _base_href(base_dir: Path | None) -> str:
-    """Build a ``<base>`` tag so relative images and links resolve."""
-    if base_dir is None:
-        return ""
-    uri = base_dir.resolve().as_uri()
-    if not uri.endswith("/"):
-        uri += "/"
-    return f'<base href="{uri}">'
 
 
 def normalize_aspect(value: str | None) -> str:
@@ -736,7 +727,7 @@ def build_reveal_document(
         '<html lang="en">\n'
         "<head>\n"
         '<meta charset="utf-8">\n'
-        f"{_base_href(base_dir)}\n"
+        f"{base_href(base_dir)}\n"
         f"<title>{html.escape(title)}</title>\n"
         "<style>\n"
         f"{reset_css}\n{reveal_css}\n{base_theme}\n"

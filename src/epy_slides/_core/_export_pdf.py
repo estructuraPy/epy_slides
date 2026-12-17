@@ -16,30 +16,6 @@ import epy_export
 from epy_slides._core._template import watermark_pdf_params
 
 
-def _scale_pdf(pdf_path: Path, target_width_in: float) -> None:
-    """Scale every page of ``pdf_path`` to ``target_width_in`` (vector-safe).
-
-    reveal sizes the print page to the 960 px deck, which Qt prints a touch
-    under the 16:9 PowerPoint size; the exact printed width also drifts a few
-    percent from the requested page layout. Scaling the finished *vector* PDF
-    to the target width (computed per page from its real media box, so the
-    drift is absorbed) keeps the text crisp and gives the deck the larger
-    widescreen sheet. The aspect ratio is preserved (one uniform scale).
-    """
-    from pypdf import PdfWriter  # noqa: PLC0415
-
-    target_pt = target_width_in * 72.0
-    # Clone (not reader -> fresh writer): a fresh PdfWriter drops the
-    # document catalog, killing link annotations' named destinations.
-    writer = PdfWriter(clone_from=str(pdf_path))
-    for page in writer.pages:
-        width_pt = float(page.mediabox.width)
-        if width_pt > 0:
-            page.scale_by(target_pt / width_pt)
-    with pdf_path.open("wb") as handle:
-        writer.write(handle)
-
-
 def _readiness_report(js: Callable[[str], object]) -> str:
     """Say which readiness signal never came up.
 
@@ -273,6 +249,6 @@ def render_deck_pdf(
         raise RuntimeError("PDF export failed (reveal/print did not complete)")
 
     if pdf_target_w is not None:
-        _scale_pdf(out_path, pdf_target_w)
+        epy_export.scale_pages_to_width(out_path, pdf_target_w)
 
     stamp_pdf(out_path, meta, base_dir=base_dir)

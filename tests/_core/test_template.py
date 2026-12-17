@@ -191,17 +191,6 @@ def test_build_reveal_document_base_href(tmp_path):
     assert "<base href=" in html
 
 
-def test_base_href_of_a_root_directory_is_not_given_a_second_slash(tmp_path):
-    from pathlib import Path
-
-    from epy_slides._core._template import _base_href
-
-    root = Path(tmp_path.anchor)
-    assert _base_href(root).endswith('/">')
-    assert "//\"" not in _base_href(root)
-    assert _base_href(None) == ""
-
-
 def test_title_slide_without_a_title_still_renders_the_other_fields():
     from epy_slides._core._template import _title_slide
 
