@@ -2965,3 +2965,64 @@ def test_closing_the_window_leaves_no_preview_directory(window, qapp) -> None:
     assert window.close()
     qapp.processEvents()
     assert not folder.exists()
+
+
+def test_design_block_picker_rejected_inserts_nothing(window_6, monkeypatch):
+    from epy_slides._design._ui import design_block_dialog as dbd
+
+    calls: list[tuple] = []
+    monkeypatch.setattr(
+        window_6,
+        "_on_active_tab",
+        lambda name, *args: calls.append((name, args)),
+    )
+    monkeypatch.setattr(
+        dbd.DesignBlockDialog, "exec",
+        lambda self: QDialog.DialogCode.Rejected,
+    )
+    window_6._open_design_block_picker()
+    assert calls == []
+
+
+def test_design_block_picker_accepted_inserts_the_chosen_kind(
+    window_6, monkeypatch
+):
+    from epy_slides._design._ui import design_block_dialog as dbd
+
+    calls: list[tuple] = []
+    monkeypatch.setattr(
+        window_6,
+        "_on_active_tab",
+        lambda name, *args: calls.append((name, args)),
+    )
+    monkeypatch.setattr(
+        dbd.DesignBlockDialog, "exec",
+        lambda self: QDialog.DialogCode.Accepted,
+    )
+    monkeypatch.setattr(
+        dbd.DesignBlockDialog, "selected_kind", lambda self: "callout"
+    )
+    window_6._open_design_block_picker()
+    assert calls == [("insert_design_block", ("callout",))]
+
+
+def test_edit_properties_with_a_theme_update_applies_the_theme(
+    window_6, monkeypatch
+):
+    from epy_slides._design._ui import presentation_properties_dialog as ppd
+
+    theme_id = next(iter(app_module.themes.THEMES))
+    window_6._current_tab().set_initial_text("## Slide\n")
+    applied: list[str] = []
+    monkeypatch.setattr(window_6, "_apply_theme", applied.append)
+    monkeypatch.setattr(
+        app_module.QDialog, "exec",
+        lambda self: QDialog.DialogCode.Accepted,
+    )
+    monkeypatch.setattr(
+        ppd.PresentationPropertiesDialog,
+        "updates",
+        lambda self: [("theme", theme_id, False)],
+    )
+    window_6._edit_properties()
+    assert applied == [theme_id]

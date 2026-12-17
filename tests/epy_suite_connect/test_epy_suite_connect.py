@@ -94,3 +94,15 @@ def test_door_rejects_an_unknown_name():
     missing = "not_a_published_name"
     with pytest.raises(AttributeError):
         getattr(door, missing)
+
+
+def test_the_version_history_is_the_one_epy_export_publishes():
+    import epy_export.epy_suite_connect as export_door
+
+    from epy_slides import epy_suite_connect as connect
+
+    assert connect.versions is export_door.kepy_versions
+    assert connect.content is export_door.kepy_content
+    assert connect.diff is export_door.kepy_diff
+    assert connect.restore is export_door.kepy_restore
+    assert connect.version_diff is export_door.kepy_version_diff

@@ -23,10 +23,15 @@ from typing import TYPE_CHECKING
 
 from ._studio import (
     StudioManifest,
+    content,
+    diff,
     launch_hint,
     manifest,
     register,
+    restore,
     unregister,
+    version_diff,
+    versions,
 )
 
 __all__ = [
@@ -36,7 +41,12 @@ __all__ = [
     "register",
     "SlideDeck",
     "StudioManifest",
+    "content",
+    "diff",
+    "restore",
     "unregister",
+    "version_diff",
+    "versions",
 ]
 
 if TYPE_CHECKING:
