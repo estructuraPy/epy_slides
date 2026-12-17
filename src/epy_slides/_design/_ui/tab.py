@@ -25,7 +25,17 @@ from epy_export.epy_suite_connect import (
     set_metadata_field,
     snippet_template,
 )
-from PySide6.QtCore import QMarginsF, QSizeF, Qt, QTimer, QUrl, Signal
+from PySide6.QtCore import (
+    QCoreApplication,
+    QElapsedTimer,
+    QEventLoop,
+    QMarginsF,
+    QSizeF,
+    Qt,
+    QTimer,
+    QUrl,
+    Signal,
+)
 from PySide6.QtGui import (
     QDesktopServices,
     QFont,
@@ -109,6 +119,8 @@ def next_label_suffix(text: str, kind: str) -> str:
     ]
     return str(max(ints) + 1) if ints else "1"
 
+
+_RELEASE_TIMEOUT_MS = 1_000
 
 class _ExternalOpenPage(QWebEnginePage):
     """Throwaway page that redirects any load to the system browser.
@@ -838,9 +850,36 @@ class MarkdownTab(QWidget):
         if isinstance(pos, str) and pos:
             self._last_pos = pos
 
+    def _remove_preview_dir(self, folder: Path) -> bool:
+        """Remove ``folder``, waiting for the web view to let go of its file.
+
+        A loaded page keeps ``preview.html`` open, and on Windows that file
+        cannot be deleted while it does. The view is sent to a blank page,
+        its history is cleared, and the removal is retried between
+        event-loop turns until it succeeds or ``_RELEASE_TIMEOUT_MS`` has
+        passed. Returns whether the directory is gone.
+        """
+        self.view.setUrl(QUrl("about:blank"))
+        self.view.history().clear()
+        clock = QElapsedTimer()
+        clock.start()
+        while True:
+            try:
+                shutil.rmtree(folder)
+            except FileNotFoundError:
+                return True
+            except OSError:
+                if clock.elapsed() >= _RELEASE_TIMEOUT_MS:
+                    return False
+                QCoreApplication.processEvents(
+                    QEventLoop.ProcessEventsFlag.AllEvents, 20
+                )
+            else:
+                return True
+
     def cleanup_preview_tmp(self) -> None:
         """Delete the temp dir backing the live preview (call on close)."""
         tmp = self._preview_tmp_dir
         if tmp is not None:
-            shutil.rmtree(tmp, ignore_errors=True)
+            self._remove_preview_dir(tmp)
             self._preview_tmp_dir = None
