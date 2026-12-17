@@ -49,14 +49,15 @@ def test_get_empty_when_no_default(monkeypatch):
     assert result.id in {"corporate", DEFAULT_THEME_ID}
 
 
-def test_get_last_resort_fallback(monkeypatch):
-    """With no themes at all, get() returns an empty fallback Theme."""
+def test_get_empty_catalogue_raises_named_error(monkeypatch):
+    """With no themes at all, get() raises and names the catalogue sources."""
     monkeypatch.setattr(themes, "THEMES", {})
     monkeypatch.setattr(themes, "DEFAULT_THEME_ID", "missing")
-    result = themes.get(None)
-    assert result.id == "fallback"
-    assert result.qt_palette == {}
-    assert result.css_vars == {}
+    with pytest.raises(themes.EmptyThemeCatalogueError) as err:
+        themes.get(None)
+    assert "catalogue is empty" in str(err.value)
+    assert "list_layouts" in str(err.value)
+    assert "user_themes_dir" in str(err.value)
 
 
 def test_reload_returns_same_dict_instance():
