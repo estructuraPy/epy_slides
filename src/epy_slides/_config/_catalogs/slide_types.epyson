@@ -347,7 +347,7 @@
       "centered": false,
       "regions": {
         "title": {"kind": "heading", "rect": [6, 4, 88, 14], "placeholder": "Slide title", "placeholder_es": "Título de la diapositiva", "match": "h2", "valign": "middle"},
-        "code": {"kind": "code", "rect": [6, 24, 88, 66], "placeholder": "code_here()", "placeholder_es": "codigo_aqui()", "align": "left", "valign": "middle", "scale": 1.35}
+        "code": {"kind": "code", "rect": [6, 24, 88, 66], "placeholder": "```python\ncode_here()\n```", "placeholder_es": "```python\ncodigo_aqui()\n```", "align": "left", "valign": "middle", "scale": 1.35}
       },
       "skeleton": "## @title@\n<!-- layout: code -->\n\n:::: {.comp}\n::: {.region .r-code}\n@code@\n:::\n::::\n"
     },

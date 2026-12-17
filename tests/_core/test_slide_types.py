@@ -109,3 +109,11 @@ def test_the_image_caption_skeleton_writes_a_picture() -> None:
 
 def test_process_steps_increment_the_step_counter() -> None:
     assert "counter-increment:epystep" in st.type_css()
+
+
+def test_the_code_slide_skeleton_is_a_fenced_block_in_both_languages():
+    from epy_slides._core import _slide_types as st
+
+    assert "```python\ncode_here()\n```" in st.skeleton("code")
+    spanish = st.skeleton("code", language="es")
+    assert "```python\ncodigo_aqui()\n```" in spanish
