@@ -10,6 +10,7 @@ from pathlib import Path
 from xml.etree import ElementTree as ET
 
 import pytest
+from epy_export.epy_suite_connect import markdown_to_pptx
 
 from epy_slides._core import _pptx_compose as compose
 from epy_slides._core import _slide_types as slide_types
@@ -499,20 +500,28 @@ def test_every_slide_part_of_every_identity_parses_as_xml(
         ET.fromstring(parts[name])  # raises ParseError on an unbound prefix
 
 
-def test_composing_declares_the_namespace_pandoc_leaves_out(
+def _without_inline_a14(path: Path) -> None:
+    """Rewrite a deck so its math uses ``a14:`` with no declaration."""
+    with zipfile.ZipFile(path) as archive:
+        entries = [(n, archive.read(n)) for n in archive.namelist()]
+    declaration = (
+        b' xmlns:a14="http://schemas.microsoft.com/office/'
+        b'drawing/2010/main"'
+    )
+    with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED) as out:
+        for name, data in entries:
+            out.writestr(name, data.replace(declaration, b""))
+
+
+def test_composing_declares_the_namespace_an_undeclared_writer_leaves_out(
     tmp_path: Path,
 ) -> None:
     """Composition itself repairs ``a14:`` math, before any fitting step."""
-    import pypandoc
-
     raw = tmp_path / "raw.pptx"
-    pypandoc.convert_text(
-        "## One\n\n$$x^2$$\n\n## Two\n\n| a |\n|---|\n| $y$ |\n",
-        to="pptx",
-        format="markdown+tex_math_dollars",
-        outputfile=str(raw),
-        extra_args=["--slide-level=2"],
+    markdown_to_pptx(
+        "## One\n\n$$x^2$$\n\n## Two\n\n| a |\n|---|\n| $y$ |\n", raw
     )
+    _without_inline_a14(raw)
     before = parts_of(raw)
     names = [n for n in before if re.fullmatch(r"ppt/slides/slide\d+\.xml", n)]
     assert any(b"a14:m" in before[n] for n in names)

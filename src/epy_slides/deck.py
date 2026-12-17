@@ -57,7 +57,7 @@ class SlideDeck:
         return out
 
     def to_pptx(self, path: str | Path) -> Path:
-        """Write a PowerPoint deck (Pandoc + the theme reference deck)."""
+        """Write a PowerPoint deck (the theme reference deck)."""
         from epy_slides._core._renderer import export_pptx  # noqa: PLC0415
 
         out = Path(path)

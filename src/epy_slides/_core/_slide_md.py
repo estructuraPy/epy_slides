@@ -1,4 +1,4 @@
-"""Slide-structured Markdown ↔ Pandoc transforms for epy_slides.
+"""Slide-structured Markdown transforms for epy_slides.
 
 One source format feeds three exporters. Slides are separated by level-2
 headings (``##``); a level-1 heading (``#``) is a section divider. Per-slide
@@ -7,11 +7,11 @@ layout is declared with an inert HTML comment directly under the heading::
     ## Market overview
     <!-- layout: two-column -->
 
-The comment is invisible to Pandoc, so a deck still renders even if these
-transforms are skipped. :func:`expand_for_revealjs` turns selected layouts
-into reveal ``<section>`` classes; :func:`expand_for_pptx` strips
-reveal-only constructs and rewrites callouts to blockquotes so the
-PowerPoint writer produces clean slides.
+The comment is invisible to the Markdown engine, so a deck still renders
+even if these transforms are skipped. :func:`expand_for_revealjs` turns
+selected layouts into reveal ``<section>`` classes;
+:func:`expand_for_pptx` strips reveal-only constructs and rewrites callouts
+to blockquotes so the PowerPoint writer produces clean slides.
 """
 
 from __future__ import annotations
@@ -85,7 +85,7 @@ def expand_for_revealjs(source: str) -> str:
 
     A ``<!-- layout: X -->`` comment that follows an ATX heading attaches
     ``.slide-X`` (and ``.center`` for centred layouts) to that heading so
-    Pandoc emits the class on the reveal ``<section>``. Orphan directives
+    the engine emits the class on the reveal ``<section>``. Orphan directives
     are dropped. Everything else passes through untouched.
     """
     source = expand_plotly(source)
@@ -129,7 +129,7 @@ _REGION_OPEN_RE = re.compile(
 def _grid_to_region_slides(type_id: str, inner: list[str]) -> list[str]:
     """Rewrite a grid slide's regions as PowerPoint scratch slides.
 
-    Pandoc's PowerPoint writer places two columns at most, so each region
+    The PowerPoint writer places two columns at most, so each region
     becomes a slide of its own whose title is a marker; the composer moves
     its shapes onto the slide before it (see ``_pptx_compose``).
     """
@@ -184,7 +184,7 @@ def _background_region_ahead(
 
 
 def expand_for_pptx(source: str) -> str:
-    """Prepare slide Markdown for Pandoc's PowerPoint writer.
+    """Prepare slide Markdown for the PowerPoint writer.
 
     Drops reveal-only constructs (layout hints, ``. . .`` pauses,
     ``background-*`` heading attributes), rewrites callouts to bold-titled
@@ -220,7 +220,7 @@ def expand_for_pptx(source: str) -> str:
             slide_type = _slide_types.get(layout_m.group("name"))
             grid_type = slide_type.id if slide_type.placement == "grid" else ""
             # A "section" divider is a ``##`` slide in the source (so reveal
-            # stays linear); promote it to ``#`` here so Pandoc's pptx writer
+            # stays linear); promote it to ``#`` here so the pptx writer
             # picks the native "Section Header" layout.
             if layout_m.group("name") == "section" and last_heading_idx >= 0:
                 hm = _heading_match(out[last_heading_idx])

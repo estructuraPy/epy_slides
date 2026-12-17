@@ -1471,7 +1471,7 @@ def test_export_pptx_reports_failure(window_3, tmp_path, monkeypatch):
     )
 
     def boom(*a, **k):
-        raise RuntimeError("pandoc exploded")
+        raise RuntimeError("export exploded")
 
     monkeypatch.setattr(app_module, "export_pptx", boom)
     warned = {"n": 0}

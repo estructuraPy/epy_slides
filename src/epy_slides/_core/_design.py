@@ -11,7 +11,7 @@ flowing document (``""`` / ``".doc-content "``).
 three sibling apps (slides, reports, paper) expose exactly the same insert
 options from one source of truth — only the output format differs.
 
-Markup vocabulary (Pandoc fenced divs / bracketed spans):
+Markup vocabulary (fenced divs / bracketed spans):
 
 * ``::: {.card} … :::`` — a bordered card; group several in ``::: {.cards}``.
 * ``::: {.stat}`` with ``**NUMBER**`` then a label — a big number with a

@@ -9,8 +9,12 @@ following third-party components, each governed by its own license.
 | Component | License | Notes |
 |---|---|---|
 | [Qt for Python (PySide6)](https://www.qt.io/qt-for-python) | LGPL-3.0 | Dynamically linked. The frozen distribution keeps the Qt shared libraries as separate files (PyInstaller onedir layout), so they can be replaced as required by the LGPL. Source: <https://code.qt.io/> |
-| [Pandoc](https://github.com/jgm/pandoc) | GPL-2.0-or-later | Distributed as a separate, unmodified executable (`pandoc.exe`) invoked as an external tool — mere aggregation, not a derived work. Source code: <https://github.com/jgm/pandoc> |
-| [pypandoc](https://github.com/JessicaTegner/pypandoc) | MIT | Python wrapper used to call Pandoc. |
+| [markdown-it-py](https://github.com/executablebooks/markdown-it-py) | MIT | Markdown parser of the in-process slide conversion (through `epy_export`). |
+| [mdit-py-plugins](https://github.com/executablebooks/mdit-py-plugins) | MIT | Footnote and definition-list extensions of that parser. |
+| [linkify-it-py](https://github.com/tsutsu3/linkify-it-py) | MIT | Bare-URL detection for that parser. |
+| [Pygments](https://pygments.org/) | BSD-2-Clause | Syntax highlighting of code blocks. |
+| [python-pptx](https://github.com/scanny/python-pptx) | MIT | Writes the exported PowerPoint deck. |
+| [python-docx](https://github.com/python-openxml/python-docx) | MIT | Office Math (equation) conversion shared with the Word writer of `epy_export`. |
 | [reveal.js](https://revealjs.com/) | MIT | Bundled HTML presentation framework; renders the live preview, the HTML export and the print-to-PDF source. |
 | [MathJax](https://www.mathjax.org/) | Apache-2.0 | Bundled; typesets LaTeX equations in the preview and every export. |
 | [pypdf](https://github.com/py-pdf/pypdf) | BSD-3-Clause | Reads and rewrites the exported PDF to stamp footers / page numbers. |

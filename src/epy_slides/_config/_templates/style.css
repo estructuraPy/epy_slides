@@ -48,7 +48,7 @@
     --h6-size: 12pt; --h6-weight: 600;
     --caption-size: 10pt;
 
-    /* Code (Pandoc / skylighting tokens) */
+    /* Code (highlight tokens of the Markdown engine) */
     --code-bg: #f6f8fa;
     --code-fg: #1f2328;
     --tok-kw: #07a;
@@ -504,7 +504,7 @@ body.paged .page-break::before {
 
 /* ---------- Footnotes ---------- */
 
-/* On screen (live preview) Pandoc's end-of-document footnote section is
+/* On screen (live preview) the end-of-document footnote section is
    shown as-is. For PDF export the Paged.js runner converts each footnote
    into a ``float: footnote`` and Paged.js places it at the foot of its
    page (see template._pagedjs_head); the end section is removed. This
@@ -513,7 +513,7 @@ body.paged .page-break::before {
     section.footnotes { display: none; }
 }
 
-/* ---------- CSL bibliography (Pandoc citeproc) ---------- */
+/* ---------- CSL bibliography (Markdown engine bibliography) ---------- */
 
 /* Each reference entry: number/label + text side by side. */
 div.csl-entry {

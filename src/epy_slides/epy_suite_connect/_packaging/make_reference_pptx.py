@@ -1,10 +1,10 @@
 """Generate per-theme PowerPoint reference decks from the epyson themes.
 
-Pandoc's ``pptx`` writer copies the master slide layouts, fonts and colours
-from a ``--reference-doc``. python-pptx's default template already carries
-the seven standard layouts Pandoc matches by name (Title Slide, Section
-Header, Two Content, Comparison, Content with Caption, Title and Content,
-Blank); this script only re-skins each one's *theme part* — the colour
+The PowerPoint writer of ``epy_export`` takes the master slide layouts,
+fonts and colours from a reference deck. python-pptx's default template
+already carries the seven standard layouts the writer picks by name (Title
+Slide, Section Header, Two Content, Comparison, Content with Caption, Title
+and Content, Blank); this script only re-skins each one's *theme part* — the colour
 scheme and the major/minor fonts — from a :class:`Theme`'s ``css_vars`` so
 the exported deck carries the same identity as the live preview.
 
@@ -13,8 +13,8 @@ Run from the project root::
     python src/epy_slides/epy_suite_connect/_packaging/make_reference_pptx.py
 
 It writes ``src/epy_slides/_config/_templates/<theme>.pptx`` for
-every bundled theme (the build-time dependency ``python-pptx`` is not
-required at runtime — Pandoc consumes the generated files).
+every bundled theme (the generated files are plain ``.pptx`` decks the
+export writer reads).
 """
 
 from __future__ import annotations
@@ -37,7 +37,7 @@ sys.path.insert(0, str(ROOT / "src"))
 
 # PowerPoint 16:9 "widescreen" (13.333 x 7.5 in). python-pptx's default
 # template is 4:3 (10 x 7.5 in); the decks are 16:9, so a 4:3 reference makes
-# Pandoc lay 16:9 content into a 4:3 frame and the text shifts / clips.
+# the writer lay 16:9 content into a 4:3 frame and the text shifts / clips.
 # A `<theme>_43.pptx` variant keeps the native 4:3 canvas for decks whose
 # front matter declares `aspect-ratio: 4:3`.
 _WIDESCREEN_W = Emu(12192000)
@@ -159,7 +159,7 @@ def _retune_text_styles(master) -> None:
 def _enable_autofit(container) -> None:
     """Set "shrink text on overflow" on content/title placeholder bodies.
 
-    Pandoc rewrites each slide shape's own ``bodyPr``, so this does not
+    The export rewrites each slide shape's own ``bodyPr``, so this does not
     reach generated slides (``_pptx_polish`` handles those at export
     time) — but decks edited by hand from these masters keep their text
     inside the frame.
@@ -196,7 +196,7 @@ def build_reference(
     prs = Presentation()
     if widescreen:
         # Switch the default 4:3 canvas to 16:9 widescreen and widen the
-        # layout placeholders to fill it, so Pandoc lays slide content
+        # layout placeholders to fill it, so the writer lays slide content
         # across the full 16:9 width instead of a 4:3 column.
         # A template can leave the canvas size unset; python-pptx
         # answers None for it, and dividing by that is how the
@@ -249,7 +249,7 @@ def main() -> int:
     init = OUT_DIR / "__init__.py"
     if not init.exists():
         init.write_text(
-            '"""Per-theme PowerPoint reference decks (Pandoc pptx)."""\n',
+            '"""Per-theme PowerPoint reference decks."""\n',
             encoding="utf-8",
         )
     for theme_id, theme in themes.THEMES.items():

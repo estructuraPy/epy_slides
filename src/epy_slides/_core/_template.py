@@ -1,12 +1,11 @@
 """HTML shell builders for the reveal.js preview and exports.
 
-Pandoc converts the slide Markdown into bare ``<section>`` elements
-(``-t revealjs`` *without* ``--standalone``); this module wraps them in a
-self-contained reveal.js deck whose CSS, the reveal engine and the
-MathJax bundle are all inlined, so the preview, the PDF export and the
-standalone HTML export render identically and offline. We control the
-reveal version and initialisation rather than relying on Pandoc's
-template, which targets older reveal releases.
+The Markdown engine of ``epy_export`` converts the slide Markdown into
+bare ``<section>`` elements; this module wraps them in a self-contained
+reveal.js deck whose CSS, the reveal engine and the MathJax bundle are
+all inlined, so the preview, the PDF export and the standalone HTML
+export render identically and offline. We control the reveal version and
+initialisation rather than relying on a third-party template.
 """
 
 from __future__ import annotations
@@ -584,11 +583,11 @@ def build_reveal_document(
     continuous: bool = False,
     plotly: bool = False,
 ) -> str:
-    """Assemble a self-contained reveal.js deck around Pandoc's sections.
+    """Assemble a self-contained reveal.js deck around the engine's sections.
 
     Args:
-        body: The ``<section>`` markup produced by Pandoc's revealjs
-            writer (without ``--standalone``).
+        body: The ``<section>`` markup produced by the engine's
+            slide writer.
         base_dir: Directory used as the HTML ``<base>`` so relative image
             paths resolve in the preview and exports.
         title: Document ``<title>``.

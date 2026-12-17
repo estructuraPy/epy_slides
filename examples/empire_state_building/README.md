@@ -20,7 +20,7 @@ the `newmark` example from epy_reports but built for **presentations**.
 - `esb_skyline.png` — a simple stepped-tower silhouette used both as the image
   slide and as the watermark.
 - `render_all_themes.py` — renders the deck once per theme to **HTML**
-  (continuous scroll), **PPTX** (Pandoc + per-theme reference deck) and **PDF**
+  (continuous scroll), **PPTX** (per-theme reference deck) and **PDF**
   (reveal.js print mode, one slide per landscape page).
 
 ## Render it

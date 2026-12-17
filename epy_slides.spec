@@ -2,17 +2,20 @@
 # PyInstaller spec for epy_slides: portable onedir build.
 
 from pathlib import Path as _Path
-import pypandoc
 
 _ICON = str(_Path("src/epy_slides/_config/_media/epy_slides.ico"))
 from PyInstaller.utils.hooks import (
     collect_data_files,
-    collect_dynamic_libs,
     collect_submodules,
 )
 
 datas = []
-datas += collect_data_files("pypandoc", include_py_files=False)
+# The Markdown engine (epy_export) reads its declared data (citation styles,
+# highlight classes, LaTeX symbols, writer looks) by path; python-docx and
+# python-pptx carry their default templates as package data.
+datas += collect_data_files("epy_export", include_py_files=False)
+datas += collect_data_files("docx", include_py_files=False)
+datas += collect_data_files("pptx", include_py_files=False)
 # epy_slides is built from src/ via pathex (it may not be pip-installed), so
 # collect_data_files cannot resolve it reliably — bundle the assets tree
 # explicitly. Keeping the epy_slides/_config/<folder>/... layout preserves
@@ -25,18 +28,15 @@ datas += [
 ]
 
 binaries = []
-binaries += collect_dynamic_libs("pypandoc")
-
-# pypandoc-binary ships pandoc.exe inside its package; collect_data_files
-# skips executables, so we add it by hand to the location pypandoc looks
-# at runtime ({pypandoc}/files/pandoc.exe).
-_pandoc = pypandoc.get_pandoc_path()
-if not _pandoc.lower().endswith(".exe"):
-    _pandoc += ".exe"
-binaries.append((_pandoc, "pypandoc/files"))
 
 hiddenimports = []
-hiddenimports += collect_submodules("pypandoc")
+# The engine modules are imported inside functions of epy_export's door and
+# Pygments loads its lexers by name, so neither is visible statically.
+hiddenimports += collect_submodules("epy_export._core")
+hiddenimports += collect_submodules("markdown_it")
+hiddenimports += collect_submodules("mdit_py_plugins")
+hiddenimports += collect_submodules("linkify_it")
+hiddenimports += collect_submodules("pygments")
 # importlib.resources.files("epy_slides._config._catalogs") imports
 # these packages dynamically; PyInstaller cannot detect that statically.
 hiddenimports += [

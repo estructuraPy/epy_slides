@@ -73,16 +73,17 @@ pip install -e .
 epy_slides
 ```
 
-Requires Python ≥ 3.10. Pandoc is bundled via `pypandoc-binary`.
+Requires Python ≥ 3.10. Markdown is converted in process by the `epy_export`
+engine (markdown-it-py and python-pptx); no external converter is installed.
 
 ## Export notes
 
 - **PDF** uses reveal.js print mode (one slide per landscape page) and embeds
   the document metadata and copyright notice.
-- **PowerPoint** is produced by Pandoc using a per-theme reference deck. Some
-  reveal-only features (transitions, fragments) do not carry into `.pptx`;
-  full-bleed background images become inline pictures, equations are rasterised
-  and callouts become blockquotes.
+- **PowerPoint** is written in process by the `epy_export` PowerPoint writer on
+  a per-theme reference deck. Some reveal-only features (fragments, pauses) do
+  not carry into `.pptx`; full-bleed background images become inline pictures
+  and callouts become blockquotes. Equations are native PowerPoint math.
 
 ## Credits
 

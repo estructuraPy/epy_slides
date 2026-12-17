@@ -12,7 +12,7 @@ Two placements exist. ``grid`` types place every region at its rectangle
 (absolutely in reveal, as a positioned shape in PowerPoint). ``flow``
 types keep the document flow of the classic layouts (columns, stat rows,
 lists); their rectangles are the nominal geometry the previews draw and
-the PowerPoint writer honours through Pandoc's own layouts.
+the PowerPoint writer honours through the layouts of the reference deck.
 """
 
 from __future__ import annotations

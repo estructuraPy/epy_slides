@@ -1,7 +1,7 @@
 """epy_slides GUI: multi-tab Markdown slide editor with reveal.js preview.
 
 One Markdown source per tab renders live as a reveal.js deck and exports to
-PDF (reveal print mode), standalone HTML and PowerPoint (Pandoc).
+PDF (reveal print mode), standalone HTML and PowerPoint.
 """
 
 from __future__ import annotations

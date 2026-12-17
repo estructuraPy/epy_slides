@@ -1,6 +1,6 @@
-"""Post-process a Pandoc-generated ``.pptx`` so text fits its frame.
+"""Post-process a generated ``.pptx`` so text fits its frame.
 
-Pandoc's pptx writer emits every placeholder with an empty
+The pptx writer emits every placeholder with an empty
 ``<a:bodyPr/>`` — no autofit — so a dense slide silently overflows the
 frame in PowerPoint. This module rewrites each slide after the
 conversion:
@@ -16,8 +16,7 @@ conversion:
 Geometry and font sizes are resolved through the OOXML inheritance
 chain (slide -> layout -> master text styles), so the estimate follows
 whatever reference deck produced the file. Only the standard library is
-used (``zipfile`` + ``xml.etree``): python-pptx stays a build-time
-dependency.
+used (``zipfile`` + ``xml.etree``): python-pptx is not needed here.
 """
 
 from __future__ import annotations
@@ -50,7 +49,7 @@ _MIN_SCALE = 0.40
 # Placeholder types that never receive autofit (chrome, not content).
 _SKIP_PH_TYPES = {"dt", "ftr", "sldNum"}
 
-# Namespaces Pandoc's pptx writer is known to USE without DECLARING on the
+# Namespaces the pptx writer is known to USE without DECLARING on the
 # slide root. Math inside a table cell, for instance, is wrapped in
 # ``<a14:m>`` while ``xmlns:a14`` is only emitted for math in plain text
 # frames — the resulting part is invalid XML for any strict consumer
@@ -302,7 +301,7 @@ def polish_pptx(path: Path) -> None:
                     continue
                 frame = _shape_frame(sp) or frames.get(key)
                 if frame is None and key[0] not in ("title", "ctrTitle"):
-                    # Content placeholders pandoc leaves unnamed inherit
+                    # Content placeholders the writer leaves unnamed inherit
                     # the master body frame.
                     frame = frames.get(("body", "1"))
                 if frame is None:

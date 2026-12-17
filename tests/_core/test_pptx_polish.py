@@ -210,7 +210,7 @@ theme: corporate
 
 
 def test_math_in_table_cell_gets_declared_namespace(tmp_path):
-    """Table-cell math gets the xmlns:a14 declaration Pandoc omits.
+    """Table-cell math gets the xmlns:a14 declaration on the slide root.
 
     Polish must repair the part instead of crashing, and the shipped deck
     must parse as strict XML.
@@ -472,7 +472,7 @@ def test_apply_autofit_creates_body_pr_when_absent():
     """A txBody with no <a:bodyPr> gets one created and inserted first.
 
     The new element then carries the computed fontScale/lnSpcReduction for
-    a low scale. Pandoc never emits this shape, but it is valid OOXML.
+    a low scale. The writer never emits this shape, but it is valid OOXML.
     """
     sp = ET.fromstring(
         f'<p:sp xmlns:p="{_P}" xmlns:a="{_A}">'
@@ -496,7 +496,7 @@ def test_apply_autofit_creates_body_pr_when_absent():
 def test_apply_autofit_reuses_existing_body_pr():
     """Counter-example: an existing bodyPr is reused, not duplicated.
 
-    This is Pandoc's normal output.
+    This is the writer's normal output.
     """
     sp = ET.fromstring(
         f'<p:sp xmlns:p="{_P}" xmlns:a="{_A}">'

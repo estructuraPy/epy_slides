@@ -98,7 +98,7 @@ DESCRIPTION_LONG = """\
 # virtual environment for the pip-only runtime deps (PEP 668: the
 # system Python on Debian 12+/Ubuntu 23.04+ is externally managed and
 # refuses direct `pip install`).
-DEPENDS = "python3 (>= 3.10), python3-venv, pandoc"
+DEPENDS = "python3 (>= 3.10), python3-venv"
 
 # PKG_ROOT = epy_suite_connect/_packaging/ (the folder this script lives in).
 PKG_ROOT = Path(__file__).resolve().parent
@@ -109,11 +109,6 @@ OUT_DIR = REPO_ROOT / "dist"
 
 # Source tree roots
 SRC_PKG = REPO_ROOT / "src" / "epy_slides"
-
-# pypandoc location — pure-Python files only (no binaries)
-import pypandoc as _pypandoc
-
-PYPANDOC_SRC = Path(_pypandoc.__file__).parent
 
 # ---------------------------------------------------------------------------
 # ar(5) container and tar members: one writer, owned by epy_export
@@ -164,14 +159,16 @@ def _build_control_tar() -> bytes:
             # marked externally-managed, so `pip install` into it fails.
             # Build a dedicated virtual environment for the pip-only
             # runtime dependencies — PySide6 (GUI), pypdf + reportlab
-            # (PDF footer / page-number stamping) and Pillow (grayscale
-            # watermark) — and let the launcher in /usr/bin/epy-slides run
+            # (PDF footer / page-number stamping), Pillow (grayscale
+            # watermark) and the Markdown engine (markdown-it-py,
+            # mdit-py-plugins, linkify-it-py, Pygments, python-docx,
+            # python-pptx) — and let the launcher in /usr/bin/epy-slides run
             # from it.
             if [ ! -d "$VENV" ]; then
                 python3 -m venv "$VENV"
             fi
             "$VENV/bin/pip" install --upgrade pip || true
-            "$VENV/bin/pip" install PySide6 pypdf reportlab Pillow
+            "$VENV/bin/pip" install PySide6 pypdf reportlab Pillow markdown-it-py mdit-py-plugins linkify-it-py Pygments python-docx python-pptx
 
             # Update system MIME database so .qmd type is recognized.
             if command -v update-mime-database >/dev/null 2>&1; then
@@ -258,7 +255,6 @@ def _build_data_tar(png_path: Path) -> bytes:
             "./usr/lib",
             f"./usr/lib/{PKG_NAME}",
             f"./usr/lib/{PKG_NAME}/epy_slides",
-            f"./usr/lib/{PKG_NAME}/pypandoc",
             "./usr/share",
             "./usr/share/applications",
             "./usr/share/mime",
@@ -274,8 +270,8 @@ def _build_data_tar(png_path: Path) -> bytes:
         # Run from the dedicated virtualenv the postinst builds: it holds
         # PySide6/pypdf/reportlab (PEP 668 keeps these out of the system
         # Python).  sys.path is extended with /usr/lib/epy-slides so the
-        # bundled epy_slides package and pypandoc shim are importable on top
-        # of the venv's site-packages.
+        # bundled epy_slides package is importable on top of the venv's
+        # site-packages.
         launcher = textwrap.dedent("""\
             #!/bin/sh
             exec /usr/lib/epy-slides/venv/bin/python -c "import sys; sys.path.insert(0, '/usr/lib/epy-slides'); from epy_slides._design._ui.app import main; sys.exit(main())" "$@"
@@ -286,24 +282,6 @@ def _build_data_tar(png_path: Path) -> bytes:
         # epy_slides Python package
         _tar_add_tree(tf, SRC_PKG,
                       f"./usr/lib/{PKG_NAME}/epy_slides")
-
-        # pypandoc — pure-Python only; the pandoc binary is NOT vendored
-        # because on Ubuntu the `pandoc` apt package is already listed in
-        # Depends and is the correct architecture-native binary.
-        for path in sorted(PYPANDOC_SRC.rglob("*")):
-            if "__pycache__" in path.parts or path.suffix == ".pyc":
-                continue
-            # Skip any binary executables (pandoc, pandoc.exe, etc.)
-            if path.is_file() and path.stem in ("pandoc",):
-                continue
-            if path.is_file() and path.suffix in (".exe", ".bin", ".so"):
-                continue
-            rel = path.relative_to(PYPANDOC_SRC)
-            arcname = f"./usr/lib/{PKG_NAME}/pypandoc/{rel}".replace("\\", "/")
-            if path.is_dir():
-                _tar_add_dir(tf, arcname)
-            else:
-                _tar_add_data(tf, arcname, path.read_bytes())
 
         # .desktop file
         desktop = textwrap.dedent(f"""\

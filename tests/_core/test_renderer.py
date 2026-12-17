@@ -10,7 +10,7 @@ from epy_slides._core import _themes as themes
 from epy_slides._core._epyson import is_dark
 from epy_slides._core._renderer import (
     CSL_STYLES,
-    _bibliography_args,
+    _citation_options,
     _ensure_refs_slide,
     _resolve_csl,
     _resolve_reference_pptx,
@@ -60,30 +60,46 @@ def test_resolve_csl_chicago():
     assert path.is_file()
 
 
-def test_bibliography_args_empty_when_no_bib():
-    args = _bibliography_args({}, None)
-    assert args == []
+def test_citation_options_empty_when_no_bib():
+    assert _citation_options({}, None) == (None, None)
 
 
-def test_bibliography_args_empty_when_bib_missing(tmp_path):
-    args = _bibliography_args(
+def test_citation_options_empty_when_bib_missing(tmp_path):
+    options = _citation_options(
         {"bibliography": "nonexistent.bib"}, tmp_path
     )
-    assert args == []
+    assert options == (None, None)
 
 
-def test_bibliography_args_with_valid_bib(tmp_path):
+def test_citation_options_with_valid_bib(tmp_path):
     bib = tmp_path / "refs.bib"
     bib.write_text(
         "@misc{a2020, title={X}, year={2020}}\n",
         encoding="utf-8",
     )
-    args = _bibliography_args(
-        {"bibliography": "refs.bib"}, tmp_path
+    found, style = _citation_options(
+        {"bibliography": "refs.bib", "citation-style": "apa"}, tmp_path
     )
-    assert "--citeproc" in args
-    joined = " ".join(args)
-    assert "refs.bib" in joined
+    assert found == bib.resolve()
+    assert style == "apa"
+
+
+def test_citation_options_accept_an_absolute_bibliography(tmp_path):
+    bib = tmp_path / "refs.bib"
+    bib.write_text("@misc{k, title={T}}", encoding="utf-8")
+    found, style = _citation_options({"bibliography": str(bib)}, None)
+    assert found == bib
+    assert style == "ieee"
+
+
+def test_citation_options_pass_a_house_style_as_a_path(tmp_path):
+    (tmp_path / "refs.bib").write_text("@misc{k, title={T}}", encoding="utf-8")
+    house = tmp_path / "house.csl"
+    house.write_text("<style/>", encoding="utf-8")
+    _, style = _citation_options(
+        {"bibliography": "refs.bib", "csl": "house.csl"}, tmp_path
+    )
+    assert style == house.resolve()
 
 
 def test_ensure_refs_slide_appends_when_missing():
@@ -247,16 +263,15 @@ Inline: la fracción $\\frac{a}{b}$ y el producto $x^2$.
 
 def test_revealjs_keeps_tex_for_mathjax():
     html = render_revealjs(_DECK)
-    # With --mathjax every formula stays TeX inside a math span; pandoc's
+    # Every formula stays TeX inside a math span for the bundled MathJax;
     # legacy HTML math (italic <em> runs) must not appear for equations.
     assert 'class="math display"' in html
     assert 'class="math inline"' in html
 
 
 def test_revealjs_fraction_not_degraded():
-    # Without --mathjax, pandoc 3.x legacy HTML math cannot represent \frac
-    # and degrades it to raw TeX outside a math span ("Could not convert TeX
-    # math" warning). With --mathjax the TeX survives verbatim for MathJax.
+    # The TeX of a fraction survives verbatim for MathJax; it is never
+    # degraded to raw text outside a math span.
     html = render_revealjs(_DECK)
     assert "\\frac{m_a}{m_s}" in html
     assert "\\frac{a}{b}" in html
@@ -387,14 +402,16 @@ def test_watermark_opacity_override():
     assert "opacity: 0.3" in css
 
 
-def test_bibliography_args_without_a_resolvable_style_omit_csl(tmp_path):
+def test_citation_options_without_a_resolvable_style_pick_the_default(
+    tmp_path,
+):
     (tmp_path / "refs.bib").write_text("@misc{k, title={T}}", encoding="utf-8")
-    args = _bibliography_args(
+    found, style = _citation_options(
         {"bibliography": "refs.bib", "citation-style": "missing-style.csl"},
         tmp_path,
     )
-    assert "--citeproc" in args
-    assert not any(a.startswith("--csl=") for a in args)
+    assert found is not None
+    assert style is None
 
 
 # ---- every slide type, rendered to reveal.js -------------------------------

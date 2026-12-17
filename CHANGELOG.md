@@ -4,6 +4,33 @@ All notable changes to `epy_slides` are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Removed
+
+- **Pandoc and `pypandoc-binary` are gone.** The reveal.js slides and the
+  PowerPoint deck are written in process by the `epy_export` engine
+  (`markdown_to_slides_html`, `markdown_to_pptx` on its door).
+  `render_revealjs`, `export_pptx`, `SlideDeck.to_html` and
+  `SlideDeck.to_pptx` keep their names and signatures. The PyInstaller spec,
+  the `.deb` builder (no `pandoc` package dependency, no vendored `pypandoc`)
+  and the third-party notices no longer mention it; the Markdown engine
+  packages (markdown-it-py, mdit-py-plugins, linkify-it-py, Pygments,
+  python-docx, python-pptx) take its place, and `python-pptx` is now a
+  runtime dependency.
+  Declared differences: citations are formatted by 14 built-in styles (the
+  bundled `.csl` files select the style by name; a custom `.csl` is read only
+  for its citation family); a `. . .` pause wraps the blocks after it in one
+  `fragment` div instead of classing each block; nested lists inside an
+  `incremental` div are incremental too; in PowerPoint a slide takes the
+  layouts Section Header, Two Content (`::: columns`) or Title and Content
+  and splits the body frame (text above, table or pictures below) where
+  Pandoc chose among more layouts; speaker notes are plain text; footnotes go
+  to a last slide; equations are native PowerPoint math converted by the
+  engine's own LaTeX parser (an unknown command stays literal text); a
+  list is never animated in `.pptx`; an image that PowerPoint cannot embed
+  (anything but PNG, JPEG, GIF, BMP, TIFF) is a named error.
+
 ## [0.6.0] — 2026-11-23
 
 ### Added

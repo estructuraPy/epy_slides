@@ -5,7 +5,7 @@ through the public API only (:class:`epy_slides.deck.SlideDeck`):
 
   * **HTML** - a standalone reveal.js slideshow (arrow-key navigation,
     F for full screen, S for speaker notes).
-  * **PPTX** - PowerPoint via Pandoc, carrying the identity's colours and
+  * **PPTX** - PowerPoint written in process, carrying the identity's colours and
     fonts.
   * **PDF**  - reveal.js print mode, one slide per landscape page, with the
     document metadata and the grayscale watermark stamped in.

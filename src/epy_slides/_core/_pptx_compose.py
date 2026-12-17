@@ -1,9 +1,9 @@
-"""Compose a Pandoc ``.pptx``: place regions, apply the treatment, theme.
+"""Compose a generated ``.pptx``: place regions, apply the treatment, theme.
 
-Pandoc's PowerPoint writer knows two columns and a single body. A ``grid``
+The PowerPoint writer knows two columns and a single body. A ``grid``
 slide type has more regions than that, each at its own rectangle, so the
 Markdown expander writes every region as a *scratch slide* that carries a
-marker title (see :mod:`epy_slides._core._slide_types`). After Pandoc has
+marker title (see :mod:`epy_slides._core._slide_types`). After the writer has
 converted the deck, this module
 
 1. moves each scratch slide's shapes onto the slide that precedes it, as
@@ -15,8 +15,8 @@ converted the deck, this module
    identity's.
 
 Only the standard library is used (``zipfile`` and string/regex edits of
-the OOXML parts): python-pptx stays a build-time dependency, and string
-edits keep every namespace prefix exactly as Pandoc wrote it.
+the OOXML parts): string edits keep every namespace prefix exactly as
+the writer wrote it.
 """
 
 from __future__ import annotations
@@ -395,7 +395,7 @@ def _place_picture(
     """
     x, y, w, h = rect_emu
     ext = re.search(r'<a:ext cx="(\d+)" cy="(\d+)"', shape_xml)
-    assert ext is not None  # Pandoc sizes every picture it writes
+    assert ext is not None  # the writer sizes every picture it writes
     cx, cy = int(ext.group(1)), int(ext.group(2))
     if fit == "cover":
         scale = max(w / cx, h / cy)
@@ -677,7 +677,7 @@ def _compose_title_slide(xml: str, size: tuple[int, int], theme: Theme) -> str:
     """Place the title slide's placeholders from the ``title`` type's regions.
 
     The title takes its own rectangle; the subtitle placeholder (which
-    Pandoc fills with the subtitle and the author) spans the subtitle and
+    the writer fills with the subtitle and the author) spans the subtitle and
     author rectangles; the date placeholder takes the date rectangle.
     """
     kind = _slide_types.get("title")
@@ -746,8 +746,8 @@ def _apply_treatment(
         xml = _style_titles(xml, theme, first)
         if move:
             xml = xml.replace("</p:sld>", move + "</p:sld>", 1)
-        # Pandoc uses ``a14:`` for math in a table cell without declaring
-        # it on the slide root; a deck is valid XML only when it does, so
+        # The writer uses ``a14:`` for math declared on the math element only,
+        # not on the slide root; a deck is valid XML only when it does, so
         # the declaration is made here, not left to the fitting step.
         parts[name], _ = ensure_declared_ns(xml.encode("utf-8"))
 
@@ -786,10 +786,10 @@ def _retheme(parts: dict[str, bytes], theme: Theme) -> None:
 
 
 def compose_pptx(path: Path, theme: Theme, transition: str | None) -> None:
-    """Finish a Pandoc ``.pptx`` in place: regions, treatment and theme.
+    """Finish a generated ``.pptx`` in place: regions, treatment and theme.
 
     Args:
-        path: The deck Pandoc wrote.
+        path: The deck the writer wrote.
         theme: The identity the deck is exported with.
         transition: The deck's own ``transition:`` front matter, if any.
     """
