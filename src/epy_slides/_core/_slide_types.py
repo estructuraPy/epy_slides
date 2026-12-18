@@ -20,6 +20,8 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass
 from functools import lru_cache
+from importlib import resources
+from pathlib import Path
 from typing import Any
 
 from epy_slides._core import _loader
@@ -33,6 +35,7 @@ __all__ = [
     "get",
     "kind_takes",
     "layout_ids",
+    "materialize_placeholder_figures",
     "metric",
     "parse_region_marker",
     "region_marker",
@@ -327,3 +330,46 @@ def type_css() -> str:
                 rules.extend(_region_rules(slide, region))
         rules.extend(slide.css)
     return "\n".join(f"{sel} {{ {decl} }}" for sel, decl in rules) + "\n"
+
+
+#: The committed neutral figure that stands for every image placeholder.
+PLACEHOLDER_FIGURE = "figure_placeholder.png"
+
+
+def materialize_placeholder_figures(
+    markdown: str, base_dir: Path, language: str
+) -> list[Path]:
+    """Write the committed placeholder figure where a skeleton names one.
+
+    A slide skeleton points its image regions at ``figures/image.png`` (or
+    its Spanish twin). Those files exist nowhere, so the slide would show a
+    broken-image icon; this puts the bundled neutral figure there, once,
+    and never overwrites a figure the author already has.
+
+    Args:
+        markdown: The deck Markdown that may carry placeholder images.
+        base_dir: The folder the deck's relative paths resolve from.
+        language: ``"en"`` or ``"es"``; picks the placeholder names.
+
+    Returns:
+        The files written.
+    """
+    names = {
+        region.placeholder[language]
+        for slide in types().values()
+        for region in slide.regions
+        if region.kind == "image"
+    }
+    figure = (
+        resources.files("epy_slides._config._media")
+        .joinpath(PLACEHOLDER_FIGURE)
+        .read_bytes()
+    )
+    written: list[Path] = []
+    for name in sorted(names):
+        target = base_dir / name
+        if f"]({name})" in markdown and not target.exists():
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_bytes(figure)
+            written.append(target)
+    return written
