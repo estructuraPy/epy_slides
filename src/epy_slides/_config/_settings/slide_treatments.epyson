@@ -74,7 +74,7 @@
       "ruled": [["table", "border-collapse:collapse; border-top:2px solid $ink; border-bottom:2px solid $ink; font-family:$font_table;"], ["table th", "background:transparent !important; color:$ink !important; border:none; border-bottom:1px solid $ink; font-weight:700;"], ["table td", "border:none;"]],
       "grid": [["table", "border-collapse:collapse; font-family:$font_table;"], ["table th", "background:$soft !important; color:$ink !important; border:1px solid $ink;"], ["table td", "border:1px solid $rule;"]],
       "paper": [["table", "border-collapse:collapse; font-family:$font_table;"], ["table th", "background:$soft !important; color:$primary !important; border:none; border-bottom:3px solid $ink; font-size:1.2em; font-weight:700; padding-top:0.3em; padding-bottom:0.3em;"], ["table td", "border:none; border-bottom:1px dashed $rule;"]],
-      "loud": [["table", "border-collapse:separate; border-spacing:4px; font-family:$font_table;"], ["table th", "background:$accent !important; color:$page !important; border:3px solid $ink; transform:rotate(-0.8deg);"], ["table td", "border:2px solid $ink; background:$page;"]]
+      "loud": [["table", "border-collapse:separate; border-spacing:4px; font-family:$font_text;"], ["table th", "background:$accent !important; color:$page !important; border:3px solid $ink; transform:rotate(-0.8deg);"], ["table td", "border:2px solid $ink; background:$page;"]]
     },
     "frames": {
       "formal": {"vars": "--epy-frame-radius:10px; --epy-frame-border:1px solid $rule; --epy-frame-shadow:none; --epy-frame-tilt:0deg; --epy-arrow:'\\203A';", "adopt": false},
