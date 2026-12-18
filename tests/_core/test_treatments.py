@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import hashlib
+import json
 from pathlib import Path
 
 import pytest
@@ -152,3 +154,52 @@ def test_a_face_without_a_catalogue_style_is_refused() -> None:
     odd = FontFace("X", 500, "normal", Path("x.ttf"), ("body",))
     with pytest.raises(_treatments.UnknownTreatmentError, match="500"):
         _treatments._style_name(odd)
+
+
+# The corporate identity centres a flow slide's body; no other one moves.
+# ``treatment_css_digests.json`` holds the SHA-256 of every identity's
+# treatment stylesheet: the digests of the identities other than
+# ``corporate`` were taken before the body placement existed, so a change to
+# any of them fails here; the ``corporate`` digest is the reference output of
+# the centred placement and is regenerated only on purpose.
+
+DIGESTS = json.loads(
+    (Path(__file__).with_name("treatment_css_digests.json")).read_text(
+        encoding="utf-8"
+    )
+)
+
+
+def _digest(theme_id: str) -> str:
+    css = _treatments.treatment_css(_themes.THEMES[theme_id])
+    return hashlib.sha256(css.encode("utf-8")).hexdigest()
+
+
+def test_the_digest_file_covers_every_identity() -> None:
+    assert sorted(DIGESTS) == sorted(_themes.THEMES)
+
+
+@pytest.mark.parametrize(
+    "theme_id", sorted(t for t in _themes.THEMES if t != "corporate")
+)
+def test_no_other_identity_changes(theme_id: str) -> None:
+    assert _digest(theme_id) == DIGESTS[theme_id]
+
+
+def test_the_corporate_reference_output_is_the_recorded_one() -> None:
+    assert _digest("corporate") == DIGESTS["corporate"]
+
+
+def test_corporate_centres_the_body_for_the_preview_and_the_print() -> None:
+    css = _treatments.treatment_css(_themes.THEMES["corporate"])
+    assert "> h2 + *, html.print-pdf" in css
+    assert "margin-top:auto" in css and "margin-bottom:auto" in css
+    assert "height:100% !important" in css
+
+
+@pytest.mark.parametrize(
+    "theme_id", sorted(t for t in _themes.THEMES if t != "corporate")
+)
+def test_the_others_keep_the_body_at_the_top(theme_id: str) -> None:
+    css = _treatments.treatment_css(_themes.THEMES[theme_id])
+    assert "margin-top:auto" not in css

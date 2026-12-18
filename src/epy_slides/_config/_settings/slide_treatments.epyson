@@ -26,7 +26,7 @@
     "pptx_theme_colors": {"dk1": "ink", "lt1": "page", "dk2": "secondary", "lt2": "soft", "accent1": "primary", "accent2": "secondary", "accent3": "accent", "accent4": "muted", "accent5": "rule", "accent6": "ink", "hlink": "secondary", "folHlink": "muted"},
     "pptx_frame": {"line": "rule", "fill": "soft", "line_pt": 1.0}
   },
-  "selectors": {"slide": [".reveal .slides section"], "print_page": ["html.print-pdf .reveal .slides .pdf-page"], "print_section": ["html.print-pdf .reveal .slides .pdf-page > section"], "title_slide": [".reveal .slides section.slide-title", "html.print-pdf .reveal .slides .pdf-page > section.slide-title"], "section_slide": [".reveal .slides section.slide-section", "html.print-pdf .reveal .slides .pdf-page > section.slide-section"], "heading": [".reveal .slides section h2"], "list": [".reveal .slides section :not(.timeline):not(.agenda) > ul:not(.task-list)"], "table": [".reveal table"], "root": [":root"], "fullbleed_slide": [".reveal .slides section.slide-image-fullbleed", "html.print-pdf .reveal .slides .pdf-page:has(> section.slide-image-fullbleed)"], "title_page": ["html.print-pdf .reveal .slides .pdf-page:has(> section.slide-title)"], "title_print_section": ["html.print-pdf .reveal .slides .pdf-page > section.slide-title"]},
+  "selectors": {"slide": [".reveal .slides section"], "print_page": ["html.print-pdf .reveal .slides .pdf-page"], "print_section": ["html.print-pdf .reveal .slides .pdf-page > section"], "title_slide": [".reveal .slides section.slide-title", "html.print-pdf .reveal .slides .pdf-page > section.slide-title"], "section_slide": [".reveal .slides section.slide-section", "html.print-pdf .reveal .slides .pdf-page > section.slide-section"], "heading": [".reveal .slides section h2"], "list": [".reveal .slides section :not(.timeline):not(.agenda) > ul:not(.task-list)"], "table": [".reveal table"], "root": [":root"], "fullbleed_slide": [".reveal .slides section.slide-image-fullbleed", "html.print-pdf .reveal .slides .pdf-page:has(> section.slide-image-fullbleed)"], "title_page": ["html.print-pdf .reveal .slides .pdf-page:has(> section.slide-title)"], "title_print_section": ["html.print-pdf .reveal .slides .pdf-page > section.slide-title"], "content_slide": [".reveal .slides > section:not([class*=\"slide-\"]):not(.center)", "html.print-pdf .reveal .slides .pdf-page > section:not([class*=\"slide-\"]):not(.center)"], "content_page": ["html.print-pdf .reveal .slides .pdf-page > section:not([class*=\"slide-\"]):not(.center)"]},
   "root_vars": ":root{--epy-accent:$accent; --epy-secondary:$secondary; --epy-rule:$rule; --epy-ink:$ink;}",
   "background_rules": {
     "slide": [["slide", "background:$bg_slide center / 100% 100% no-repeat;"], ["print_section", "background:none;"], ["print_page", "background:$bg_slide center / 100% 100% no-repeat !important;"]],
@@ -57,6 +57,10 @@
     "bullets": {
       "disc": [],
       "glyph": [["list", "list-style:none; margin-left:0.2em; padding-left:0;"], ["list > li", "position:relative; padding-left:1.15em;"], ["list > li::before", "content:'$bullets_glyph'; position:absolute; left:0; color:$accent; font-size:0.9em;"]]
+    },
+    "body": {
+      "top": [],
+      "centered": [["content_page", "display:flex !important; flex-direction:column; height:100% !important;"], ["content_slide > .epy-fit", "flex:1 1 auto; display:flex; flex-direction:column; align-items:center;"], ["content_slide > h2 + *", "margin-top:auto;"], ["content_slide > .epy-fit > h2 + *", "margin-top:auto;"], ["content_slide > :last-child:not(.epy-fit)", "margin-bottom:auto;"], ["content_slide > .epy-fit > :last-child", "margin-bottom:auto;"]]
     },
     "divider": {
       "none": [],
@@ -130,6 +134,7 @@
       "heading": {"variant": "formal", "align": "center", "scale": 1.0},
       "background": {"slide": "flat", "title": "flat"},
       "bullets": {"variant": "disc"},
+      "body": {"variant": "centered"},
       "divider": {"variant": "none"},
       "frames": {"variant": "formal"},
       "table": {"variant": "formal"},
@@ -142,6 +147,7 @@
       "heading": {"variant": "formal", "align": "center", "scale": 1.0},
       "background": {"slide": "flat", "title": "flat"},
       "bullets": {"variant": "disc"},
+      "body": {"variant": "top"},
       "divider": {"variant": "none"},
       "frames": {"variant": "formal"},
       "table": {"variant": "formal"},
@@ -154,6 +160,7 @@
       "heading": {"variant": "double-rule", "align": "left", "scale": 1.0},
       "background": {"slide": "margin-rule", "title": "flat"},
       "bullets": {"variant": "glyph", "glyph": "–"},
+      "body": {"variant": "top"},
       "divider": {"variant": "glyphs", "glyph": "§ § §"},
       "frames": {"variant": "square"},
       "table": {"variant": "ruled"},
@@ -166,6 +173,7 @@
       "heading": {"variant": "kicker", "align": "left", "scale": 0.62},
       "background": {"slide": "flat", "title": "flat"},
       "bullets": {"variant": "glyph", "glyph": "—"},
+      "body": {"variant": "top"},
       "divider": {"variant": "none"},
       "frames": {"variant": "soft"},
       "table": {"variant": "ruled"},
@@ -178,6 +186,7 @@
       "heading": {"variant": "left-rule", "align": "left", "scale": 1.0, "rule": "3px"},
       "background": {"slide": "graph-grid", "title": "band-left"},
       "bullets": {"variant": "glyph", "glyph": "▸"},
+      "body": {"variant": "top"},
       "divider": {"variant": "glyphs", "glyph": "∙ ∙ ∙"},
       "frames": {"variant": "square"},
       "table": {"variant": "grid"},
@@ -190,6 +199,7 @@
       "heading": {"variant": "caps-rule", "align": "left", "scale": 0.9},
       "background": {"slide": "title-block", "title": "title-block"},
       "bullets": {"variant": "glyph", "glyph": "■"},
+      "body": {"variant": "top"},
       "divider": {"variant": "none"},
       "frames": {"variant": "blueprint"},
       "table": {"variant": "grid"},
@@ -202,6 +212,7 @@
       "heading": {"variant": "ornament", "align": "center", "scale": 1.0, "ornament": "◆"},
       "background": {"slide": "double-frame", "title": "double-frame"},
       "bullets": {"variant": "glyph", "glyph": "◆"},
+      "body": {"variant": "top"},
       "divider": {"variant": "glyphs", "glyph": "◆ ◇ ◆"},
       "frames": {"variant": "double"},
       "table": {"variant": "ruled"},
@@ -214,6 +225,7 @@
       "heading": {"variant": "display", "align": "left", "scale": 1.3, "tilt": "-1.5deg", "highlight": "accent", "highlight_mix": 0.5},
       "background": {"slide": "diagonal-band", "title": "big-band"},
       "bullets": {"variant": "glyph", "glyph": "★"},
+      "body": {"variant": "top"},
       "divider": {"variant": "glyphs", "glyph": "★ ★ ★"},
       "frames": {"variant": "irregular"},
       "table": {"variant": "loud"},
@@ -226,6 +238,7 @@
       "heading": {"variant": "wave", "align": "left", "scale": 1.9},
       "background": {"slide": "paper-lines", "title": "paper-lines"},
       "bullets": {"variant": "glyph", "glyph": "→"},
+      "body": {"variant": "top"},
       "divider": {"variant": "glyphs", "glyph": "* * *"},
       "frames": {"variant": "sketch"},
       "table": {"variant": "paper"},
