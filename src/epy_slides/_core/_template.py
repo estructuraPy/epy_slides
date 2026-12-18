@@ -280,7 +280,13 @@ def reveal_config(
     config: dict[str, object] = {
         "width": width,
         "height": height,
-        "margin": _read_margin(metadata),
+        # reveal sizes every printed page ``width`` x (1 + margin) and writes
+        # that into ``@page``; the printer then shrinks the paper-sized
+        # sheet to fit it, which left a band under every printed slide and
+        # tucked a full-bleed slide's right edge in. The print CSS puts
+        # the margin back as the section's padding, so the export asks
+        # reveal for none.
+        "margin": 0 if for_export else _read_margin(metadata),
         "minScale": 0.2,
         "maxScale": 2.0,
         # reveal's JS vertical centering computes per-slide ``top`` offsets

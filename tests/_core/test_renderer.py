@@ -561,3 +561,11 @@ def test_a_references_per_slide_that_is_no_number_uses_the_default(
     html = render_revealjs(source, base_dir=tmp_path)
     assert "<section" in html
     assert "Body text." in html
+
+
+def test_reveal_config_export_asks_reveal_for_no_margin():
+    """Reveal widens each printed page by the margin; the sheet must not."""
+    cfg = reveal_config(
+        {"margin": "0.12"}, width=960, height=540, for_export=True
+    )
+    assert cfg["margin"] == 0

@@ -50,13 +50,13 @@ def test_door_versions_round_trip_a_kepy_store(tmp_path):
 
     db = tmp_path / "p.kepy"
     with KepyGit(db) as git:
-        git.commit("doc", "A\n\nB")
-        git.commit("doc", "A\n\nC")
+        git.commit("doc", "A\n\nB", author="Ana")
+        git.commit("doc", "A\n\nC", author="Ana")
     assert [v["version"] for v in kepy_versions(db, "doc")] == [1, 2]
     assert kepy_content(db, "doc", 1) == "A\n\nB"
     assert "+C" in kepy_diff(db, "doc", 1, 2)
     assert "-B" in kepy_version_diff(db, "doc", 2)
-    assert kepy_restore(db, "doc", 1) == 3
+    assert kepy_restore(db, "doc", 1, author="Ana") == 3
 
 
 def test_door_templates_are_namespaced_by_this_app(tmp_path):
