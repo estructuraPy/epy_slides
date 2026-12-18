@@ -1080,19 +1080,3 @@ def test_insert_callout_without_a_title_placeholder_asks_for_nothing(
     monkeypatch.setattr(QInputDialog, "getText", staticmethod(_never))
     tab.insert_callout("note")
     assert "callout-note" in tab.text()
-
-
-def test_insert_new_slide_puts_the_placeholder_figure_beside_the_deck(
-    tab_4, accept, monkeypatch, tmp_path
-):
-    from epy_slides._core import _slide_types as st
-    from epy_slides._design._ui.slide_dialogs import NewSlideDialog
-
-    monkeypatch.setattr(
-        NewSlideDialog,
-        "build_markdown",
-        lambda self: st.skeleton("image-caption"),
-    )
-    tab_4._path = tmp_path / "deck.md"
-    tab_4.insert_new_slide()
-    assert (tmp_path / "figures" / "image.png").is_file()

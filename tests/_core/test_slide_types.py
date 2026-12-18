@@ -117,25 +117,3 @@ def test_the_code_slide_skeleton_is_a_fenced_block_in_both_languages():
     assert "```python\ncode_here()\n```" in st.skeleton("code")
     spanish = st.skeleton("code", language="es")
     assert "```python\ncodigo_aqui()\n```" in spanish
-
-
-def test_placeholder_figures_are_written_once_and_never_overwritten(tmp_path):
-    md = st.skeleton("image-caption")
-    written = st.materialize_placeholder_figures(md, tmp_path, "en")
-    assert [p.name for p in written] == ["image.png"]
-    assert written[0].read_bytes()[:8] == b"\x89PNG\r\n\x1a\n"
-    written[0].write_bytes(b"mine")
-    assert st.materialize_placeholder_figures(md, tmp_path, "en") == []
-    assert written[0].read_bytes() == b"mine"
-
-
-def test_a_skeleton_without_a_placeholder_writes_nothing(tmp_path):
-    md = st.skeleton("image-caption", {"figure": "own.png"})
-    assert st.materialize_placeholder_figures(md, tmp_path, "es") == []
-    assert list(tmp_path.iterdir()) == []
-
-
-def test_the_spanish_placeholder_has_its_own_name(tmp_path):
-    md = st.skeleton("image-caption", None, "es")
-    written = st.materialize_placeholder_figures(md, tmp_path, "es")
-    assert [p.name for p in written] == ["imagen.png"]

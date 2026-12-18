@@ -54,7 +54,6 @@ from PySide6.QtWidgets import (
 )
 
 from epy_slides._core import _i18n as i18n
-from epy_slides._core import _slide_types as slide_types
 from epy_slides._core._diagram_blocks import (
     document_language,
     drawing_identity,
@@ -254,12 +253,7 @@ class MarkdownTab(EditorTabMixin, QWidget):
         dialog = NewSlideDialog(self)
         if dialog.exec() != QDialog.DialogCode.Accepted:
             return
-        md = dialog.build_markdown()
-        if self._path is not None:
-            slide_types.materialize_placeholder_figures(
-                md, self._path.parent, i18n.current_language()
-            )
-        self._insert_block(md)
+        self._insert_block(dialog.build_markdown())
 
     def insert_slide_break(self) -> None:
         """Insert a manual blank slide break (``---``)."""
