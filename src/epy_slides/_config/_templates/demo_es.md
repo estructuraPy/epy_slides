@@ -1,4 +1,8 @@
 ---
+brand: ePy
+project-code: DEMO_ES
+short-title: Demo
+lang: es
 title: Revisión trimestral
 subtitle: Avance de ingeniería estructural
 author: Ing. Angel Navarro-Mora M.Sc.

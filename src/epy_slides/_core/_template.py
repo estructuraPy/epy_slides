@@ -23,7 +23,12 @@ from pathlib import Path
 from epy_export import is_truthy
 from epy_export.epy_suite_connect import base_href
 
-from epy_slides._core import _slide_types, _treatments
+from epy_slides._core import (
+    _deck_chrome,
+    _diagram_blocks,
+    _slide_types,
+    _treatments,
+)
 from epy_slides._core._epyson import is_dark
 
 _VENDOR_PKG = "epy_slides._config._vendor"
@@ -556,6 +561,13 @@ html.print-pdf .reveal .slides .pdf-page > section.slide-image-fullbleed {{
 {grid_pages} {{
   position: relative !important; height: {height}px !important;
 }}
+/* A full-bleed slide is the whole page: reveal's print layout insets its
+   section by the slide margin, which left a framed gradient and a seam
+   where the inset box ends. */
+html.print-pdf .reveal .slides .pdf-page > section.slide-image-fullbleed {{
+  position: absolute !important; left: 0 !important; top: 0 !important;
+  width: 100% !important; height: 100% !important; margin: 0 !important;
+}}
 /* Center the title / section / quote layouts on their page (reveal's JS
    centering is off, and the flex rules in reveal_css_for only match the
    preview's ``.slides > section``, not the print wrappers). The same chain
@@ -639,10 +651,18 @@ def build_reveal_document(
         if plotly
         else ""
     )
+    chrome_js, chrome_css, chrome_on = "", "", ""
+    if for_export:
+        identity = _diagram_blocks.drawing_identity(meta.get("theme"))
+        language = _diagram_blocks.document_language(meta)
+        chrome_js = _deck_chrome.chrome_script(meta, identity, language)
+        chrome_css = _deck_chrome.chrome_css(meta, identity, language, height)
+        chrome_on = _deck_chrome.chrome_hook()
     init = (
         "<script>\n"
         + _RESTORE_FN
         + _AUTOFIT_FN
+        + chrome_js
         + "document.addEventListener('DOMContentLoaded', function () {\n"
         "  function initDeck() {\n"
         "    var deck = new Reveal(document.querySelector('.reveal'), "
@@ -652,6 +672,7 @@ def build_reveal_document(
         "    deck.on('slidechanged', function () { window._epyAutofit(); });\n"
         "    deck.on('resize', function () { window._epyAutofit(); });\n"
         + plotly_hook
+        + chrome_on
         + "    // reveal builds the fixed-size print pages (and pins their\n"
         "    // height) only when exporting; 'pdf-ready' is the moment those\n"
         "    // boxes exist, so this is where overflowing slides must be fit.\n"
@@ -734,6 +755,7 @@ def build_reveal_document(
         ".reveal .slides section > .epy-fit { width: 100%; }\n"
         f"{_treatments.prune_font_faces(theme_css, title_slide + body)}\n"
         f"{_print_css(width, height, _read_margin(meta))}"
+        f"{chrome_css}"
         f"{_watermark_css(meta, theme_css)}"
         "</style>\n"
         f"{_MATHJAX_CONFIG}\n"

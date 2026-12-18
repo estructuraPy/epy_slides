@@ -123,3 +123,35 @@ def _never_open_a_browser():
         yield
     finally:
         go.Figure.show = original
+
+
+@pytest.fixture(autouse=True)
+def _deck_chrome_fields(request, monkeypatch):
+    """Give the decks of the suite the fields the identity chrome reads.
+
+    An export stamps the identity's header and footer, whose tokens are
+    document fields the owner refuses to default. The decks of these tests
+    are about other things, so they carry the fields here; the tests that
+    are about the chrome (their name says ``chrome``) see the real front
+    matter.
+    """
+    about_chrome = "chrome" in request.node.name or (
+        "chrome" in request.node.fspath.basename
+    )
+    if about_chrome:
+        return
+    from epy_slides._core import _deck_chrome
+
+    fields = {
+        "brand": "B",
+        "project-code": "P",
+        "short-title": "S",
+        "lang": "en",
+    }
+    for name in ("chrome_script", "chrome_css"):
+        real = getattr(_deck_chrome, name)
+
+        def wrapped(metadata, *args, _real=real):
+            return _real({**fields, **metadata}, *args)
+
+        monkeypatch.setattr(_deck_chrome, name, wrapped)

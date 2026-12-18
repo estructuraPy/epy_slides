@@ -685,7 +685,10 @@ def _png_bytes() -> bytes:
 
 
 def _all_types_source() -> str:
-    parts = ["---\ntitle: All types\nsubtitle: A specimen\n---\n"]
+    parts = [
+        "---\ntitle: All types\nsubtitle: A specimen\nlang: en\nbrand: B\n"
+        "project-code: P\nshort-title: S\n---\n"
+    ]
     for slide in _types.types().values():
         if not slide.generated:
             parts.append(

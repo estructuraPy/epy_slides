@@ -1,4 +1,8 @@
 ---
+brand: ePy
+project-code: WELCOME
+short-title: Manual
+lang: en
 title: epy_slides — User manual
 subtitle: Build presentations in Markdown
 author: ANM Ingeniería

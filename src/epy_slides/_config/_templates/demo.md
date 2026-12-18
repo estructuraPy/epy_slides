@@ -1,4 +1,8 @@
 ---
+brand: ePy
+project-code: DEMO
+short-title: Demo
+lang: en
 title: Quarterly review
 subtitle: Structural engineering update
 author: Ing. Angel Navarro-Mora M.Sc.

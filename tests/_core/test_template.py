@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import pytest
+
 from epy_slides._core._template import (
     ASPECT_SIZES,
     DEFAULT_ASPECT,
@@ -197,3 +199,37 @@ def test_title_slide_without_a_title_still_renders_the_other_fields():
     html = _title_slide({"author": "Ada"})
     assert "Ada" in html
     assert "deck-title" not in html
+
+
+_CHROME_META = {
+    "lang": "en",
+    "theme": "corporate",
+    "brand": "ACME",
+    "project-code": "PRJ-1",
+    "short-title": "Short",
+}
+
+
+def test_an_export_deck_carries_the_identity_chrome_on_every_printed_slide():
+    html = build_reveal_document(
+        "<section>x</section>", None, "t", _CHROME_META, for_export=True
+    )
+    assert "window._epyChrome" in html
+    assert ".epy-chrome-footer" in html
+    assert "{ window._epyChrome(); }" in html
+
+
+def test_a_preview_deck_has_no_printed_chrome():
+    html = build_reveal_document(
+        "<section>x</section>", None, "t", _CHROME_META, for_export=False
+    )
+    assert "_epyChrome" not in html
+
+
+def test_an_export_deck_missing_a_chrome_field_is_refused_by_name():
+    meta = {k: v for k, v in _CHROME_META.items() if k != "short-title"}
+    with pytest.raises(Exception, match="short_title"):
+        build_reveal_document(
+            "<section>x</section>", None, "t", meta, for_export=True
+        )
+
