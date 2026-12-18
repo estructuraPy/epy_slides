@@ -162,6 +162,9 @@ def test_a_face_without_a_catalogue_style_is_refused() -> None:
 # ``corporate`` were taken before the body placement existed, so a change to
 # any of them fails here; the ``corporate`` digest is the reference output of
 # the centred placement and is regenerated only on purpose.
+# ``creative``, ``scientific`` and ``technical`` were regenerated once for the
+# last-row table border (reveal's theme removes it; the grid and loud tables
+# put it back).
 
 DIGESTS = json.loads(
     (Path(__file__).with_name("treatment_css_digests.json")).read_text(

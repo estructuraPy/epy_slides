@@ -2,6 +2,9 @@ from __future__ import annotations
 
 from pathlib import Path
 
+import pymupdf
+import pytest
+
 from epy_slides import SlideDeck
 
 
@@ -188,3 +191,51 @@ class TestSlideDeckConstruction:
         assert deck.source == _DECK_2
         assert deck.base_dir == tmp_path
         assert deck.theme_id == "scientific"
+
+
+_TABLE_DECK = (
+    "---\ntitle: Table\nauthor: A\nlang: en\ntheme: {theme}\n"
+    "brand: B\nproject_code: P-1\nshort_title: T\ndate: 2026-12-17\n"
+    "client: C\nversion: 0.1\nrevision: A\nchapter: One\n---\n\n"
+    "## Results\n\n| Member | DCR |\n|---|---|\n| B1 | 0.82 |\n"
+    "| C3 | 0.91 |\n"
+)
+
+
+@pytest.mark.parametrize("theme", ["creative", "technical"])
+def test_the_last_table_row_keeps_its_bottom_border_in_the_pdf(
+    qapp, tmp_path, theme
+):
+    """Reveal's own theme removes the border under a table's last row.
+
+    A treatment that draws cell borders must put it back: the last row's
+    vertical borders then measure the same length as the row above them.
+    """
+    out = tmp_path / "table.pdf"
+    SlideDeck(
+        _TABLE_DECK.format(theme=theme), base_dir=tmp_path, theme=theme
+    ).to_pdf(out)
+    with pymupdf.open(str(out)) as doc:
+        drawings = doc[1].get_drawings()
+    # A treatment that fills the cells paints one rectangle per cell; a
+    # ruled one paints each border as a thin rectangle. Measure what the
+    # treatment paints, row by row, and compare the last two rows.
+    filled: dict[int, float] = {}
+    ruled: dict[int, float] = {}
+    for d in drawings:
+        rect = d["rect"]
+        if (
+            d.get("fill") is not None
+            and 50 < rect.width < 300
+            and 40 < rect.height < 80
+        ):
+            filled[round(rect.y0)] = rect.height
+        for item in d["items"]:
+            thin = item[1]
+            if item[0] == "re" and thin.width <= 3 and 30 < thin.height < 80:
+                top = round(thin.y0)
+                ruled[top] = max(ruled.get(top, 0.0), thin.height)
+    rows = filled if len(filled) >= 2 else ruled
+    body = [rows[top] for top in sorted(rows)][-2:]
+    assert len(body) == 2
+    assert abs(body[0] - body[1]) <= 1, rows
