@@ -8,8 +8,8 @@ import zipfile
 from pathlib import Path
 from types import ModuleType
 
+import fitz
 import pytest
-from pypdf import PdfReader
 
 EXAMPLE = (
     Path(__file__).resolve().parents[1]
@@ -73,7 +73,8 @@ def test_render_all_writes_html_pptx_and_pdf(
     with zipfile.ZipFile(pptx) as archive:
         names = archive.namelist()
     assert any(n.startswith("ppt/slides/slide") for n in names)
-    assert len(PdfReader(pdf).pages) >= 1
+    with fitz.open(str(pdf)) as doc:
+        assert doc.page_count >= 1
 
 
 def test_main_renders_the_named_identity(

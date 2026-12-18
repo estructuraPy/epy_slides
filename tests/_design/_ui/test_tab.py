@@ -271,14 +271,12 @@ def test_cleanup_preview_tmp_is_idempotent(tab):
 
 
 def _write_real_pdf(path: str) -> None:
-    """Write a tiny one-page PDF with reportlab."""
-    from reportlab.lib.pagesizes import A4
-    from reportlab.pdfgen import canvas
+    """Write a tiny one-page PDF with PyMuPDF."""
+    import fitz
 
-    pdf = canvas.Canvas(str(path), pagesize=A4)
-    pdf.drawString(72, 720, "slide")
-    pdf.showPage()
-    pdf.save()
+    with fitz.open() as doc:
+        doc.new_page(width=595, height=842).insert_text((72, 120), "slide")
+        doc.save(str(path))
 
 
 class _FakeSignal:
@@ -365,13 +363,14 @@ def test_export_pdf_success_writes_target(tab_2, tmp_path, monkeypatch):
     tab_2.export_pdf(out, lambda target, ok: results.append((target, ok)))
     assert out.is_file()
     assert results == [(out, True)]
-    from pypdf import PdfReader
+    import fitz
 
-    meta = PdfReader(str(out)).metadata
-    if meta is None:
+    with fitz.open(str(out)) as doc:
+        meta = doc.metadata
+    if not meta:
         pytest.fail("Exported PDF has no metadata")
-    assert meta.title == "Deck"
-    assert meta.author == "ANM"
+    assert meta["title"] == "Deck"
+    assert meta["author"] == "ANM"
 
 
 def test_export_pdf_derives_copyright_from_author_and_date(

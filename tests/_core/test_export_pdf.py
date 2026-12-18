@@ -8,7 +8,6 @@ from pathlib import Path
 
 import fitz
 import pytest
-from pypdf import PdfReader
 
 from epy_slides._core import _export_pdf
 from epy_slides._core import _slide_types as _types
@@ -81,14 +80,11 @@ def test_the_check_actually_reaches_the_real_call_sites() -> None:
 
 
 def _write_real_pdf(path: str) -> None:
-    """Write a tiny one-page PDF with reportlab so pypdf can read it back."""
-    from reportlab.lib.pagesizes import A4
-    from reportlab.pdfgen import canvas
-
-    pdf = canvas.Canvas(str(path), pagesize=A4)
-    pdf.drawString(72, 720, "Slide body")
-    pdf.showPage()
-    pdf.save()
+    """Write a tiny one-page PDF with PyMuPDF."""
+    with fitz.open() as doc:
+        page = doc.new_page(width=595, height=842)
+        page.insert_text((72, 120), "Slide body")
+        doc.save(str(path))
 
 
 class _FakeSignal:
@@ -294,11 +290,11 @@ def test_render_deck_pdf_writes_pdf_and_stamps_metadata(
     )
     assert out.is_file()
 
-    reader = PdfReader(str(out))
-    meta = reader.metadata
-    assert meta is not None
-    assert meta.title == "Export Deck"
-    assert meta.author == "ANM"
+    with fitz.open(str(out)) as doc:
+        meta = doc.metadata
+    assert meta
+    assert meta["title"] == "Export Deck"
+    assert meta["author"] == "ANM"
 
 
 def test_render_deck_pdf_4x3_aspect_ratio(qapp, patched_qt, tmp_path):

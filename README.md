@@ -88,4 +88,4 @@ engine (markdown-it-py and python-pptx); no external converter is installed.
 ## Credits
 
 reveal.js (MIT) and MathJax are bundled. Built with PySide6; PDF stamping uses
-pypdf, reportlab and Pillow.
+PyMuPDF and Pillow.

@@ -158,7 +158,7 @@ def _build_control_tar() -> bytes:
             # PEP 668: the system Python on Debian 12+/Ubuntu 23.04+ is
             # marked externally-managed, so `pip install` into it fails.
             # Build a dedicated virtual environment for the pip-only
-            # runtime dependencies — PySide6 (GUI), pypdf + reportlab
+            # runtime dependencies — PySide6 (GUI), PyMuPDF
             # (PDF footer / page-number stamping), Pillow (grayscale
             # watermark) and the Markdown engine (markdown-it-py,
             # mdit-py-plugins, linkify-it-py, Pygments, python-docx,
@@ -168,7 +168,7 @@ def _build_control_tar() -> bytes:
                 python3 -m venv "$VENV"
             fi
             "$VENV/bin/pip" install --upgrade pip || true
-            "$VENV/bin/pip" install PySide6 pypdf reportlab Pillow markdown-it-py mdit-py-plugins linkify-it-py Pygments python-docx python-pptx
+            "$VENV/bin/pip" install PySide6 PyMuPDF Pillow markdown-it-py mdit-py-plugins linkify-it-py Pygments python-docx python-pptx
 
             # Update system MIME database so .qmd type is recognized.
             if command -v update-mime-database >/dev/null 2>&1; then
@@ -268,7 +268,7 @@ def _build_data_tar(png_path: Path) -> bytes:
 
         # /usr/bin/epy_slides launcher shell script
         # Run from the dedicated virtualenv the postinst builds: it holds
-        # PySide6/pypdf/reportlab (PEP 668 keeps these out of the system
+        # PySide6/PyMuPDF (PEP 668 keeps these out of the system
         # Python).  sys.path is extended with /usr/lib/epy-slides so the
         # bundled epy_slides package is importable on top of the venv's
         # site-packages.

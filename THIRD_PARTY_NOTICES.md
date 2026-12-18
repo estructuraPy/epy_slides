@@ -17,8 +17,7 @@ following third-party components, each governed by its own license.
 | [python-docx](https://github.com/python-openxml/python-docx) | MIT | Office Math (equation) conversion shared with the Word writer of `epy_export`. |
 | [reveal.js](https://revealjs.com/) | MIT | Bundled HTML presentation framework; renders the live preview, the HTML export and the print-to-PDF source. |
 | [MathJax](https://www.mathjax.org/) | Apache-2.0 | Bundled; typesets LaTeX equations in the preview and every export. |
-| [pypdf](https://github.com/py-pdf/pypdf) | BSD-3-Clause | Reads and rewrites the exported PDF to stamp footers / page numbers. |
-| [ReportLab](https://www.reportlab.com/) | BSD-3-Clause | Draws the footer overlay merged onto each exported PDF page. |
+| [PyMuPDF](https://pymupdf.readthedocs.io/) | AGPL-3.0 | Reads and rewrites the exported PDF to stamp footers, page numbers and watermarks. |
 | [Pillow](https://python-pillow.org/) | MIT-CMU | Runtime: converts the watermark image to grayscale; also build-time icon generation. |
 | [PyInstaller](https://pyinstaller.org/) | GPL-2.0 with bootloader exception | Build-time only; the exception explicitly permits distributing frozen applications under any license. |
 | [Inno Setup](https://jrsoftware.org/isinfo.php) | Inno Setup License | Build-time only (Windows installer compiler). |
