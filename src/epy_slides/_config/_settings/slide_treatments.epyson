@@ -116,7 +116,7 @@
     "diagonal-band": [
       {"geom": "rect", "rect": [-10, 94, 120, 4.5], "fill": "accent", "alpha": 0.9, "rotate": -1.0},
       {"geom": "ellipse", "rect": [86, -16, 30, 46], "fill": "secondary", "alpha": 0.18},
-      {"geom": "dots", "rect": [72, 62, 28, 30], "step": 2.4, "fill": "ink", "alpha": 0.14, "targets": ["reveal"]}
+      {"geom": "dots", "rect": [74, 70, 26, 22], "step": 2.4, "fill": "ink", "alpha": 0.14, "targets": ["reveal"]}
     ],
     "big-band": [
       {"geom": "ellipse", "rect": [-10, -34, 48, 84], "fill": "secondary", "alpha": 0.25},

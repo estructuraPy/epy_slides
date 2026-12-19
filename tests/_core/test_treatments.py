@@ -164,7 +164,8 @@ def test_a_face_without_a_catalogue_style_is_refused() -> None:
 # the centred placement and is regenerated only on purpose.
 # ``creative``, ``scientific`` and ``technical`` were regenerated once for the
 # last-row table border (reveal's theme removes it; the grid and loud tables
-# put it back).
+# put it back). ``creative`` was regenerated again when its decorative dot
+# grid moved clear of the content area (balance fix, E2-35).
 
 DIGESTS = json.loads(
     (Path(__file__).with_name("treatment_css_digests.json")).read_text(
