@@ -165,7 +165,11 @@ def test_a_face_without_a_catalogue_style_is_refused() -> None:
 # ``creative``, ``scientific`` and ``technical`` were regenerated once for the
 # last-row table border (reveal's theme removes it; the grid and loud tables
 # put it back). ``creative`` was regenerated again when its decorative dot
-# grid moved clear of the content area (balance fix, E2-35).
+# grid moved clear of the content area and gave it its own staggered body
+# placement (E2-35). Every identity's digest moved once when the full-bleed
+# footer rule (on-image text colour, the caption's own rule) became part of
+# the stylesheet: it is emitted for all identities, flat or not, and touches
+# no palette, font or other rule.
 
 DIGESTS = json.loads(
     (Path(__file__).with_name("treatment_css_digests.json")).read_text(
@@ -207,3 +211,21 @@ def test_corporate_centres_the_body_for_the_preview_and_the_print() -> None:
 def test_the_others_keep_the_body_at_the_top(theme_id: str) -> None:
     css = _treatments.treatment_css(_themes.THEMES[theme_id])
     assert "margin-top:auto" not in css
+
+
+@pytest.mark.parametrize("theme_id", sorted(_themes.THEMES))
+def test_every_identity_prints_the_fullbleed_footer_in_the_on_image_colour(
+    theme_id: str,
+) -> None:
+    css = _treatments.treatment_css(_themes.THEMES[theme_id])
+    assert "slide-image-fullbleed) > [class^=\"epy-chrome-\"]" in css
+    assert "color:#ffffff !important" in css
+
+
+def test_creative_staggers_its_body_and_the_others_do_not() -> None:
+    creative = _treatments.treatment_css(_themes.THEMES["creative"])
+    assert "slide-two-column .r-right" in creative
+    assert "rotate(-0.8deg)" in creative
+    for theme_id in sorted(t for t in _themes.THEMES if t != "creative"):
+        css = _treatments.treatment_css(_themes.THEMES[theme_id])
+        assert "slide-two-column .r-right" not in css

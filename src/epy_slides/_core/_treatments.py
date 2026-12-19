@@ -384,5 +384,6 @@ def treatment_css(theme: Theme) -> str:
         chunks.append(_rules_css(bg["title_none"], tokens))
     if tokens["bg_slide"] or tokens["bg_title"]:
         chunks.append(_rules_css(bg["any"], tokens))
+    chunks.append(_rules_css(data["fullbleed_rules"], tokens))
     chunks.append(f":root {{ --epy-transition: {spec['transition']}; }}")
     return "\n".join(c for c in chunks if c) + "\n"
