@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from epy_export import epy_suite_connect as door
 
-from epy_slides.epy_suite_connect._studio import assistant
+from epy_slides.epy_suite_connect._studio_hooks import assistant
 
 
 def test_the_assistant_is_the_shared_one() -> None:

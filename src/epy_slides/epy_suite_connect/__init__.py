@@ -21,7 +21,7 @@ from __future__ import annotations
 import importlib
 from typing import TYPE_CHECKING
 
-from ._studio import (
+from ._studio_hooks import (
     StudioManifest,
     content,
     diff,

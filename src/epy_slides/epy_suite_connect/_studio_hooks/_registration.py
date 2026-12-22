@@ -19,7 +19,7 @@ from epy_export.epy_suite_connect import (
     unregistration_lines,
 )
 
-from epy_slides.epy_suite_connect._studio._manifest import manifest
+from epy_slides.epy_suite_connect._studio_hooks._manifest import manifest
 
 __all__ = ["launch_hint", "register", "unregister"]
 

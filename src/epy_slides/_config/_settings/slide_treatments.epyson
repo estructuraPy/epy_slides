@@ -1,5 +1,5 @@
 {
-  "catalog_id": "slide_treatments",
+  "setting_id": "slide_treatments",
   "kind": "catalog",
   "version": "1.0.0",
   "description": "How each visual identity presents a slide, beyond its colours and fonts: title-slide composition, heading placement and scale, background shapes, bullet and divider glyphs, frames, tables and the transition. Colours, fonts and logos are read from the identity's owner; only the treatment lives here, keyed by identity id.",

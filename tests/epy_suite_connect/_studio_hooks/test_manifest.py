@@ -5,7 +5,10 @@ from __future__ import annotations
 import pytest
 
 from epy_slides.epy_suite_connect import StudioManifest
-from epy_slides.epy_suite_connect._studio._manifest import MANIFEST, manifest
+from epy_slides.epy_suite_connect._studio_hooks._manifest import (
+    MANIFEST,
+    manifest,
+)
 
 
 def test_the_shipped_manifest() -> None:

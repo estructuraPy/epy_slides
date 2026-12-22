@@ -31,7 +31,7 @@ from epy_slides._core import (
 )
 from epy_slides._core._epyson import is_dark
 
-_VENDOR_PKG = "epy_slides._config._vendor"
+_VENDOR_PKG = "epy_slides._config._vendors"
 
 # Aspect ratio → reveal presentation size (px). reveal scales the deck to
 # fit the viewport; these only fix the design proportions and the PDF page.
@@ -72,7 +72,7 @@ window.MathJax = {
 def _load_mathjax_script() -> str:
     """Return the inline MathJax v3 bundle (tex-svg-full, ~2 MB), cached."""
     js = (
-        resources.files("epy_slides._config._vendor")
+        resources.files("epy_slides._config._vendors")
         .joinpath("tex-svg-full.js")
         .read_text(encoding="utf-8")
     )
@@ -83,7 +83,7 @@ def _load_mathjax_script() -> str:
 def _reveal_text(name: str) -> str:
     """Read a bundled reveal.js asset (cached) as text.
 
-    The reveal.js folder tree is flattened into ``_config/_vendor``: the
+    The reveal.js folder tree is flattened into ``_config/_vendors``: the
     asset ``dist/theme/white.css`` is the file ``revealjs_theme_white.css``.
     """
     return (
@@ -318,7 +318,7 @@ def _load_plotly_script() -> str:
     standalone HTML export all render the interactive figures offline.
     """
     js = (
-        resources.files("epy_slides._config._vendor")
+        resources.files("epy_slides._config._vendors")
         .joinpath("plotly.min.js")
         .read_text(encoding="utf-8")
     )

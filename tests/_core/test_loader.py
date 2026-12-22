@@ -25,7 +25,7 @@ def test_read_slide_types_is_the_catalogue():
 
 def test_read_slide_treatments_holds_one_treatment_per_identity():
     data = _loader.read_slide_treatments()
-    assert data["catalog_id"] == "slide_treatments"
+    assert data["setting_id"] == "slide_treatments"
     assert "corporate" in data["treatments"]
 
 

@@ -1,5 +1,5 @@
 {
-  "manifest_id": "vendor_assets",
+  "vendor_id": "vendor_assets",
   "version": "1.0.0",
   "description": "Third-party browser bundles: MathJax, plotly and reveal.js (path flattened into the file name).",
   "audit_status": "n_a",

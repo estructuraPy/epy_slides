@@ -1094,7 +1094,7 @@ class SlideWindow(EditorWindowMixin, QMainWindow):
 
     def _build_assistant(self) -> None:
         """Add the shared assistant beside the step guide."""
-        from epy_slides.epy_suite_connect._studio.assistant import (
+        from epy_slides.epy_suite_connect._studio_hooks.assistant import (
             available,
             create_panel,
         )

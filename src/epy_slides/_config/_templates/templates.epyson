@@ -1,5 +1,5 @@
 {
-  "manifest_id": "templates",
+  "template_id": "templates",
   "version": "1.0.0",
   "description": "Manual texts, the stylesheet and the per-theme reference PowerPoint decks.",
   "audit_status": "n_a",

@@ -45,7 +45,7 @@ hiddenimports += [
     "epy_slides._config._settings",
     "epy_slides._config._media",
     "epy_slides._config._templates",
-    "epy_slides._config._vendor",
+    "epy_slides._config._vendors",
     # Lazy-imported inside _pdf_footer.add_watermark for the grayscale
     # watermark; PyInstaller may miss the in-function import.
     "PIL",

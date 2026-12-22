@@ -13,7 +13,7 @@ def _declared() -> set[str]:
         .read_text(encoding="utf-8")
     )
     data = json.loads(text)
-    assert data["manifest_id"] == "templates"
+    assert data["template_id"] == "templates"
     names: set[str] = set()
     for value in data.values():
         if isinstance(value, list):

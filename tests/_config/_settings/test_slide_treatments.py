@@ -17,7 +17,7 @@ def test_the_identity_ids_equal_the_owners_set() -> None:
 
 
 def test_the_file_stem_is_the_catalog_id() -> None:
-    assert _loader.read_slide_treatments()["catalog_id"] == "slide_treatments"
+    assert _loader.read_slide_treatments()["setting_id"] == "slide_treatments"
 
 
 def test_every_treatment_declares_every_family_with_a_known_variant() -> None:
