@@ -18,7 +18,7 @@ def test_the_shipped_manifest() -> None:
     assert entry.app_id == "epy_slides"
     assert entry.display == "ePy Slides"
     assert entry.register == "default"
-    assert entry.entry_point == "epy_slides._design._ui.app"
+    assert entry.entry_point == "epy_slides._design._widgets.app"
     assert entry.claims_default is True
 
 

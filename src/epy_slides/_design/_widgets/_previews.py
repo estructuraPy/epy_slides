@@ -73,8 +73,10 @@ def _draw_type(p: QPainter, c: QRectF, slide: slide_types.SlideType) -> None:
         kind = region.kind
         if kind == "heading":
             _rounded(
-                p, QRectF(rect.x(), rect.y(), rect.width() * 0.8, 4.0),
-                _ACCENT, 2.0,
+                p,
+                QRectF(rect.x(), rect.y(), rect.width() * 0.8, 4.0),
+                _ACCENT,
+                2.0,
             )
         elif kind == "image":
             _rounded(p, rect, _PANEL, 3.0)
@@ -83,14 +85,25 @@ def _draw_type(p: QPainter, c: QRectF, slide: slide_types.SlideType) -> None:
         elif kind in ("card", "number", "equation", "table", "quote"):
             _rounded(p, rect, _MUTED, 3.0)
             _bars(
-                p, rect.x() + 3, rect.y() + 3, rect.width() - 6,
-                n=2, color=_INK_STRONG, h=2.5, gap=3.5,
+                p,
+                rect.x() + 3,
+                rect.y() + 3,
+                rect.width() - 6,
+                n=2,
+                color=_INK_STRONG,
+                h=2.5,
+                gap=3.5,
             )
         else:
             _bars(
-                p, rect.x(), rect.y(), rect.width(),
+                p,
+                rect.x(),
+                rect.y(),
+                rect.width(),
                 n=max(1, min(3, int(rect.height() // 6.5))),
-                color=_INK, h=2.5, gap=4.0,
+                color=_INK,
+                h=2.5,
+                gap=4.0,
             )
 
 
@@ -132,9 +145,7 @@ def _draw_layout_body(p: QPainter, c: QRectF, layout_id: str) -> None:
             p, QRectF(x + w * 0.30, body_top + 16, w * 0.40, 3.0), _INK, 1.5
         )
     elif layout_id == "lead":
-        _rounded(
-            p, QRectF(x, y + h * 0.24, w * 0.92, 6.0), _INK_STRONG, 2.5
-        )
+        _rounded(p, QRectF(x, y + h * 0.24, w * 0.92, 6.0), _INK_STRONG, 2.5)
         _rounded(p, QRectF(x, y + h * 0.46, w * 0.80, 4.0), _INK, 2.0)
         _rounded(p, QRectF(x, y + h * 0.62, w * 0.55, 4.0), _INK, 2.0)
     elif layout_id == "badge":

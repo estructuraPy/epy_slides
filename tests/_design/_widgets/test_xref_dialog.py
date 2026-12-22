@@ -5,7 +5,7 @@ from epy_export import epy_suite_connect as door
 from PySide6.QtWidgets import QApplication
 
 from epy_slides._core import _i18n
-from epy_slides._design._ui.xref_dialog import CrossRefDialog
+from epy_slides._design._widgets.xref_dialog import CrossRefDialog
 
 
 @pytest.fixture(scope="module")

@@ -4,8 +4,8 @@ import pytest
 from PySide6.QtCore import QSettings
 from PySide6.QtWidgets import QDialog
 
-from epy_slides._design._ui.app import SlideWindow
-from epy_slides._design._ui.tab import MarkdownTab
+from epy_slides._design._widgets.app import SlideWindow
+from epy_slides._design._widgets.tab import MarkdownTab
 
 
 @pytest.fixture(scope="module")
@@ -17,7 +17,9 @@ def qapp():
 
 def test_lists_every_design_block(qapp):
     from epy_slides._core._design import DESIGN_BLOCKS
-    from epy_slides._design._ui.design_block_dialog import DesignBlockDialog
+    from epy_slides._design._widgets.design_block_dialog import (
+        DesignBlockDialog,
+    )
 
     dlg = DesignBlockDialog()
     assert dlg._list.count() == len(DESIGN_BLOCKS)
@@ -25,7 +27,9 @@ def test_lists_every_design_block(qapp):
 
 def test_first_block_preselected(qapp):
     from epy_slides._core._design import DESIGN_BLOCKS
-    from epy_slides._design._ui.design_block_dialog import DesignBlockDialog
+    from epy_slides._design._widgets.design_block_dialog import (
+        DesignBlockDialog,
+    )
 
     dlg = DesignBlockDialog()
     assert dlg.selected_kind() == DESIGN_BLOCKS[0]
@@ -33,7 +37,9 @@ def test_first_block_preselected(qapp):
 
 def test_selecting_a_row_updates_selected_kind(qapp):
     from epy_slides._core._design import DESIGN_BLOCKS
-    from epy_slides._design._ui.design_block_dialog import DesignBlockDialog
+    from epy_slides._design._widgets.design_block_dialog import (
+        DesignBlockDialog,
+    )
 
     dlg = DesignBlockDialog()
     dlg._list.setCurrentRow(len(DESIGN_BLOCKS) - 1)
@@ -43,7 +49,9 @@ def test_selecting_a_row_updates_selected_kind(qapp):
 def test_double_click_accepts_the_dialog(qapp):
     from PySide6.QtWidgets import QDialog
 
-    from epy_slides._design._ui.design_block_dialog import DesignBlockDialog
+    from epy_slides._design._widgets.design_block_dialog import (
+        DesignBlockDialog,
+    )
 
     dlg = DesignBlockDialog()
     item = dlg._list.item(0)
@@ -54,7 +62,9 @@ def test_double_click_accepts_the_dialog(qapp):
 def test_cancel_button_rejects_the_dialog(qapp):
     from PySide6.QtWidgets import QDialog, QDialogButtonBox
 
-    from epy_slides._design._ui.design_block_dialog import DesignBlockDialog
+    from epy_slides._design._widgets.design_block_dialog import (
+        DesignBlockDialog,
+    )
 
     dlg = DesignBlockDialog()
     buttons = dlg.findChild(QDialogButtonBox)
@@ -110,10 +120,13 @@ def test_open_design_block_picker_accepted_inserts_block(window, monkeypatch):
     # Accepted dialog with a known kind → _on_active_tab is called with
     # ("insert_design_block", kind); the lazy import inside the handler must
     # execute (lines 691-700 of app.py).
-    from epy_slides._design._ui.design_block_dialog import DesignBlockDialog
+    from epy_slides._design._widgets.design_block_dialog import (
+        DesignBlockDialog,
+    )
 
     monkeypatch.setattr(
-        DesignBlockDialog, "exec",
+        DesignBlockDialog,
+        "exec",
         lambda self: QDialog.DialogCode.Accepted,
     )
     monkeypatch.setattr(
@@ -132,10 +145,13 @@ def test_open_design_block_picker_accepted_inserts_block(window, monkeypatch):
 
 def test_open_design_block_picker_cancelled_is_noop(window, monkeypatch):
     # Rejected dialog → early return; _on_active_tab must not be called.
-    from epy_slides._design._ui.design_block_dialog import DesignBlockDialog
+    from epy_slides._design._widgets.design_block_dialog import (
+        DesignBlockDialog,
+    )
 
     monkeypatch.setattr(
-        DesignBlockDialog, "exec",
+        DesignBlockDialog,
+        "exec",
         lambda self: QDialog.DialogCode.Rejected,
     )
     dispatched: dict = {}

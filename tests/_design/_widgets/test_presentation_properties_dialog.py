@@ -5,12 +5,12 @@ from PySide6.QtCore import QSettings
 from PySide6.QtWidgets import QApplication, QDialog
 
 from epy_slides._core import _themes as themes
-from epy_slides._design._ui import app as app_module
-from epy_slides._design._ui.app import SlideWindow
-from epy_slides._design._ui.presentation_properties_dialog import (
+from epy_slides._design._widgets import app as app_module
+from epy_slides._design._widgets.app import SlideWindow
+from epy_slides._design._widgets.presentation_properties_dialog import (
     PresentationPropertiesDialog,
 )
-from epy_slides._design._ui.tab import MarkdownTab
+from epy_slides._design._widgets.tab import MarkdownTab
 
 
 @pytest.fixture(scope="module")
@@ -110,10 +110,13 @@ def test_edit_properties_theme_change_repaints(window, monkeypatch):
     target = next(tid for tid in themes.THEMES if tid != current)
 
     monkeypatch.setattr(
-        app_module.QDialog, "exec",
+        app_module.QDialog,
+        "exec",
         lambda self: QDialog.DialogCode.Accepted,
     )
-    from epy_slides._design._ui import presentation_properties_dialog as ppd
+    from epy_slides._design._widgets import (
+        presentation_properties_dialog as ppd,
+    )
 
     monkeypatch.setattr(
         ppd.PresentationPropertiesDialog,
@@ -131,26 +134,31 @@ def test_edit_properties_theme_change_repaints(window, monkeypatch):
 def test_presentation_properties_pick_image(qapp, monkeypatch):
     from PySide6.QtWidgets import QLineEdit
 
-    from epy_slides._design._ui import presentation_properties_dialog as ppd
-    from epy_slides._design._ui.presentation_properties_dialog import (
+    from epy_slides._design._widgets import (
+        presentation_properties_dialog as ppd,
+    )
+    from epy_slides._design._widgets.presentation_properties_dialog import (
         PresentationPropertiesDialog,
     )
 
     dlg = PresentationPropertiesDialog(meta={})
     edit = QLineEdit()
     monkeypatch.setattr(
-        ppd.QFileDialog, "getOpenFileName",
-        staticmethod(lambda *a, **k: ("C:/img/cover.png", "")),
+        ppd.QFileDialog,
+        "getOpenFileName",
+        staticmethod(lambda *a, **k: ("img/cover.png", "")),
     )
     dlg._pick_image(edit)
-    assert edit.text() == "C:/img/cover.png"
+    assert edit.text() == "img/cover.png"
 
 
 def test_presentation_properties_pick_image_cancelled(qapp, monkeypatch):
     from PySide6.QtWidgets import QLineEdit
 
-    from epy_slides._design._ui import presentation_properties_dialog as ppd
-    from epy_slides._design._ui.presentation_properties_dialog import (
+    from epy_slides._design._widgets import (
+        presentation_properties_dialog as ppd,
+    )
+    from epy_slides._design._widgets.presentation_properties_dialog import (
         PresentationPropertiesDialog,
     )
 
@@ -158,7 +166,8 @@ def test_presentation_properties_pick_image_cancelled(qapp, monkeypatch):
     edit = QLineEdit()
     edit.setText("old.png")
     monkeypatch.setattr(
-        ppd.QFileDialog, "getOpenFileName",
+        ppd.QFileDialog,
+        "getOpenFileName",
         staticmethod(lambda *a, **k: ("", "")),
     )
     dlg._pick_image(edit)

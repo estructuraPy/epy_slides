@@ -40,28 +40,32 @@ from epy_export import pin_system_icu  # noqa: E402
 
 pin_system_icu()
 
-from PySide6.QtCore import Qt, QTimer  # noqa: E402
-from PySide6.QtWidgets import QApplication, QDialog  # noqa: E402
-
-from epy_export.epy_suite_connect import grab_widget as grab  # noqa: E402
-from epy_export.epy_suite_connect import pump  # noqa: E402,F401
-
 from epy_export.epy_suite_connect import (  # noqa: E402
     ThemeEditorDialog,
     ThemeGalleryDialog,
+    pump,  # noqa: E402,F401
 )
+from epy_export.epy_suite_connect import grab_widget as grab  # noqa: E402
+from PySide6.QtCore import Qt, QTimer  # noqa: E402
+from PySide6.QtWidgets import QApplication, QDialog  # noqa: E402
 
 from epy_slides._core import _i18n as i18n  # noqa: E402
 from epy_slides._core import _themes as themes  # noqa: E402
 from epy_slides._core._theme_store import SlidesThemeStore  # noqa: E402
-from epy_slides._design._ui.equation_dialog import EquationDialog  # noqa: E402
-from epy_slides._design._ui.figure_dialog import FigureDialog  # noqa: E402
-from epy_slides._design._ui.presentation_properties_dialog import (  # noqa: E402
+from epy_slides._design._widgets.app import SlideWindow  # noqa: E402
+from epy_slides._design._widgets.equation_dialog import (
+    EquationDialog,  # noqa: E402
+)
+from epy_slides._design._widgets.figure_dialog import (
+    FigureDialog,  # noqa: E402
+)
+from epy_slides._design._widgets.presentation_properties_dialog import (  # noqa: E402
     PresentationPropertiesDialog,
 )
-from epy_slides._design._ui.slide_dialogs import NewSlideDialog  # noqa: E402
-from epy_slides._design._ui.table_dialog import TableDialog  # noqa: E402
-from epy_slides._design._ui.app import SlideWindow  # noqa: E402
+from epy_slides._design._widgets.slide_dialogs import (
+    NewSlideDialog,  # noqa: E402
+)
+from epy_slides._design._widgets.table_dialog import TableDialog  # noqa: E402
 
 OUT = ROOT / "src" / "epy_slides" / "_config" / "_media"
 
@@ -212,7 +216,10 @@ def main() -> int:
     # Stale screenshots inherited from the epy_reports clone that no longer map
     # to any epy_slides feature; remove them so the package stays honest.
     stale = [
-        "dlg_checklist", "dlg_footnote", "dlg_xref", "dlg_bib",
+        "dlg_checklist",
+        "dlg_footnote",
+        "dlg_xref",
+        "dlg_bib",
         "document_properties",
     ]
     for stem in stale:

@@ -5,7 +5,7 @@ from PySide6.QtCore import QSize
 from PySide6.QtWidgets import QApplication
 
 from epy_slides._core import _slide_types as slide_types
-from epy_slides._design._ui._previews import (
+from epy_slides._design._widgets._previews import (
     LAYOUT_THUMB,
     layout_preview,
 )
@@ -53,7 +53,9 @@ def test_layout_preview_for_every_design_block(qapp):
 
 def test_design_block_dialog_lists_all_blocks(qapp):
     from epy_slides._core._design import DESIGN_BLOCKS
-    from epy_slides._design._ui.design_block_dialog import DesignBlockDialog
+    from epy_slides._design._widgets.design_block_dialog import (
+        DesignBlockDialog,
+    )
 
     dlg = DesignBlockDialog()
     assert dlg._list.count() == len(DESIGN_BLOCKS)

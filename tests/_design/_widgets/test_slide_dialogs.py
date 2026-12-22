@@ -3,7 +3,7 @@ from __future__ import annotations
 import pytest
 from PySide6.QtWidgets import QApplication
 
-from epy_slides._design._ui.slide_dialogs import (
+from epy_slides._design._widgets.slide_dialogs import (
     BulletListDialog,
     NewSlideDialog,
     QuoteDialog,
@@ -139,26 +139,28 @@ def test_speaker_notes(qapp):
 def test_new_slide_dialog_pick_image(qapp, monkeypatch):
     from PySide6.QtWidgets import QFileDialog
 
-    from epy_slides._design._ui.slide_dialogs import NewSlideDialog
+    from epy_slides._design._widgets.slide_dialogs import NewSlideDialog
 
     dlg = NewSlideDialog()
     monkeypatch.setattr(
-        QFileDialog, "getOpenFileName",
-        staticmethod(lambda *a, **k: ("C:/img/pic.png", "")),
+        QFileDialog,
+        "getOpenFileName",
+        staticmethod(lambda *a, **k: ("img/pic.png", "")),
     )
     dlg._pick_image()
-    assert dlg._image.text() == "C:/img/pic.png"
+    assert dlg._image.text() == "img/pic.png"
 
 
 def test_new_slide_dialog_pick_image_cancelled(qapp, monkeypatch):
     from PySide6.QtWidgets import QFileDialog
 
-    from epy_slides._design._ui.slide_dialogs import NewSlideDialog
+    from epy_slides._design._widgets.slide_dialogs import NewSlideDialog
 
     dlg = NewSlideDialog()
     dlg._image.setText("keep.png")
     monkeypatch.setattr(
-        QFileDialog, "getOpenFileName",
+        QFileDialog,
+        "getOpenFileName",
         staticmethod(lambda *a, **k: ("", "")),
     )
     dlg._pick_image()

@@ -76,7 +76,7 @@ def test_launch_hint_is_json_ready() -> None:
     """The hint carries the app id and the entry point."""
     hint = reg.launch_hint()
     assert hint["app_id"] == "epy_slides"
-    assert hint["entry_point"] == "epy_slides._design._ui.app"
+    assert hint["entry_point"] == "epy_slides._design._widgets.app"
 
 
 def test_register_openwith(monkeypatch) -> None:

@@ -10,8 +10,8 @@ from PySide6.QtCore import QSettings
 from PySide6.QtWidgets import QGroupBox, QLabel, QPushButton, QWidget
 
 from epy_slides._core import _i18n as i18n
-from epy_slides._design._ui.app import SlideWindow
-from epy_slides._design._ui.tab import MarkdownTab
+from epy_slides._design._widgets.app import SlideWindow
+from epy_slides._design._widgets.tab import MarkdownTab
 
 REPO = Path(__file__).resolve().parents[2]
 
@@ -72,9 +72,7 @@ ALLOWED: dict[str, str] = {
 _FSTRING = "an f-string in a visible position; use tr('...{x}')"
 
 
-_FILE_FILTER = re.compile(
-    r"^[^()]+ \(\*\.[A-Za-z0-9]+( \*\.[A-Za-z0-9]+)*\)$"
-)
+_FILE_FILTER = re.compile(r"^[^()]+ \(\*\.[A-Za-z0-9]+( \*\.[A-Za-z0-9]+)*\)$")
 
 
 def _is_prose(text: str) -> bool:
@@ -91,7 +89,7 @@ def _is_prose(text: str) -> bool:
 
 
 def _ui_files() -> list[Path]:
-    return sorted((PACKAGE / "_design" / "_ui").glob("*.py"))
+    return sorted((PACKAGE / "_design" / "_widgets").glob("*.py"))
 
 
 def _i18n_source() -> str:
@@ -263,8 +261,7 @@ def test_recent_spanish_ui_keys_are_present_and_translated():
         "Slide title",
         "Write slides in Markdown. Separate slides with '## '. "
         "Preview updates on the right.",
-        "Body text with a <a href='#'>link</a> and "
-        "<code>inline code</code>.",
+        "Body text with a <a href='#'>link</a> and <code>inline code</code>.",
         "Note callout",
     )
     for key in keys:
@@ -386,6 +383,7 @@ def test_a_language_switch_relabels_the_shared_theme_menu(window, monkeypatch):
     assert window.theme_controller.language == "es"
     assert window.theme_sub.title() == "Tema"
 
+
 def test_translate_widget_translates_plaintextedit_placeholder(qapp):
     from PySide6.QtWidgets import QPlainTextEdit, QVBoxLayout, QWidget
 
@@ -481,4 +479,3 @@ def test_spanish_templates_have_no_unaccented_forms() -> None:
         if (bad := _orthography_offenders(entry.read_text(encoding="utf-8")))
     }
     assert offenders == {}
-

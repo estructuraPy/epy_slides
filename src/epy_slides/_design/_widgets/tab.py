@@ -60,17 +60,17 @@ from epy_slides._core._diagram_blocks import (
 )
 from epy_slides._core._export_pdf import stamp_pdf
 from epy_slides._core._renderer import render_revealjs
-from epy_slides._design._ui.checklist_dialog import ChecklistDialog
-from epy_slides._design._ui.equation_dialog import EquationDialog
-from epy_slides._design._ui.figure_dialog import FigureDialog
-from epy_slides._design._ui.slide_dialogs import (
+from epy_slides._design._widgets.checklist_dialog import ChecklistDialog
+from epy_slides._design._widgets.equation_dialog import EquationDialog
+from epy_slides._design._widgets.figure_dialog import FigureDialog
+from epy_slides._design._widgets.slide_dialogs import (
     BulletListDialog,
     NewSlideDialog,
     QuoteDialog,
     SpeakerNotesDialog,
     TwoColumnDialog,
 )
-from epy_slides._design._ui.table_dialog import TableDialog
+from epy_slides._design._widgets.table_dialog import TableDialog
 
 RENDER_DEBOUNCE_MS = 250
 POS_POLL_MS = 400
@@ -220,9 +220,7 @@ class MarkdownTab(EditorTabMixin, QWidget):
             return False
         # Atomic: a save that dies mid-write must not truncate the only
         # copy, and the autosave timer makes that write far more frequent.
-        epy_export.write_text_atomic(
-            self._path, self.editor.toPlainText()
-        )
+        epy_export.write_text_atomic(self._path, self.editor.toPlainText())
         self._set_dirty(False)
         return True
 
@@ -370,9 +368,7 @@ class MarkdownTab(EditorTabMixin, QWidget):
         else:
             value = str(bib_path).replace("\\", "/")
         text = self.editor.toPlainText()
-        updated = set_metadata_field(
-            text, "bibliography", value
-        )
+        updated = set_metadata_field(text, "bibliography", value)
         if updated != text:
             cursor = self.editor.textCursor()
             cursor.beginEditBlock()

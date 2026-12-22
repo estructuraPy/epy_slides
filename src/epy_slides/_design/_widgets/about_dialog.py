@@ -74,9 +74,7 @@ class AboutDialog(QDialog):
         root.addWidget(name_lbl)
 
         # --- Description ---
-        desc_lbl = QLabel(
-            "Quarto / Markdown editor with live preview"
-        )
+        desc_lbl = QLabel("Quarto / Markdown editor with live preview")
         desc_lbl.setAlignment(Qt.AlignmentFlag.AlignHCenter)
         root.addWidget(desc_lbl)
 
@@ -88,9 +86,7 @@ class AboutDialog(QDialog):
         )
         sep.setObjectName("AboutSeparator")
         # A thin line via stylesheet; inherits theme-appropriate colour.
-        sep.setStyleSheet(
-            "background: palette(mid);"
-        )
+        sep.setStyleSheet("background: palette(mid);")
         root.addWidget(sep)
 
         # --- Author block ---

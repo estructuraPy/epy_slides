@@ -8,8 +8,8 @@ from PySide6.QtCore import QElapsedTimer
 from PySide6.QtWidgets import QApplication, QWidget
 
 from epy_slides._core import _i18n as i18n
-from epy_slides._design._ui.app import SlideWindow
-from epy_slides._design._ui.tab import MarkdownTab
+from epy_slides._design._widgets.app import SlideWindow
+from epy_slides._design._widgets.tab import MarkdownTab
 from epy_slides.epy_suite_connect._packaging import capture_screenshots as cs
 
 EXPECTED_DIALOG_STEMS = [

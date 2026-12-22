@@ -8,7 +8,7 @@ import pytest
 from PySide6.QtCore import QCoreApplication
 from PySide6.QtWidgets import QApplication, QLabel
 
-from epy_slides._design._ui.about_dialog import AboutDialog
+from epy_slides._design._widgets.about_dialog import AboutDialog
 
 _app: QCoreApplication | QApplication | None = None
 
@@ -22,11 +22,14 @@ def qapp():
     return _app
 
 
-@pytest.mark.parametrize("filename", [
-    "epy_slides.png",
-    "estructurapy.png",
-    "imagotipo_anm.png",
-])
+@pytest.mark.parametrize(
+    "filename",
+    [
+        "epy_slides.png",
+        "estructurapy.png",
+        "imagotipo_anm.png",
+    ],
+)
 def test_branding_resource_non_empty(filename: str):
     """Each branding image resolves via importlib.resources."""
     pkg = importlib.resources.files("epy_slides._config._media")
@@ -53,10 +56,7 @@ def test_ico_has_four_sizes():
 def test_about_dialog_author_strings(qapp):
     """AboutDialog shows the author name and site, and no personal address."""
     dlg = AboutDialog()
-    all_label_text = " ".join(
-        lbl.text()
-        for lbl in dlg.findChildren(QLabel)
-    )
+    all_label_text = " ".join(lbl.text() for lbl in dlg.findChildren(QLabel))
     assert "Navarro-Mora" in all_label_text, (
         "Author name not found in AboutDialog labels"
     )
@@ -67,14 +67,14 @@ def test_about_dialog_author_strings(qapp):
 
 
 def test_branding_pixmap_refuses_a_missing_image_naming_it(qapp):
-    from epy_slides._design._ui import about_dialog
+    from epy_slides._design._widgets import about_dialog
 
     with pytest.raises(FileNotFoundError, match="does_not_exist.png"):
         about_dialog._load_branding_pixmap("does_not_exist.png")
 
 
 def test_branding_pixmap_refuses_bytes_that_are_not_an_image(qapp):
-    from epy_slides._design._ui import about_dialog
+    from epy_slides._design._widgets import about_dialog
 
     with pytest.raises(ValueError, match="media_assets.epyson"):
         about_dialog._load_branding_pixmap("media_assets.epyson")

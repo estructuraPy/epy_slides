@@ -22,7 +22,7 @@ from PySide6.QtWidgets import (
 
 from epy_slides._core import _i18n as i18n
 from epy_slides._core._design import DESIGN_BLOCK_LABELS, DESIGN_BLOCKS
-from epy_slides._design._ui._previews import LAYOUT_THUMB, layout_preview
+from epy_slides._design._widgets._previews import LAYOUT_THUMB, layout_preview
 
 _KIND_ROLE = 0x0100  # Qt.UserRole
 

@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pytest
 
-from epy_slides._design._ui import docs_export_dialog as ded
+from epy_slides._design._widgets import docs_export_dialog as ded
 
 
 @pytest.fixture
@@ -47,9 +47,7 @@ def test_it_remembers_in_this_application_scope(
     dialog.persist_settings()
     stored = scratch_settings(ORGANIZATION, "epy_slides")
     assert stored.value("docs_layout") == "academic"
-    assert not (
-        tmp_path / f"{ORGANIZATION}__epy_reports.ini"
-    ).exists()
+    assert not (tmp_path / f"{ORGANIZATION}__epy_reports.ini").exists()
 
 
 def test_it_speaks_this_application_language(
@@ -83,8 +81,12 @@ def test_the_worker_reaches_this_application_bridge(
         docs_bridge, "render_document", lambda **kw: seen.update(kw)
     )
     ded._RenderWorker(
-        tmp_path / "charla.md", "corporate", "report", tmp_path / "out",
-        True, False,
+        tmp_path / "charla.md",
+        "corporate",
+        "report",
+        tmp_path / "out",
+        True,
+        False,
     ).run()
     assert seen["layout"] == "corporate"
     assert seen["output_dir"] == tmp_path / "out"

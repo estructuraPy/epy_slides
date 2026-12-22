@@ -10,7 +10,7 @@ Single public API for the suite (mirrors ``epy_reports.Report`` /
     deck.to_pptx("talk.pptx")     # PowerPoint
     deck.to_pdf("talk.pdf")       # one slide per page (needs PySide6)
 
-The GUI application is ``epy_slides._design._ui.app:main``; the facade
+The GUI application is ``epy_slides._design._widgets.app:main``; the facade
 below is the importable, scriptable entry point and pulls in Qt only for
 ``to_pdf``.
 """
@@ -28,7 +28,6 @@ __version__ = "0.6.1"
 __author__ = "Ing. Angel Navarro-Mora M.Sc."
 
 
-
 # The ICU pin lived here, in epy_reports and in epy_papers, and this
 # copy's docstring said outright that it mirrored the first. It is
 # epy_export's now. The call stays explicit and stays HERE, ahead of
@@ -36,7 +35,6 @@ __author__ = "Ing. Angel Navarro-Mora M.Sc."
 from epy_export import pin_system_icu
 
 pin_system_icu()
-
 
 
 # --- rendering doors --------------------------------------------------------

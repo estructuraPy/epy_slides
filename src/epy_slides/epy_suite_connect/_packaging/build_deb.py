@@ -77,7 +77,9 @@ PKG_NAME = "epy-slides"
 PKG_VERSION = _read_pyproject_version()
 PKG_ARCH = "all"
 MAINTAINER = "Ing. Angel Navarro-Mora M.Sc. <name@example.com>"
-DESCRIPTION_SHORT = "Markdown slide editor with reveal.js preview and PDF/HTML/PPTX export"
+DESCRIPTION_SHORT = (
+    "Markdown slide editor with reveal.js preview and PDF/HTML/PPTX export"
+)
 DESCRIPTION_LONG = """\
  epy_slides is a desktop Markdown slide editor built with PySide6.
  .
@@ -120,9 +122,7 @@ _tar_add_data = debian_package.tar_add_data
 _tar_add_dir = debian_package.tar_add_dir
 
 
-def _tar_add_tree(
-    tf: tarfile.TarFile, src_dir: Path, dst_prefix: str
-) -> None:
+def _tar_add_tree(tf: tarfile.TarFile, src_dir: Path, dst_prefix: str) -> None:
     """Add ``src_dir`` to ``tf``, leaving this folder's tooling out."""
     debian_package.tar_add_tree(tf, src_dir, dst_prefix, skip=PKG_ROOT)
 
@@ -130,6 +130,7 @@ def _tar_add_tree(
 # ---------------------------------------------------------------------------
 # Build control.tar.gz
 # ---------------------------------------------------------------------------
+
 
 def _build_control_tar() -> bytes:
     buf = io.BytesIO()
@@ -245,6 +246,7 @@ def _build_control_tar() -> bytes:
 # Build data.tar.gz
 # ---------------------------------------------------------------------------
 
+
 def _build_data_tar(png_path: Path) -> bytes:
     buf = io.BytesIO()
     with tarfile.open(fileobj=buf, mode="w:gz") as tf:
@@ -274,14 +276,14 @@ def _build_data_tar(png_path: Path) -> bytes:
         # site-packages.
         launcher = textwrap.dedent("""\
             #!/bin/sh
-            exec /usr/lib/epy-slides/venv/bin/python -c "import sys; sys.path.insert(0, '/usr/lib/epy-slides'); from epy_slides._design._ui.app import main; sys.exit(main())" "$@"
+            exec /usr/lib/epy-slides/venv/bin/python -c "import sys; sys.path.insert(0, '/usr/lib/epy-slides'); from epy_slides._design._widgets.app import main; sys.exit(main())" "$@"
         """)
-        _tar_add_data(tf, f"./usr/bin/{PKG_NAME}", launcher.encode(),
-                      mode=0o755)
+        _tar_add_data(
+            tf, f"./usr/bin/{PKG_NAME}", launcher.encode(), mode=0o755
+        )
 
         # epy_slides Python package
-        _tar_add_tree(tf, SRC_PKG,
-                      f"./usr/lib/{PKG_NAME}/epy_slides")
+        _tar_add_tree(tf, SRC_PKG, f"./usr/lib/{PKG_NAME}/epy_slides")
 
         # .desktop file
         desktop = textwrap.dedent(f"""\
@@ -297,8 +299,12 @@ def _build_data_tar(png_path: Path) -> bytes:
             MimeType=text/markdown;text/x-markdown;text/x-quarto-markdown;
             StartupNotify=true
         """)
-        _tar_add_data(tf, "./usr/share/applications/epy_slides.desktop",
-                      desktop.encode(), mode=0o644)
+        _tar_add_data(
+            tf,
+            "./usr/share/applications/epy_slides.desktop",
+            desktop.encode(),
+            mode=0o644,
+        )
 
         # MIME type definition for text/x-quarto-markdown (*.qmd)
         mime_xml = textwrap.dedent("""\
@@ -313,8 +319,12 @@ def _build_data_tar(png_path: Path) -> bytes:
               </mime-type>
             </mime-info>
         """)
-        _tar_add_data(tf, "./usr/share/mime/packages/epy_slides.xml",
-                      mime_xml.encode(), mode=0o644)
+        _tar_add_data(
+            tf,
+            "./usr/share/mime/packages/epy_slides.xml",
+            mime_xml.encode(),
+            mode=0o644,
+        )
 
         # App icon (256x256 PNG)
         if png_path.exists():
@@ -349,6 +359,7 @@ def _verify_deb(path: Path) -> None:
 # Main
 # ---------------------------------------------------------------------------
 
+
 def main() -> None:
     OUT_DIR.mkdir(parents=True, exist_ok=True)
     png_path = SRC_PKG / "_config" / "_media" / "epy_slides.png"
@@ -363,11 +374,14 @@ def main() -> None:
     deb_path = OUT_DIR / deb_name
 
     print(f"Writing {deb_path} ...")
-    _write_ar(deb_path, [
-        ("debian-binary", b"2.0\n"),
-        ("control.tar.gz", control_tar),
-        ("data.tar.gz", data_tar),
-    ])
+    _write_ar(
+        deb_path,
+        [
+            ("debian-binary", b"2.0\n"),
+            ("control.tar.gz", control_tar),
+            ("data.tar.gz", data_tar),
+        ],
+    )
     size_kb = deb_path.stat().st_size / 1024
     print(f"  -> {deb_path}  ({size_kb:,.1f} KB)")
 

@@ -20,8 +20,7 @@ from pathlib import Path
 # Front-matter semantics, which is epy_export's charter. The two
 # copies differed only in how much of the rule their docstring
 # wrote down; the accepted spellings were already the same.
-from epy_export import is_truthy
-from epy_export.epy_suite_connect import base_href
+from epy_export.epy_suite_connect import base_href, is_truthy
 
 from epy_slides._core import (
     _deck_chrome,
@@ -116,9 +115,7 @@ def _title_slide(metadata: dict[str, str]) -> str:
     if title:
         parts.append(f'<h1 class="deck-title">{html.escape(title)}</h1>')
     if subtitle:
-        parts.append(
-            f'<h3 class="deck-subtitle">{html.escape(subtitle)}</h3>'
-        )
+        parts.append(f'<h3 class="deck-subtitle">{html.escape(subtitle)}</h3>')
     if author:
         parts.append(f'<p class="deck-author">{html.escape(author)}</p>')
     if date:
@@ -132,9 +129,7 @@ def _overlays(metadata: dict[str, str]) -> str:
     out: list[str] = []
     footer = metadata.get("footer")
     if footer:
-        out.append(
-            f'<div class="slide-footer">{html.escape(footer)}</div>'
-        )
+        out.append(f'<div class="slide-footer">{html.escape(footer)}</div>')
     logo = metadata.get("logo")
     if logo:
         out.append(
@@ -185,9 +180,7 @@ def _watermark_css(metadata: dict[str, str], theme_css: str = "") -> str:
     # Size (fraction of slide width) and opacity are tunable from the front
     # matter so a busy or oversized mark can be dialled back.
     size = (metadata.get("watermark-size") or _WATERMARK_SIZE).strip()
-    opacity = (
-        metadata.get("watermark-opacity") or _WATERMARK_OPACITY
-    ).strip()
+    opacity = (metadata.get("watermark-opacity") or _WATERMARK_OPACITY).strip()
     # On a light deck ``multiply`` sinks the mark into the page; on a dark
     # deck ``screen`` + ``invert`` lifts it. Either reads as a faint ghost
     # instead of vanishing at low alpha the way flat grayscale did.
@@ -627,8 +620,11 @@ def build_reveal_document(
     meta = metadata or {}
     width, height = slide_dimensions(meta)
     config = reveal_config(
-        meta, width=width, height=height,
-        for_export=for_export, continuous=continuous,
+        meta,
+        width=width,
+        height=height,
+        for_export=for_export,
+        continuous=continuous,
         default_transition=_theme_transition(theme_css),
     )
     reset_css = _reveal_text("reset.css")
@@ -672,7 +668,8 @@ def build_reveal_document(
         + "document.addEventListener('DOMContentLoaded', function () {\n"
         "  function initDeck() {\n"
         "    var deck = new Reveal(document.querySelector('.reveal'), "
-        + json.dumps(config) + ");\n"
+        + json.dumps(config)
+        + ");\n"
         "    window._epyDeck = deck;\n"
         "    deck.on('ready', function () { window._epyAutofit(); });\n"
         "    deck.on('slidechanged', function () { window._epyAutofit(); });\n"

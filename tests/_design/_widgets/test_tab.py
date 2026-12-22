@@ -7,9 +7,13 @@ from epy_export.epy_suite_connect import DiagramInsertDialog, diagram_owner
 from PySide6.QtCore import QSettings
 from PySide6.QtWidgets import QDialog, QFileDialog, QInputDialog, QLabel
 
-from epy_slides._design._ui import tab as tab_module
-from epy_slides._design._ui.app import SlideWindow
-from epy_slides._design._ui.tab import UNTITLED, MarkdownTab, next_label_suffix
+from epy_slides._design._widgets import tab as tab_module
+from epy_slides._design._widgets.app import SlideWindow
+from epy_slides._design._widgets.tab import (
+    UNTITLED,
+    MarkdownTab,
+    next_label_suffix,
+)
 
 
 @pytest.fixture
@@ -390,9 +394,7 @@ def test_export_pdf_copyright_author_only_no_year(
     tab_2, tmp_path, monkeypatch
 ):
     # Author present but no parseable year still yields a copyright string.
-    tab_2.set_initial_text(
-        "---\ntitle: D\nauthor: ANM\n---\n\n## A\n\nx\n"
-    )
+    tab_2.set_initial_text("---\ntitle: D\nauthor: ANM\n---\n\n## A\n\nx\n")
     monkeypatch.setattr(tab_2, "view", _FakeView())
     out = tmp_path / "c2.pdf"
     tab_2.export_pdf(out)
@@ -426,9 +428,7 @@ def test_export_pdf_load_failure_reports_false(tab_2, tmp_path, monkeypatch):
     assert not out.exists()
 
 
-def test_export_pdf_finalize_error_reports_false(
-    tab_2, tmp_path, monkeypatch
-):
+def test_export_pdf_finalize_error_reports_false(tab_2, tmp_path, monkeypatch):
     # An exception while stamping metadata is caught and reported as failure.
     tab_2.set_initial_text(_DECK)
     monkeypatch.setattr(tab_2, "view", _FakeView())
@@ -462,7 +462,7 @@ def test_export_pdf_readiness_times_out_then_prints(
 ):
     # The readiness probe never returns True; the poll loop exhausts its
     # budget and prints anyway (the timeout branch in _wait_for_export_ready).
-    import epy_slides._design._ui.tab as tab_mod
+    import epy_slides._design._widgets.tab as tab_mod
 
     # Shrink the budget so the (synchronous) poll terminates in a few steps
     # instead of recursing 600 deep.
@@ -506,7 +506,8 @@ def tab_3(qapp):
 def reject(monkeypatch):
     """Make every QDialog.exec() report Rejected."""
     monkeypatch.setattr(
-        tab_module.QDialog, "exec",
+        tab_module.QDialog,
+        "exec",
         lambda self: QDialog.DialogCode.Rejected,
     )
 
@@ -567,7 +568,8 @@ def test_insert_checklist_cancelled(tab_3, reject):
 
 def test_insert_image_from_dialog_cancelled(tab_3, monkeypatch):
     monkeypatch.setattr(
-        QFileDialog, "getOpenFileName",
+        QFileDialog,
+        "getOpenFileName",
         staticmethod(lambda *a, **k: ("", "")),
     )
     tab_3.set_initial_text("base\n")
@@ -591,13 +593,15 @@ def test_insert_image_dedup_counter_and_default_width(
     (figdir / "pic.png").write_bytes(b"old")
 
     monkeypatch.setattr(
-        QFileDialog, "getOpenFileName",
+        QFileDialog,
+        "getOpenFileName",
         staticmethod(lambda *a, **k: (str(img), "")),
     )
     # Caption accepted; width prompt cancelled (ok=False) → default width.
     answers = iter([("Cap", True), ("", False)])
     monkeypatch.setattr(
-        QInputDialog, "getText",
+        QInputDialog,
+        "getText",
         staticmethod(lambda *a, **k: next(answers)),
     )
     tab_3.insert_image_from_dialog()
@@ -765,7 +769,8 @@ def tab_4(qapp):
 def accept(monkeypatch):
     """Make every QDialog.exec() report Accepted."""
     monkeypatch.setattr(
-        tab_module.QDialog, "exec",
+        tab_module.QDialog,
+        "exec",
         lambda self: QDialog.DialogCode.Accepted,
     )
 
@@ -875,7 +880,8 @@ def test_insert_checklist(tab_4, accept):
 
 def test_insert_callout_with_title(tab_4, monkeypatch):
     monkeypatch.setattr(
-        QInputDialog, "getText",
+        QInputDialog,
+        "getText",
         staticmethod(lambda *a, **k: ("Heads up", True)),
     )
     tab_4.insert_callout("warning")
@@ -899,12 +905,14 @@ def test_insert_image_from_dialog_copies_and_links(
     tab_4.load_file(deck)
 
     monkeypatch.setattr(
-        QFileDialog, "getOpenFileName",
+        QFileDialog,
+        "getOpenFileName",
         staticmethod(lambda *a, **k: (str(img), "")),
     )
     answers = iter([("My caption", True), ("60%", True)])
     monkeypatch.setattr(
-        QInputDialog, "getText",
+        QInputDialog,
+        "getText",
         staticmethod(lambda *a, **k: next(answers)),
     )
     tab_4.insert_image_from_dialog()
@@ -936,8 +944,7 @@ def test_non_integer_suffixes_ignored():
 def test_mixed_int_and_non_int():
     """When both int and non-int suffixes are present, max int wins."""
     text = (
-        "![a](a.png){#fig-capacity width=80%}\n"
-        "![b](b.png){#fig-2 width=80%}"
+        "![a](a.png){#fig-capacity width=80%}\n![b](b.png){#fig-2 width=80%}"
     )
     assert next_label_suffix(text, "fig") == "3"
 

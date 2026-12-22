@@ -14,9 +14,9 @@ from PySide6.QtWidgets import QDialog, QInputDialog, QMessageBox
 
 from epy_slides._core import _i18n as i18n
 from epy_slides._core import _themes as themes
-from epy_slides._design._ui import app as app_module
-from epy_slides._design._ui import tab as tab_module
-from epy_slides._design._ui.app import (
+from epy_slides._design._widgets import app as app_module
+from epy_slides._design._widgets import tab as tab_module
+from epy_slides._design._widgets.app import (
     SUPPORTED_EXTENSIONS,
     SlideWindow,
     _build_parser,
@@ -24,7 +24,7 @@ from epy_slides._design._ui.app import (
     _run_gui,
     main,
 )
-from epy_slides._design._ui.tab import MarkdownTab
+from epy_slides._design._widgets.tab import MarkdownTab
 
 
 @pytest.fixture
@@ -62,7 +62,7 @@ def test_it_is_offered_when_the_engine_can_be_reached(
 ) -> None:
     # Enablement is decided when the window is built, which is when ePy
     # Studio's hint is already in the environment.
-    from epy_slides._design._ui import app as app_module
+    from epy_slides._design._widgets import app as app_module
 
     monkeypatch.setattr(app_module, "docs_available", lambda: True)
     win = SlideWindow()
@@ -75,7 +75,7 @@ def test_it_is_offered_when_the_engine_can_be_reached(
 def test_it_is_greyed_with_a_reason_when_it_cannot(
     qapp, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from epy_slides._design._ui import app as app_module
+    from epy_slides._design._widgets import app as app_module
 
     monkeypatch.setattr(app_module, "docs_available", lambda: False)
     win = SlideWindow()
@@ -94,7 +94,7 @@ def test_an_unsaved_deck_is_asked_about_before_anything_opens(
     # not the export they asked for.
     from PySide6.QtWidgets import QMessageBox
 
-    from epy_slides._design._ui import app as app_module
+    from epy_slides._design._widgets import app as app_module
 
     asked: list[str] = []
 
@@ -104,10 +104,11 @@ def test_an_unsaved_deck_is_asked_about_before_anything_opens(
 
     monkeypatch.setattr(app_module.QMessageBox, "question", _decline)
     opened: list[str] = []
-    from epy_slides._design._ui import docs_export_dialog as ded
+    from epy_slides._design._widgets import docs_export_dialog as ded
 
     monkeypatch.setattr(
-        ded.DocsExportDialog, "exec",
+        ded.DocsExportDialog,
+        "exec",
         lambda self: opened.append("opened") or QDialog.DialogCode.Rejected,
     )
     window._export_via_docs()
@@ -120,7 +121,7 @@ def test_the_render_runs_off_the_interface_thread(
 ) -> None:
     # A render may take minutes and may start a child interpreter.
     # Doing it on the GUI thread freezes the window for the whole of it.
-    from epy_slides._design._ui import docs_export_dialog as ded
+    from epy_slides._design._widgets import docs_export_dialog as ded
 
     source = tmp_path / "charla.md"
     source.write_text("# Titulo\n\nUn parrafo.\n", encoding="utf-8")
@@ -132,7 +133,8 @@ def test_the_render_runs_off_the_interface_thread(
     monkeypatch.setattr(type(tab), "dirty", property(lambda self: False))
 
     monkeypatch.setattr(
-        ded.DocsExportDialog, "exec",
+        ded.DocsExportDialog,
+        "exec",
         lambda self: QDialog.DialogCode.Accepted,
     )
     started: list[str] = []
@@ -149,7 +151,7 @@ def test_the_engines_message_is_the_one_shown(
 ) -> None:
     # The library's own diagnosis is what a reader can act on; a generic
     # "export failed" sends them to the wrong place.
-    from epy_slides._design._ui import app as app_module
+    from epy_slides._design._widgets import app as app_module
 
     shown: list[str] = []
     monkeypatch.setattr(
@@ -174,12 +176,13 @@ def test_no_current_tab_is_a_noop(
 ) -> None:
     # With nothing open there is nothing to export; the dialog must never
     # even be constructed.
-    from epy_slides._design._ui import docs_export_dialog as ded
+    from epy_slides._design._widgets import docs_export_dialog as ded
 
     monkeypatch.setattr(window, "_current_tab", lambda: None)
     opened: list[str] = []
     monkeypatch.setattr(
-        ded.DocsExportDialog, "exec",
+        ded.DocsExportDialog,
+        "exec",
         lambda self: opened.append("opened") or QDialog.DialogCode.Rejected,
     )
     window._export_via_docs()  # must not raise
@@ -194,17 +197,19 @@ def test_a_failed_save_stops_before_the_dialog(
     # unsaved buffer.
     from PySide6.QtWidgets import QMessageBox
 
-    from epy_slides._design._ui import app as app_module
-    from epy_slides._design._ui import docs_export_dialog as ded
+    from epy_slides._design._widgets import app as app_module
+    from epy_slides._design._widgets import docs_export_dialog as ded
 
     monkeypatch.setattr(
-        app_module.QMessageBox, "question",
+        app_module.QMessageBox,
+        "question",
         lambda *a, **k: QMessageBox.StandardButton.Save,
     )
     monkeypatch.setattr(window, "_save_current", lambda: False)
     opened: list[str] = []
     monkeypatch.setattr(
-        ded.DocsExportDialog, "exec",
+        ded.DocsExportDialog,
+        "exec",
         lambda self: opened.append("opened") or QDialog.DialogCode.Rejected,
     )
     window._export_via_docs()
@@ -217,7 +222,7 @@ def test_a_path_still_missing_after_a_reported_save_is_a_noop(
     """Defensive guard at app.py:1300.
 
     Reading ``_save_current`` / ``_save_current_as`` (app.py) and
-    ``Tab.save_as`` (_ui/tab.py, 2026-09-15) shows that on any successful
+    ``Tab.save_as`` (_widgets/tab.py, 2026-09-15) shows that on any successful
     save the tab's ``.path`` is set unconditionally before ``True`` is
     returned, so under the real save flow this branch cannot fire today.
     It stands as a guard against that invariant changing, so it is
@@ -228,11 +233,12 @@ def test_a_path_still_missing_after_a_reported_save_is_a_noop(
     """
     from PySide6.QtWidgets import QMessageBox
 
-    from epy_slides._design._ui import app as app_module
-    from epy_slides._design._ui import docs_export_dialog as ded
+    from epy_slides._design._widgets import app as app_module
+    from epy_slides._design._widgets import docs_export_dialog as ded
 
     monkeypatch.setattr(
-        app_module.QMessageBox, "question",
+        app_module.QMessageBox,
+        "question",
         lambda *a, **k: QMessageBox.StandardButton.Save,
     )
     monkeypatch.setattr(window, "_save_current", lambda: True)
@@ -241,7 +247,8 @@ def test_a_path_still_missing_after_a_reported_save_is_a_noop(
     monkeypatch.setattr(type(tab), "path", property(lambda self: None))
     opened: list[str] = []
     monkeypatch.setattr(
-        ded.DocsExportDialog, "exec",
+        ded.DocsExportDialog,
+        "exec",
         lambda self: opened.append("opened") or QDialog.DialogCode.Rejected,
     )
     window._export_via_docs()
@@ -253,7 +260,7 @@ def test_the_dialog_dismissed_starts_no_export(
 ) -> None:
     # A saved, clean deck skips the save prompt outright; dismissing the
     # export dialog itself (Cancel/Esc) must still start no worker.
-    from epy_slides._design._ui import docs_export_dialog as ded
+    from epy_slides._design._widgets import docs_export_dialog as ded
 
     source = tmp_path / "charla.md"
     source.write_text("# Titulo\n\nUn parrafo.\n", encoding="utf-8")
@@ -263,7 +270,8 @@ def test_the_dialog_dismissed_starts_no_export(
     monkeypatch.setattr(type(tab), "dirty", property(lambda self: False))
 
     monkeypatch.setattr(
-        ded.DocsExportDialog, "exec",
+        ded.DocsExportDialog,
+        "exec",
         lambda self: QDialog.DialogCode.Rejected,
     )
     started: list[str] = []
@@ -344,8 +352,10 @@ def test_window_builds_with_welcome_tab(window_2):
     # The toolbar dropdowns and theme actions were created.
     assert window_2._toolbar_buttons
     assert window_2.theme_controller.actions
-    assert window_2.lang_actions == {"en": window_2.lang_actions["en"],
-                                   "es": window_2.lang_actions["es"]}
+    assert window_2.lang_actions == {
+        "en": window_2.lang_actions["en"],
+        "es": window_2.lang_actions["es"],
+    }
 
 
 def test_current_theme_is_a_known_theme(window_2):
@@ -384,9 +394,7 @@ def test_open_path_with_theme_front_matter_applies_it(window_2, tmp_path):
     # must not overwrite the user's saved preference (persist=False).
     window_2._settings.setValue("theme", "corporate")
     deck = tmp_path / "themed.md"
-    deck.write_text(
-        "---\ntheme: minimal\n---\n\n## Slide\n", encoding="utf-8"
-    )
+    deck.write_text("---\ntheme: minimal\n---\n\n## Slide\n", encoding="utf-8")
     window_2.open_path(deck)
     assert window_2._current_theme.id == "minimal"
     assert window_2.theme_controller.actions["minimal"].isChecked()
@@ -671,6 +679,7 @@ def test_main_dispatches_unregister(monkeypatch):
 
 def test_main_dispatches_register(monkeypatch):
     seen: dict[str, bool] = {}
+
     def fake_register(make_default):
         seen["d"] = make_default
         return 0
@@ -871,6 +880,7 @@ def test_open_demo_project_warns_when_the_demo_is_unavailable(
     window_2, monkeypatch
 ):
     """A missing demo warns and adds no tab."""
+
     def _unavailable():
         raise FileNotFoundError("gone")
 
@@ -908,6 +918,7 @@ def test_set_default_theme_remembers_the_current_theme(window_2):
 
 def test_set_language_updates_an_installed_header(window_2):
     """When the header exists, a language switch relabels it too."""
+
     class _Header:
         def __init__(self):
             self.calls = []
@@ -926,9 +937,7 @@ def test_set_language_updates_an_installed_header(window_2):
         kind, title, subtitle = header.calls[1]
         assert kind == "texts"
         assert title == "ePy Slides"
-        assert subtitle == i18n.tr(
-            "Presentations from one Markdown source."
-        )
+        assert subtitle == i18n.tr("Presentations from one Markdown source.")
     finally:
         window_2._set_language("en")
 
@@ -949,9 +958,7 @@ def test_open_manual_creates_a_new_tab_when_the_manual_is_gone(
     assert tab.text() == "## Manual\n"
 
 
-def test_build_assistant_does_nothing_when_unavailable(
-    window_2, monkeypatch
-):
+def test_build_assistant_does_nothing_when_unavailable(window_2, monkeypatch):
     """No epy_draft panel means no dock and no panel construction."""
     from epy_slides.epy_suite_connect._studio_hooks import (
         assistant as assistant_mod,
@@ -1016,7 +1023,7 @@ def test_assistant_context_reports_the_active_document(window_2, tmp_path):
 
 def test_assistant_context_carries_the_declared_guide(window_2, monkeypatch):
     """The assistant gets the guide's own steps, stages and current step."""
-    from epy_slides._design._ui import app as _app
+    from epy_slides._design._widgets import app as _app
 
     monkeypatch.setattr(i18n, "tr", lambda text: text)
     context = window_2._assistant_context()
@@ -1038,7 +1045,7 @@ def test_assistant_context_follows_the_current_step(window_2, monkeypatch):
 
 def test_every_guide_step_is_translated_to_spanish():
     """Each declared step and stage has its Spanish catalogue entry."""
-    from epy_slides._design._ui import app as _app
+    from epy_slides._design._widgets import app as _app
 
     for title, hint in _app._GUIDE_STEPS:  # noqa: SLF001
         assert title in i18n._ES and hint in i18n._ES  # noqa: SLF001
@@ -1074,9 +1081,7 @@ def test_open_path_reads_the_markdown_inside_a_zepy_package(
     tab = window_2._current_tab()
     assert tab is not None
     assert tab.path is not None
-    assert tab.path.resolve() == (
-        tmp_path / "bundle" / "deck.md"
-    ).resolve()
+    assert tab.path.resolve() == (tmp_path / "bundle" / "deck.md").resolve()
     assert tab.text() == "# Inside\n"
 
 
@@ -1447,7 +1452,8 @@ def test_export_pptx_writes_file(window_3, tmp_path, monkeypatch):
     window_3.open_path(deck)
     out = tmp_path / "deck.pptx"
     monkeypatch.setattr(
-        app_module.QFileDialog, "getSaveFileName",
+        app_module.QFileDialog,
+        "getSaveFileName",
         staticmethod(lambda *a, **k: (str(out), "")),
     )
     window_3._export_pptx()
@@ -1459,7 +1465,8 @@ def test_export_pptx_appends_extension(window_3, tmp_path, monkeypatch):
     window_3._current_tab().set_initial_text("## A\n")
     target = tmp_path / "noext"
     monkeypatch.setattr(
-        app_module.QFileDialog, "getSaveFileName",
+        app_module.QFileDialog,
+        "getSaveFileName",
         staticmethod(lambda *a, **k: (str(target), "")),
     )
     window_3._export_pptx()
@@ -1470,7 +1477,8 @@ def test_export_pptx_reports_failure(window_3, tmp_path, monkeypatch):
     window_3._current_tab().set_initial_text("## A\n")
     out = tmp_path / "x.pptx"
     monkeypatch.setattr(
-        app_module.QFileDialog, "getSaveFileName",
+        app_module.QFileDialog,
+        "getSaveFileName",
         staticmethod(lambda *a, **k: (str(out), "")),
     )
 
@@ -1480,7 +1488,8 @@ def test_export_pptx_reports_failure(window_3, tmp_path, monkeypatch):
     monkeypatch.setattr(app_module, "export_pptx", boom)
     warned = {"n": 0}
     monkeypatch.setattr(
-        app_module.QMessageBox, "critical",
+        app_module.QMessageBox,
+        "critical",
         staticmethod(lambda *a, **k: warned.update(n=warned["n"] + 1)),
     )
     window_3._export_pptx()
@@ -1497,7 +1506,8 @@ def test_export_pptx_cancelled_writes_nothing(window_3, tmp_path, monkeypatch):
     deck.write_text("## A\n", encoding="utf-8")
     window_3.open_path(deck)
     monkeypatch.setattr(
-        app_module.QFileDialog, "getSaveFileName",
+        app_module.QFileDialog,
+        "getSaveFileName",
         staticmethod(lambda *a, **k: ("", "")),
     )
     window_3._export_pptx()
@@ -1510,7 +1520,8 @@ def test_export_html_cancelled_writes_nothing(window_3, tmp_path, monkeypatch):
     deck.write_text("## A\n", encoding="utf-8")
     window_3.open_path(deck)
     monkeypatch.setattr(
-        app_module.QFileDialog, "getSaveFileName",
+        app_module.QFileDialog,
+        "getSaveFileName",
         staticmethod(lambda *a, **k: ("", "")),
     )
     window_3._export_html()
@@ -1525,7 +1536,8 @@ def test_export_html_failure_is_reported_not_swallowed(
     window_3._current_tab().set_initial_text("## A\n")
     out = tmp_path / "deck.html"
     monkeypatch.setattr(
-        app_module.QFileDialog, "getSaveFileName",
+        app_module.QFileDialog,
+        "getSaveFileName",
         staticmethod(lambda *a, **k: (str(out), "")),
     )
 
@@ -1535,7 +1547,8 @@ def test_export_html_failure_is_reported_not_swallowed(
     monkeypatch.setattr(app_module, "render_revealjs", boom)
     critical = []
     monkeypatch.setattr(
-        app_module.QMessageBox, "critical",
+        app_module.QMessageBox,
+        "critical",
         staticmethod(lambda *a, **k: critical.append(a)),
     )
     window_3._export_html()
@@ -1553,7 +1566,8 @@ def test_export_pptx_failure_reaches_the_status_bar(
     window_3._current_tab().set_initial_text("## A\n")
     out = tmp_path / "deck.pptx"
     monkeypatch.setattr(
-        app_module.QFileDialog, "getSaveFileName",
+        app_module.QFileDialog,
+        "getSaveFileName",
         staticmethod(lambda *a, **k: (str(out), "")),
     )
 
@@ -1563,7 +1577,8 @@ def test_export_pptx_failure_reaches_the_status_bar(
     monkeypatch.setattr(app_module, "export_pptx", boom)
     critical = []
     monkeypatch.setattr(
-        app_module.QMessageBox, "critical",
+        app_module.QMessageBox,
+        "critical",
         staticmethod(lambda *a, **k: critical.append(a)),
     )
     window_3._export_pptx()
@@ -1579,16 +1594,19 @@ def test_export_html_success_says_nothing_about_failure(
     window_3._current_tab().set_initial_text("## A\n")
     out = tmp_path / "deck.html"
     monkeypatch.setattr(
-        app_module.QFileDialog, "getSaveFileName",
+        app_module.QFileDialog,
+        "getSaveFileName",
         staticmethod(lambda *a, **k: (str(out), "")),
     )
     monkeypatch.setattr(
-        app_module, "render_revealjs",
+        app_module,
+        "render_revealjs",
         lambda *a, **k: "<html>ok</html>",
     )
     critical = []
     monkeypatch.setattr(
-        app_module.QMessageBox, "critical",
+        app_module.QMessageBox,
+        "critical",
         staticmethod(lambda *a, **k: critical.append(a)),
     )
     window_3._export_html()
@@ -1603,7 +1621,8 @@ def test_export_pdf_invokes_tab_export(window_3, tmp_path, monkeypatch):
     window_3.open_path(deck)
     out = tmp_path / "deck.pdf"
     monkeypatch.setattr(
-        app_module.QFileDialog, "getSaveFileName",
+        app_module.QFileDialog,
+        "getSaveFileName",
         staticmethod(lambda *a, **k: (str(out), "")),
     )
     captured: dict = {}
@@ -1621,12 +1640,14 @@ def test_export_pdf_appends_extension(window_3, tmp_path, monkeypatch):
     window_3._current_tab().set_initial_text("## A\n")
     target = tmp_path / "slides"
     monkeypatch.setattr(
-        app_module.QFileDialog, "getSaveFileName",
+        app_module.QFileDialog,
+        "getSaveFileName",
         staticmethod(lambda *a, **k: (str(target), "")),
     )
     captured: dict = {}
     monkeypatch.setattr(
-        MarkdownTab, "export_pdf",
+        MarkdownTab,
+        "export_pdf",
         lambda self, target, on_done: captured.update(t=target),
     )
     window_3._export_pdf()
@@ -1636,12 +1657,14 @@ def test_export_pdf_appends_extension(window_3, tmp_path, monkeypatch):
 def test_export_pdf_cancelled_is_noop(window_3, monkeypatch):
     window_3._new_tab()
     monkeypatch.setattr(
-        app_module.QFileDialog, "getSaveFileName",
+        app_module.QFileDialog,
+        "getSaveFileName",
         staticmethod(lambda *a, **k: ("", "")),
     )
     called = {"n": 0}
     monkeypatch.setattr(
-        MarkdownTab, "export_pdf",
+        MarkdownTab,
+        "export_pdf",
         lambda self, *a, **k: called.update(n=called["n"] + 1),
     )
     window_3._export_pdf()
@@ -1662,7 +1685,8 @@ def test_on_pdf_done_success_sets_status(window_3):
 def test_on_pdf_done_failure_warns(window_3, monkeypatch):
     warned = {"n": 0}
     monkeypatch.setattr(
-        app_module.QMessageBox, "warning",
+        app_module.QMessageBox,
+        "warning",
         staticmethod(lambda *a, **k: warned.update(n=warned["n"] + 1)),
     )
     window_3._on_pdf_done(Path("bad.pdf"), False)
@@ -1675,7 +1699,8 @@ def test_print_document_accepted_calls_page_print(window_3, monkeypatch):
     from PySide6.QtPrintSupport import QPrintDialog
 
     monkeypatch.setattr(
-        QPrintDialog, "exec",
+        QPrintDialog,
+        "exec",
         lambda self: QPrintDialog.DialogCode.Accepted,
     )
     printed: dict = {}
@@ -1696,7 +1721,8 @@ def test_print_document_cancelled_is_noop(window_3, monkeypatch):
     from PySide6.QtPrintSupport import QPrintDialog
 
     monkeypatch.setattr(
-        QPrintDialog, "exec",
+        QPrintDialog,
+        "exec",
         lambda self: QPrintDialog.DialogCode.Rejected,
     )
     called = {"n": 0}
@@ -1738,7 +1764,6 @@ def test_run_gui_boots_and_opens_files(qapp, monkeypatch, tmp_path):
 
         def exec(self):  # noqa: A003
             return 0
-
 
     class _FakeWindow:
         def show(self):
@@ -1785,12 +1810,13 @@ def test_run_gui_sets_window_icon_when_logo_present(monkeypatch):
         app_module, "install_header", lambda *_a, **_k: object()
     )
     monkeypatch.setattr(
-        app_module, "SlideWindow", lambda: type(
-            "W", (), {"show": lambda self: None}
-        )()
+        app_module,
+        "SlideWindow",
+        lambda: type("W", (), {"show": lambda self: None})(),
     )
     monkeypatch.setattr(
-        app_module, "_load_branding_pixmap",
+        app_module,
+        "_load_branding_pixmap",
         lambda name: _NonNullPixmap(),
     )
     monkeypatch.setattr(app_module, "QIcon", lambda *a, **k: object())
@@ -1799,7 +1825,8 @@ def test_run_gui_sets_window_icon_when_logo_present(monkeypatch):
 
 
 def test_run_gui_studio_door_uses_the_shared_launcher(
-    qapp, monkeypatch,
+    qapp,
+    monkeypatch,
 ):
     """The header's Studio callback is the shared launcher of its window."""
     captured = {}
@@ -1887,7 +1914,8 @@ def test_save_template_writes_file(window_4, tmp_path, monkeypatch):
         staticmethod(lambda *a, **k: ("HouseStyle", True)),
     )
     monkeypatch.setattr(
-        app_module, "save_template",
+        app_module,
+        "save_template",
         lambda app, name, data: captured.update(app=app, name=name, data=data),
     )
     captured: dict = {}
@@ -1907,7 +1935,8 @@ def test_save_template_cancelled_is_noop(window_4, monkeypatch):
     )
     called = {"saved": False}
     monkeypatch.setattr(
-        app_module, "save_template",
+        app_module,
+        "save_template",
         lambda *a: called.update(saved=True),
     )
     window_4._save_template()
@@ -1916,12 +1945,14 @@ def test_save_template_cancelled_is_noop(window_4, monkeypatch):
 
 def test_apply_template_missing_warns_and_returns(window_4, monkeypatch):
     monkeypatch.setattr(
-        app_module, "load_template",
+        app_module,
+        "load_template",
         lambda app, name: (_ for _ in ()).throw(FileNotFoundError("nope")),
     )
     warned = {"n": 0}
     monkeypatch.setattr(
-        app_module.QMessageBox, "warning",
+        app_module.QMessageBox,
+        "warning",
         staticmethod(lambda *a, **k: warned.update(n=warned["n"] + 1)),
     )
     window_4._apply_template("ghost")
@@ -1930,12 +1961,14 @@ def test_apply_template_missing_warns_and_returns(window_4, monkeypatch):
 
 def test_delete_template_confirmed(window_4, monkeypatch):
     monkeypatch.setattr(
-        app_module.QMessageBox, "question",
+        app_module.QMessageBox,
+        "question",
         staticmethod(lambda *a, **k: QMessageBox.StandardButton.Yes),
     )
     deleted = {"name": None}
     monkeypatch.setattr(
-        editor_window, "delete_template",
+        editor_window,
+        "delete_template",
         lambda app, name: deleted.update(app=app, name=name),
     )
     window_4._delete_template("Old")
@@ -1944,12 +1977,14 @@ def test_delete_template_confirmed(window_4, monkeypatch):
 
 def test_delete_template_declined_is_noop(window_4, monkeypatch):
     monkeypatch.setattr(
-        app_module.QMessageBox, "question",
+        app_module.QMessageBox,
+        "question",
         staticmethod(lambda *a, **k: QMessageBox.StandardButton.No),
     )
     called = {"deleted": False}
     monkeypatch.setattr(
-        editor_window, "delete_template",
+        editor_window,
+        "delete_template",
         lambda *a: called.update(deleted=True),
     )
     window_4._delete_template("Old")
@@ -1961,11 +1996,14 @@ def test_edit_properties_writes_front_matter(window_4, monkeypatch):
     tab.set_initial_text("## Slide\n")
 
     monkeypatch.setattr(
-        app_module.QDialog, "exec",
+        app_module.QDialog,
+        "exec",
         lambda self: QDialog.DialogCode.Accepted,
     )
 
-    from epy_slides._design._ui import presentation_properties_dialog as ppd
+    from epy_slides._design._widgets import (
+        presentation_properties_dialog as ppd,
+    )
 
     monkeypatch.setattr(
         ppd.PresentationPropertiesDialog,
@@ -1980,7 +2018,8 @@ def test_edit_properties_cancelled_is_noop(window_4, monkeypatch):
     tab = window_4._current_tab()
     tab.set_initial_text("## Slide\n")
     monkeypatch.setattr(
-        app_module.QDialog, "exec",
+        app_module.QDialog,
+        "exec",
         lambda self: QDialog.DialogCode.Rejected,
     )
     before = tab.text()
@@ -1993,7 +2032,8 @@ def test_insert_citation_without_entries_informs(window_4, monkeypatch):
     tab.set_initial_text("## Slide\n")
     informed = {"n": 0}
     monkeypatch.setattr(
-        app_module.QMessageBox, "information",
+        app_module.QMessageBox,
+        "information",
         staticmethod(lambda *a, **k: informed.update(n=informed["n"] + 1)),
     )
     window_4._insert_citation()
@@ -2015,15 +2055,17 @@ def test_insert_citation_inserts_key(window_4, tmp_path, monkeypatch):
     tab = window_4._current_tab()
 
     monkeypatch.setattr(
-        app_module.QDialog, "exec",
+        app_module.QDialog,
+        "exec",
         lambda self: QDialog.DialogCode.Accepted,
     )
     from epy_export.epy_suite_connect import Label
 
-    from epy_slides._design._ui.xref_dialog import CrossRefDialog
+    from epy_slides._design._widgets.xref_dialog import CrossRefDialog
 
     monkeypatch.setattr(
-        CrossRefDialog, "selected_label",
+        CrossRefDialog,
+        "selected_label",
         lambda self: Label(kind="cite", name="smith2020"),
     )
     window_4._insert_citation()
@@ -2046,7 +2088,8 @@ def test_insert_citation_cancelled_inserts_nothing(
     window_4.open_path(deck)
     before = window_4._current_tab().text()
     monkeypatch.setattr(
-        app_module.QDialog, "exec",
+        app_module.QDialog,
+        "exec",
         lambda self: QDialog.DialogCode.Rejected,
     )
     window_4._insert_citation()
@@ -2069,14 +2112,13 @@ def test_insert_citation_accepted_without_label_is_noop(
     window_4.open_path(deck)
     before = window_4._current_tab().text()
     monkeypatch.setattr(
-        app_module.QDialog, "exec",
+        app_module.QDialog,
+        "exec",
         lambda self: QDialog.DialogCode.Accepted,
     )
-    from epy_slides._design._ui.xref_dialog import CrossRefDialog
+    from epy_slides._design._widgets.xref_dialog import CrossRefDialog
 
-    monkeypatch.setattr(
-        CrossRefDialog, "selected_label", lambda self: None
-    )
+    monkeypatch.setattr(CrossRefDialog, "selected_label", lambda self: None)
     window_4._insert_citation()
     assert window_4._current_tab().text() == before
 
@@ -2099,7 +2141,8 @@ def test_new_bib_entry_cancelled_writes_nothing(
     window_4.open_path(deck)
     before = bib.read_text(encoding="utf-8")
     monkeypatch.setattr(
-        app_module.QDialog, "exec",
+        app_module.QDialog,
+        "exec",
         lambda self: QDialog.DialogCode.Rejected,
     )
     window_4._new_bib_entry()
@@ -2124,7 +2167,8 @@ def test_link_bibliography_writes_front_matter(
     tab = window_4._current_tab()
     tab.set_initial_text("## Slide\n")
     monkeypatch.setattr(
-        app_module.QFileDialog, "getOpenFileName",
+        app_module.QFileDialog,
+        "getOpenFileName",
         staticmethod(lambda *a, **k: (str(bib), "")),
     )
     window_4._link_bibliography()
@@ -2136,7 +2180,8 @@ def test_link_bibliography_cancelled_is_noop(window_4, monkeypatch):
     tab = window_4._current_tab()
     tab.set_initial_text("## Slide\n")
     monkeypatch.setattr(
-        app_module.QFileDialog, "getOpenFileName",
+        app_module.QFileDialog,
+        "getOpenFileName",
         staticmethod(lambda *a, **k: ("", "")),
     )
     before = tab.text()
@@ -2149,7 +2194,8 @@ def test_new_bib_entry_without_bib_informs(window_4, monkeypatch):
     tab.set_initial_text("## Slide\n")
     informed = {"n": 0}
     monkeypatch.setattr(
-        app_module.QMessageBox, "information",
+        app_module.QMessageBox,
+        "information",
         staticmethod(lambda *a, **k: informed.update(n=informed["n"] + 1)),
     )
     window_4._new_bib_entry()
@@ -2166,16 +2212,22 @@ def test_new_bib_entry_appends_to_file(window_4, tmp_path, monkeypatch):
     window_4.open_path(deck)
 
     monkeypatch.setattr(
-        app_module.QDialog, "exec",
+        app_module.QDialog,
+        "exec",
         lambda self: QDialog.DialogCode.Accepted,
     )
-    from epy_slides._design._ui.bib_dialog import BibEntryDialog
+    from epy_slides._design._widgets.bib_dialog import BibEntryDialog
 
     monkeypatch.setattr(
-        BibEntryDialog, "build_draft",
+        BibEntryDialog,
+        "build_draft",
         lambda self: bibtex.BibEntryDraft(
-            type="article", key="new2021", author="Doe, J",
-            title="New", year="2021", journal="J",
+            type="article",
+            key="new2021",
+            author="Doe, J",
+            title="New",
+            year="2021",
+            journal="J",
         ),
     )
     window_4._new_bib_entry()
@@ -2187,7 +2239,8 @@ def test_open_dialog_loads_selected_files(window_4, tmp_path, monkeypatch):
     deck = tmp_path / "picked.md"
     deck.write_text("## Picked\n", encoding="utf-8")
     monkeypatch.setattr(
-        app_module.QFileDialog, "getOpenFileNames",
+        app_module.QFileDialog,
+        "getOpenFileNames",
         staticmethod(lambda *a, **k: ([str(deck)], "")),
     )
     window_4._open_dialog()
@@ -2210,7 +2263,8 @@ def test_reload_current_dirty_declined_keeps_buffer(
     tab.editor.setPlainText("edited in memory")
     assert tab.dirty is True
     monkeypatch.setattr(
-        app_module.QMessageBox, "question",
+        app_module.QMessageBox,
+        "question",
         staticmethod(lambda *a, **k: QMessageBox.StandardButton.No),
     )
     window_4._reload_current()
@@ -2227,7 +2281,8 @@ def test_reload_current_dirty_confirmed_reloads(
     tab = window_4._current_tab()
     tab.editor.setPlainText("edited in memory")
     monkeypatch.setattr(
-        app_module.QMessageBox, "question",
+        app_module.QMessageBox,
+        "question",
         staticmethod(lambda *a, **k: QMessageBox.StandardButton.Yes),
     )
     window_4._reload_current()
@@ -2297,7 +2352,8 @@ def test_a_theme_made_in_the_shared_editor_is_saved_and_selected(
     from epy_export._ui import theme_manager as tm
 
     monkeypatch.setattr(
-        tm.ThemeEditorDialog, "exec",
+        tm.ThemeEditorDialog,
+        "exec",
         lambda self: QDialog.DialogCode.Accepted,
     )
     monkeypatch.setattr(
@@ -2317,7 +2373,8 @@ def test_a_cancelled_theme_editor_saves_nothing(
 
     before = window_5._current_theme.id
     monkeypatch.setattr(
-        tm.ThemeEditorDialog, "exec",
+        tm.ThemeEditorDialog,
+        "exec",
         lambda self: QDialog.DialogCode.Rejected,
     )
     window_5.theme_controller.create()
@@ -2331,7 +2388,8 @@ def test_editing_a_bundled_theme_clones_it_into_a_custom_one(
     from epy_export._ui import theme_manager as tm
 
     monkeypatch.setattr(
-        tm.ThemeEditorDialog, "exec",
+        tm.ThemeEditorDialog,
+        "exec",
         lambda self: QDialog.DialogCode.Accepted,
     )
     monkeypatch.setattr(
@@ -2348,7 +2406,8 @@ def test_the_shared_gallery_applies_the_selection(window_5, monkeypatch):
     from epy_export._ui import theme_manager as tm
 
     monkeypatch.setattr(
-        tm.ThemeGalleryDialog, "exec",
+        tm.ThemeGalleryDialog,
+        "exec",
         lambda self: QDialog.DialogCode.Accepted,
     )
     monkeypatch.setattr(
@@ -2363,7 +2422,8 @@ def test_the_shared_gallery_cancelled_keeps_the_theme(window_5, monkeypatch):
 
     before = window_5._current_theme.id
     monkeypatch.setattr(
-        tm.ThemeGalleryDialog, "exec",
+        tm.ThemeGalleryDialog,
+        "exec",
         lambda self: QDialog.DialogCode.Rejected,
     )
     window_5.theme_controller.browse()
@@ -2387,7 +2447,8 @@ def test_deleting_the_active_custom_theme_falls_back(
     window_5.theme_controller.apply(saved)
     assert window_5._current_theme.id == saved
     monkeypatch.setattr(
-        tm.QMessageBox, "question",
+        tm.QMessageBox,
+        "question",
         staticmethod(lambda *a, **k: QMessageBox.StandardButton.Yes),
     )
     window_5.theme_controller.delete(saved)
@@ -2398,11 +2459,12 @@ def test_deleting_the_active_custom_theme_falls_back(
 
 
 def test_show_about_execs_dialog(window_5, monkeypatch):
-    from epy_slides._design._ui import about_dialog
+    from epy_slides._design._widgets import about_dialog
 
     execed = {"n": 0}
     monkeypatch.setattr(
-        about_dialog.AboutDialog, "exec",
+        about_dialog.AboutDialog,
+        "exec",
         lambda self: execed.update(n=execed["n"] + 1),
     )
     window_5._show_about()
@@ -2436,9 +2498,7 @@ def test_populate_delete_template_menu_empty(window_5, monkeypatch):
 
 
 def test_populate_delete_template_menu_lists_names(window_5, monkeypatch):
-    monkeypatch.setattr(
-        editor_window, "list_templates", lambda app: ["One"]
-    )
+    monkeypatch.setattr(editor_window, "list_templates", lambda app: ["One"])
     window_5._populate_delete_template_menu()
     texts = [a.text() for a in window_5.delete_template_menu.actions()]
     assert texts == ["One"]
@@ -2446,7 +2506,8 @@ def test_populate_delete_template_menu_lists_names(window_5, monkeypatch):
 
 def test_save_template_reports_error(window_5, monkeypatch):
     monkeypatch.setattr(
-        QInputDialog, "getText",
+        QInputDialog,
+        "getText",
         staticmethod(lambda *a, **k: ("Name", True)),
     )
 
@@ -2456,7 +2517,8 @@ def test_save_template_reports_error(window_5, monkeypatch):
     monkeypatch.setattr(app_module, "save_template", boom)
     warned = {"n": 0}
     monkeypatch.setattr(
-        app_module.QMessageBox, "warning",
+        app_module.QMessageBox,
+        "warning",
         staticmethod(lambda *a, **k: warned.update(n=warned["n"] + 1)),
     )
     window_5._current_tab().set_initial_text("## A\n")
@@ -2489,13 +2551,17 @@ def test_edit_properties_localizes_logo_asset(window_5, tmp_path, monkeypatch):
     logo.write_bytes(b"\x89PNG\r\n")
 
     monkeypatch.setattr(
-        app_module.QDialog, "exec",
+        app_module.QDialog,
+        "exec",
         lambda self: QDialog.DialogCode.Accepted,
     )
-    from epy_slides._design._ui import presentation_properties_dialog as ppd
+    from epy_slides._design._widgets import (
+        presentation_properties_dialog as ppd,
+    )
 
     monkeypatch.setattr(
-        ppd.PresentationPropertiesDialog, "updates",
+        ppd.PresentationPropertiesDialog,
+        "updates",
         lambda self: [("logo", str(logo), False)],
     )
     window_5._edit_properties()
@@ -2510,12 +2576,14 @@ def test_export_html_no_tab_is_noop(window_5, monkeypatch):
 
 def test_open_manual_unavailable_warns(window_5, monkeypatch):
     monkeypatch.setattr(
-        app_module, "_load_manual_text",
+        app_module,
+        "_load_manual_text",
         lambda filename: (_ for _ in ()).throw(FileNotFoundError("x")),
     )
     warned = {"n": 0}
     monkeypatch.setattr(
-        app_module.QMessageBox, "warning",
+        app_module.QMessageBox,
+        "warning",
         staticmethod(lambda *a, **k: warned.update(n=warned["n"] + 1)),
     )
     window_5._open_manual("ghost.md")
@@ -2545,7 +2613,8 @@ def test_confirm_close_dirty_save_choice(window_5, tmp_path, monkeypatch):
     tab = window_5._current_tab()
     tab.editor.setPlainText("edited")
     monkeypatch.setattr(
-        app_module.QMessageBox, "question",
+        app_module.QMessageBox,
+        "question",
         staticmethod(lambda *a, **k: QMessageBox.StandardButton.Save),
     )
     assert window_5._confirm_close(tab) is True
@@ -2558,10 +2627,9 @@ def test_confirm_close_dirty_discard_choice(window_5, monkeypatch):
     tab.editor.setPlainText("dirty edit")
 
     monkeypatch.setattr(
-        app_module.QMessageBox, "question",
-        staticmethod(
-            lambda *a, **k: QMessageBox.StandardButton.Discard
-        ),
+        app_module.QMessageBox,
+        "question",
+        staticmethod(lambda *a, **k: QMessageBox.StandardButton.Discard),
     )
     assert window_5._confirm_close(tab) is True
 
@@ -2573,7 +2641,8 @@ def test_close_event_aborts_when_cancelled(window_5, monkeypatch):
     tab.set_initial_text("base\n")
     tab.editor.setPlainText("dirty")
     monkeypatch.setattr(
-        app_module.QMessageBox, "question",
+        app_module.QMessageBox,
+        "question",
         staticmethod(lambda *a, **k: QMessageBox.StandardButton.Cancel),
     )
     event = QCloseEvent()
@@ -2632,7 +2701,8 @@ def test_export_html_adds_default_suffix(window_6, tmp_path, monkeypatch):
     tab.set_initial_text("## Slide\n")
     bare = tmp_path / "deck_no_ext"
     monkeypatch.setattr(
-        app_module.QFileDialog, "getSaveFileName",
+        app_module.QFileDialog,
+        "getSaveFileName",
         staticmethod(lambda *a, **k: (str(bare), "")),
     )
     window_6._export_html()
@@ -2644,12 +2714,14 @@ def test_save_current_as_adds_default_suffix(window_6, tmp_path, monkeypatch):
     tab.set_initial_text("## Slide\n")
     bare = tmp_path / "untitled_no_ext"
     monkeypatch.setattr(
-        app_module.QFileDialog, "getSaveFileName",
+        app_module.QFileDialog,
+        "getSaveFileName",
         staticmethod(lambda *a, **k: (str(bare), "")),
     )
     saved = {"target": None}
     monkeypatch.setattr(
-        type(tab), "save_as",
+        type(tab),
+        "save_as",
         lambda self, target: saved.update(target=target),
     )
     assert window_6._save_current_as() is True
@@ -2675,7 +2747,8 @@ def test_close_tab_at_declined_keeps_tab(window_6, tmp_path, monkeypatch):
     index = window_6.tabs.indexOf(tab)
     before = window_6.tabs.count()
     monkeypatch.setattr(
-        app_module.QMessageBox, "question",
+        app_module.QMessageBox,
+        "question",
         staticmethod(lambda *a, **k: QMessageBox.StandardButton.Cancel),
     )
     window_6._close_tab_at(index)
@@ -2728,7 +2801,8 @@ def test_the_shared_gallery_accepted_with_no_choice_changes_nothing(
 
     before = window_6._current_theme.id
     monkeypatch.setattr(
-        tm.ThemeGalleryDialog, "exec",
+        tm.ThemeGalleryDialog,
+        "exec",
         lambda self: QDialog.DialogCode.Accepted,
     )
     monkeypatch.setattr(
@@ -2741,12 +2815,13 @@ def test_the_shared_gallery_accepted_with_no_choice_changes_nothing(
 def test_design_block_picker_accepted_with_no_kind_inserts_nothing(
     window_6, monkeypatch
 ):
-    from epy_slides._design._ui import design_block_dialog as dbd
+    from epy_slides._design._widgets import design_block_dialog as dbd
 
     tab = window_6._current_tab()
     tab.set_initial_text("## Slide\n")
     monkeypatch.setattr(
-        dbd.DesignBlockDialog, "exec",
+        dbd.DesignBlockDialog,
+        "exec",
         lambda self: QDialog.DialogCode.Accepted,
     )
     monkeypatch.setattr(
@@ -2791,12 +2866,15 @@ def test_apply_template_twice_leaves_the_buffer_untouched_the_second_time(
 def test_edit_properties_with_no_change_leaves_the_buffer_untouched(
     window_6, monkeypatch
 ):
-    from epy_slides._design._ui import presentation_properties_dialog as ppd
+    from epy_slides._design._widgets import (
+        presentation_properties_dialog as ppd,
+    )
 
     tab = window_6._current_tab()
     tab.set_initial_text("## Slide\n")
     monkeypatch.setattr(
-        app_module.QDialog, "exec",
+        app_module.QDialog,
+        "exec",
         lambda self: QDialog.DialogCode.Accepted,
     )
     monkeypatch.setattr(
@@ -2817,9 +2895,7 @@ def test_set_csl_style_twice_and_for_an_unlisted_key(window_6):
     assert "citation-style: my-own-style" in tab.text()
 
 
-def test_localize_asset_keeps_an_asset_already_in_figures(
-    window_6, tmp_path
-):
+def test_localize_asset_keeps_an_asset_already_in_figures(window_6, tmp_path):
     deck = tmp_path / "deck.md"
     deck.write_text("x", encoding="utf-8")
     window_6.open_path(deck)
@@ -2937,9 +3013,7 @@ def test_run_register_without_make_default_skips_the_settings_page(
     assert "did A" in capsys.readouterr().out
 
 
-def test_focus_helpers_without_a_current_tab_do_nothing(
-    window_6, monkeypatch
-):
+def test_focus_helpers_without_a_current_tab_do_nothing(window_6, monkeypatch):
     monkeypatch.setattr(window_6, "_current_tab", lambda: None)
     window_6._focus_active_editor()
     window_6._focus_active_preview()
@@ -2972,7 +3046,7 @@ def test_closing_the_window_leaves_no_preview_directory(window, qapp) -> None:
 
 
 def test_design_block_picker_rejected_inserts_nothing(window_6, monkeypatch):
-    from epy_slides._design._ui import design_block_dialog as dbd
+    from epy_slides._design._widgets import design_block_dialog as dbd
 
     calls: list[tuple] = []
     monkeypatch.setattr(
@@ -2981,7 +3055,8 @@ def test_design_block_picker_rejected_inserts_nothing(window_6, monkeypatch):
         lambda name, *args: calls.append((name, args)),
     )
     monkeypatch.setattr(
-        dbd.DesignBlockDialog, "exec",
+        dbd.DesignBlockDialog,
+        "exec",
         lambda self: QDialog.DialogCode.Rejected,
     )
     window_6._open_design_block_picker()
@@ -2991,7 +3066,7 @@ def test_design_block_picker_rejected_inserts_nothing(window_6, monkeypatch):
 def test_design_block_picker_accepted_inserts_the_chosen_kind(
     window_6, monkeypatch
 ):
-    from epy_slides._design._ui import design_block_dialog as dbd
+    from epy_slides._design._widgets import design_block_dialog as dbd
 
     calls: list[tuple] = []
     monkeypatch.setattr(
@@ -3000,7 +3075,8 @@ def test_design_block_picker_accepted_inserts_the_chosen_kind(
         lambda name, *args: calls.append((name, args)),
     )
     monkeypatch.setattr(
-        dbd.DesignBlockDialog, "exec",
+        dbd.DesignBlockDialog,
+        "exec",
         lambda self: QDialog.DialogCode.Accepted,
     )
     monkeypatch.setattr(
@@ -3013,14 +3089,17 @@ def test_design_block_picker_accepted_inserts_the_chosen_kind(
 def test_edit_properties_with_a_theme_update_applies_the_theme(
     window_6, monkeypatch
 ):
-    from epy_slides._design._ui import presentation_properties_dialog as ppd
+    from epy_slides._design._widgets import (
+        presentation_properties_dialog as ppd,
+    )
 
     theme_id = next(iter(app_module.themes.THEMES))
     window_6._current_tab().set_initial_text("## Slide\n")
     applied: list[str] = []
     monkeypatch.setattr(window_6, "_apply_theme", applied.append)
     monkeypatch.setattr(
-        app_module.QDialog, "exec",
+        app_module.QDialog,
+        "exec",
         lambda self: QDialog.DialogCode.Accepted,
     )
     monkeypatch.setattr(

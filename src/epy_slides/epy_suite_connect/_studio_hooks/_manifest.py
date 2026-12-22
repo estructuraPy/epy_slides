@@ -93,9 +93,13 @@ MANIFEST = StudioManifest(
     ),
     component="slides",
     register="default",
-    document_types=("md", "markdown", "qmd",),
+    document_types=(
+        "md",
+        "markdown",
+        "qmd",
+    ),
     icon="_config/_media/epy_slides.ico",
-    entry_point="epy_slides._design._ui.app",
+    entry_point="epy_slides._design._widgets.app",
 )
 """ePy Slides's identity as ePy Studio's selector sees it."""
 

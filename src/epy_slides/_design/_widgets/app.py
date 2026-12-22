@@ -55,8 +55,8 @@ from epy_slides._core import _themes as themes
 from epy_slides._core._renderer import CSL_STYLES, export_pptx, render_revealjs
 from epy_slides._core._revealjs_theme import reveal_css_for
 from epy_slides._core._theme_store import SlidesThemeStore
-from epy_slides._design._ui.about_dialog import _load_branding_pixmap
-from epy_slides._design._ui.tab import MarkdownTab
+from epy_slides._design._widgets.about_dialog import _load_branding_pixmap
+from epy_slides._design._widgets.tab import MarkdownTab
 from epy_slides.epy_suite_connect._adapters.docs_bridge import (
     epy_docs_available as docs_available,
 )
@@ -90,13 +90,11 @@ _GUIDE_STEPS = (
     ("Design", "Choose the theme; design blocks are in the Content menu."),
     (
         "Present",
-        "Check the slide order in the preview and the "
-        "full-screen view.",
+        "Check the slide order in the preview and the full-screen view.",
     ),
     (
         "Export",
-        "Export the deck to PDF; PowerPoint and HTML are in the "
-        "File menu.",
+        "Export the deck to PDF; PowerPoint and HTML are in the File menu.",
     ),
 )
 _GUIDE_STAGES = ((0, "Start"), (1, "Write"), (2, "Design"), (4, "Export"))
@@ -173,9 +171,7 @@ class SlideWindow(EditorWindowMixin, QMainWindow):
         guide_dock = QDockWidget()
         guide_dock.setWindowTitle(i18n.tr("Step by step"))
         i18n.on_language_changed(
-            lambda: guide_dock.setWindowTitle(
-                i18n.tr("Step by step")
-            )
+            lambda: guide_dock.setWindowTitle(i18n.tr("Step by step"))
         )
         guide_dock.setObjectName("guide")
         guide_dock.setMinimumWidth(330)
@@ -227,9 +223,7 @@ class SlideWindow(EditorWindowMixin, QMainWindow):
         # Autosave: off by default, the choice persists. ``setChecked``
         # does not emit ``triggered``, so restoring it here neither
         # re-persists the value nor goes through the toggle slot.
-        autosave_on = (
-            str(self._settings.value("autosave", "false")) == "true"
-        )
+        autosave_on = str(self._settings.value("autosave", "false")) == "true"
         self.act_autosave.setChecked(autosave_on)
         if autosave_on:
             self._autosave_timer.start()
@@ -406,9 +400,7 @@ class SlideWindow(EditorWindowMixin, QMainWindow):
         self.callout_actions: list[QAction] = []
         for kind in ("note", "tip", "warning", "important", "caution"):
             act = QAction(
-                i18n.tr("Callout: {kind}").format(
-                    kind=kind.title()
-                ),
+                i18n.tr("Callout: {kind}").format(kind=kind.title()),
                 self,
             )
             act.triggered.connect(
@@ -422,12 +414,11 @@ class SlideWindow(EditorWindowMixin, QMainWindow):
         from epy_slides._core._design import (
             DISCLOSURE_PRESETS,  # noqa: PLC0415
         )
+
         self.disclosure_actions: list[QAction] = []
         for d_kind, (d_label, _d_text) in DISCLOSURE_PRESETS.items():
             d_act = QAction(
-                i18n.tr("Disclosure: {label}").format(
-                    label=d_label
-                ),
+                i18n.tr("Disclosure: {label}").format(label=d_label),
                 self,
             )
             d_act.triggered.connect(
@@ -445,26 +436,16 @@ class SlideWindow(EditorWindowMixin, QMainWindow):
         # Shared design blocks (cards, big stats, timelines, agendas) opened
         # through a visual picker, like the slide-layout picker.
         self.act_design_block = QAction("Design block…", self)
-        self.act_design_block.triggered.connect(
-            self._open_design_block_picker
-        )
+        self.act_design_block.triggered.connect(self._open_design_block_picker)
 
     def _build_references_actions(self) -> None:
         """Create References menu actions (citations + bibliography)."""
         self.act_insert_citation = QAction("Insert citation...", self)
-        self.act_insert_citation.setShortcut(
-            QKeySequence("Ctrl+Shift+R")
-        )
-        self.act_insert_citation.triggered.connect(
-            self._insert_citation
-        )
-        self.act_link_bib = QAction(
-            "Link bibliography (.bib)...", self
-        )
+        self.act_insert_citation.setShortcut(QKeySequence("Ctrl+Shift+R"))
+        self.act_insert_citation.triggered.connect(self._insert_citation)
+        self.act_link_bib = QAction("Link bibliography (.bib)...", self)
         self.act_link_bib.triggered.connect(self._link_bibliography)
-        self.act_new_bib_entry = QAction(
-            "New bibliography entry...", self
-        )
+        self.act_new_bib_entry = QAction("New bibliography entry...", self)
         self.act_new_bib_entry.triggered.connect(self._new_bib_entry)
 
         self.csl_group = QActionGroup(self)
@@ -659,7 +640,7 @@ class SlideWindow(EditorWindowMixin, QMainWindow):
 
     def _open_design_block_picker(self) -> None:
         """Open the design-block picker; insert the chosen block on accept."""
-        from epy_slides._design._ui.design_block_dialog import (  # noqa: PLC0415
+        from epy_slides._design._widgets.design_block_dialog import (  # noqa: PLC0415
             DesignBlockDialog,
         )
 
@@ -678,7 +659,7 @@ class SlideWindow(EditorWindowMixin, QMainWindow):
 
     def _show_about(self) -> None:
         """Open the About dialog modally."""
-        from epy_slides._design._ui.about_dialog import (
+        from epy_slides._design._widgets.about_dialog import (
             AboutDialog,  # noqa: PLC0415
         )
 
@@ -741,8 +722,13 @@ class SlideWindow(EditorWindowMixin, QMainWindow):
         text = tab.editor.toPlainText()
         updated = text
         for field in (
-            "aspect-ratio", "transition", "slide-number",
-            "footer", "logo", "watermark", "copyright",
+            "aspect-ratio",
+            "transition",
+            "slide-number",
+            "footer",
+            "logo",
+            "watermark",
+            "copyright",
         ):
             value = tpl.get(field)
             if value in (None, ""):
@@ -758,7 +744,7 @@ class SlideWindow(EditorWindowMixin, QMainWindow):
 
     def _edit_properties(self) -> None:
         """Open the Presentation properties form and write front matter."""
-        from epy_slides._design._ui.presentation_properties_dialog import (  # noqa: PLC0415
+        from epy_slides._design._widgets.presentation_properties_dialog import (  # noqa: PLC0415, E501
             PresentationPropertiesDialog,
         )
 
@@ -777,18 +763,14 @@ class SlideWindow(EditorWindowMixin, QMainWindow):
             # with the deck and resolves in the preview and every export.
             if field in ("logo", "watermark") and value:
                 value = self._localize_asset(tab, value)
-            updated = set_metadata_field(
-                updated, field, value, raw=raw
-            )
+            updated = set_metadata_field(updated, field, value, raw=raw)
         if updated != text:
             self._replace_buffer(tab, updated)
             # Repaint the preview immediately so title slide, logo and
             # watermark reflect the new properties without waiting.
             tab.set_theme_css(reveal_css_for(self._current_theme))
         # A theme change in the form should also repaint the live preview.
-        new_theme = next(
-            (v for f, v, _ in updates if f == "theme"), None
-        )
+        new_theme = next((v for f, v, _ in updates if f == "theme"), None)
         if new_theme and new_theme in themes.THEMES:
             self._apply_theme(new_theme)
         self.statusBar().showMessage(
@@ -879,7 +861,9 @@ class SlideWindow(EditorWindowMixin, QMainWindow):
         try:
             try:
                 export_pptx(
-                    text, target, base_dir=base_dir,
+                    text,
+                    target,
+                    base_dir=base_dir,
                     theme_id=self._current_theme.id,
                 )
             except (OSError, RuntimeError) as exc:
@@ -887,9 +871,7 @@ class SlideWindow(EditorWindowMixin, QMainWindow):
                     self, i18n.tr("Export PowerPoint failed"), str(exc)
                 )
                 self.statusBar().showMessage(
-                    i18n.tr("Export failed: {name}").format(
-                        name=target.name
-                    ),
+                    i18n.tr("Export failed: {name}").format(name=target.name),
                     5000,
                 )
                 return
@@ -987,9 +969,9 @@ class SlideWindow(EditorWindowMixin, QMainWindow):
             QMessageBox.warning(
                 self,
                 i18n.tr("Demo unavailable"),
-                i18n.tr(
-                    "Could not load the bundled demo: {why}"
-                ).format(why=exc),
+                i18n.tr("Could not load the bundled demo: {why}").format(
+                    why=exc
+                ),
             )
 
     def _manual_text(self, filename: str) -> str:
@@ -1015,9 +997,7 @@ class SlideWindow(EditorWindowMixin, QMainWindow):
             self.setWindowTitle(APP_NAME)
             return
         self.setWindowTitle(
-            i18n.tr("{app} — {title}").format(
-                app=APP_NAME, title=tab.title()
-            )
+            i18n.tr("{app} — {title}").format(app=APP_NAME, title=tab.title())
         )
         if tab.path is not None:
             self.statusBar().showMessage(str(tab.path))
@@ -1026,7 +1006,7 @@ class SlideWindow(EditorWindowMixin, QMainWindow):
 
     def _export_via_docs(self) -> None:
         """Open the ePy Docs export dialog and render off the thread."""
-        from epy_slides._design._ui.docs_export_dialog import (  # noqa: PLC0415
+        from epy_slides._design._widgets.docs_export_dialog import (  # noqa: PLC0415
             DocsExportDialog,
             _RenderWorker,
         )
@@ -1091,7 +1071,6 @@ class SlideWindow(EditorWindowMixin, QMainWindow):
             i18n.tr("epy_docs export failed:") + "\n\n" + message,
         )
 
-
     def _build_assistant(self) -> None:
         """Add the shared assistant beside the step guide."""
         from epy_slides.epy_suite_connect._studio_hooks.assistant import (
@@ -1132,8 +1111,7 @@ class SlideWindow(EditorWindowMixin, QMainWindow):
         """
         return {
             "steps": [
-                (i18n.tr(title), i18n.tr(hint))
-                for title, hint in _GUIDE_STEPS
+                (i18n.tr(title), i18n.tr(hint)) for title, hint in _GUIDE_STEPS
             ],
             "stages": [
                 (first, i18n.tr(name)) for first, name in _GUIDE_STAGES
@@ -1250,10 +1228,10 @@ class SlideWindow(EditorWindowMixin, QMainWindow):
             return
         if tab.dirty:
             choice = QMessageBox.question(
-                self, i18n.tr("Reload"),
+                self,
+                i18n.tr("Reload"),
                 i18n.tr("Discard unsaved changes and reload from disk?"),
-                QMessageBox.StandardButton.Yes
-                | QMessageBox.StandardButton.No,
+                QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
                 QMessageBox.StandardButton.No,
             )
             if choice != QMessageBox.StandardButton.Yes:
@@ -1280,7 +1258,7 @@ class SlideWindow(EditorWindowMixin, QMainWindow):
 
     def _insert_citation(self) -> None:
         """Open the citation picker and insert ``[@key]`` at the caret."""
-        from epy_slides._design._ui.xref_dialog import (  # noqa: PLC0415
+        from epy_slides._design._widgets.xref_dialog import (  # noqa: PLC0415
             CrossRefDialog,
         )
 
@@ -1298,15 +1276,9 @@ class SlideWindow(EditorWindowMixin, QMainWindow):
                 ),
             )
             return
-        bib_lookup: dict[str, bibtex.BibEntry] = {
-            e.key: e for e in entries
-        }
-        labels = [
-            Label(kind="cite", name=e.key) for e in entries
-        ]
-        dialog = CrossRefDialog(
-            labels, parent=self, bib_lookup=bib_lookup
-        )
+        bib_lookup: dict[str, bibtex.BibEntry] = {e.key: e for e in entries}
+        labels = [Label(kind="cite", name=e.key) for e in entries]
+        dialog = CrossRefDialog(labels, parent=self, bib_lookup=bib_lookup)
         if dialog.exec() != QDialog.DialogCode.Accepted:
             return
         label = dialog.selected_label()
@@ -1321,11 +1293,7 @@ class SlideWindow(EditorWindowMixin, QMainWindow):
         tab = self._current_tab()
         if tab is None:
             return
-        start = (
-            str(tab.path.parent)
-            if tab.path is not None
-            else ""
-        )
+        start = str(tab.path.parent) if tab.path is not None else ""
         filename, _ = QFileDialog.getOpenFileName(
             self,
             "Link bibliography (.bib)",
@@ -1344,7 +1312,7 @@ class SlideWindow(EditorWindowMixin, QMainWindow):
 
     def _new_bib_entry(self) -> None:
         """Open the entry form and append the result to the .bib file."""
-        from epy_slides._design._ui.bib_dialog import (  # noqa: PLC0415
+        from epy_slides._design._widgets.bib_dialog import (  # noqa: PLC0415
             BibEntryDialog,
         )
 
@@ -1369,9 +1337,7 @@ class SlideWindow(EditorWindowMixin, QMainWindow):
         draft = dialog.build_draft()
         bibtex.append_entry_to_file(bib_path, draft)
         self.statusBar().showMessage(
-            i18n.tr("Added bibliography entry: @{key}").format(
-                key=draft.key
-            ),
+            i18n.tr("Added bibliography entry: @{key}").format(key=draft.key),
             3000,
         )
 
@@ -1381,9 +1347,7 @@ class SlideWindow(EditorWindowMixin, QMainWindow):
         if tab is None:
             return
         text = tab.editor.toPlainText()
-        updated = set_metadata_field(
-            text, "citation-style", key
-        )
+        updated = set_metadata_field(text, "citation-style", key)
         if updated != text:
             self._replace_buffer(tab, updated)
         if key in self.csl_actions:
@@ -1397,7 +1361,7 @@ class SlideWindow(EditorWindowMixin, QMainWindow):
 def _run_gui(files: list[str]) -> int:
     """Boot the Qt application and open ``files`` in tabs."""
     app = QApplication(sys.argv)
-    from epy_export import apply_theme  # noqa: PLC0415
+    from epy_export.epy_suite_connect import apply_theme  # noqa: PLC0415
 
     apply_theme(app)
     logo_pix = _load_branding_pixmap("epy_slides.png")
@@ -1455,24 +1419,29 @@ def _build_parser() -> argparse.ArgumentParser:
         "PDF / HTML / PowerPoint export.",
     )
     parser.add_argument(
-        "files", nargs="*",
+        "files",
+        nargs="*",
         help="Markdown decks to open in tabs at startup.",
     )
     parser.add_argument(
-        "--register", action="store_true",
+        "--register",
+        action="store_true",
         help=f"Add an 'Open with {APP_NAME}' entry for .md / .markdown / "
         ".qmd on Windows (HKCU, no admin).",
     )
     parser.add_argument(
-        "--as-default", action="store_true",
+        "--as-default",
+        action="store_true",
         help=f"With --register, also set {APP_NAME} as the default program.",
     )
     parser.add_argument(
-        "--unregister", action="store_true",
+        "--unregister",
+        action="store_true",
         help="Remove the keys created by --register.",
     )
     parser.add_argument(
-        "--set-default", action="store_true",
+        "--set-default",
+        action="store_true",
         help="Open Settings → Default apps so you can pick the handler.",
     )
     return parser

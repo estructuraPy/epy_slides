@@ -29,7 +29,7 @@ from PySide6.QtWidgets import (
 
 from epy_slides._core import _i18n as i18n
 from epy_slides._core import _slide_types as slide_types
-from epy_slides._design._ui._previews import LAYOUT_THUMB, layout_preview
+from epy_slides._design._widgets._previews import LAYOUT_THUMB, layout_preview
 
 
 class NewSlideDialog(QDialog):
@@ -119,9 +119,7 @@ class NewSlideDialog(QDialog):
         self._image_widget.setEnabled(
             any(r.kind == "image" for r in slide.regions)
         )
-        self._caption.setEnabled(
-            any(r.id == "caption" for r in slide.regions)
-        )
+        self._caption.setEnabled(any(r.id == "caption" for r in slide.regions))
 
     def build_markdown(self) -> str:
         """Return the slide skeleton for the chosen layout."""
@@ -135,9 +133,7 @@ class NewSlideDialog(QDialog):
                 values[region.id] = image
             if region.id == "caption" and caption:
                 values[region.id] = caption
-        md = slide_types.skeleton(
-            slide.id, values, i18n.current_language()
-        )
+        md = slide_types.skeleton(slide.id, values, i18n.current_language())
         return "\n" + md + "\n"
 
 
