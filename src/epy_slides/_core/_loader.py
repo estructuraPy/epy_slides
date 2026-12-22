@@ -10,10 +10,11 @@ identities themselves are not read here: ePy Docs owns them.
 """
 from __future__ import annotations
 
-import json
 from importlib import resources
 from pathlib import Path
 from typing import Any
+
+from epy_kepygit.epy_suite_connect import read_epyson as _door_read_epyson
 
 CATALOGS_PACKAGE = "epy_slides._config._catalogs"
 TREATMENTS_PACKAGE = "epy_slides._config._settings"
@@ -36,14 +37,14 @@ def read_epyson(package: str, filename: str) -> dict[str, Any]:
     """
     asset = resources.files(package).joinpath(filename)
     try:
-        text = asset.read_text(encoding="utf-8")
+        with resources.as_file(asset) as path:
+            return _door_read_epyson(path)
     except FileNotFoundError as exc:
         raise FileNotFoundError(
             f"epy_slides asset '{filename}' not found in package "
             f"'{package}'. Reinstall epy_slides -- no fallback data "
             f"exists."
         ) from exc
-    return json.loads(text)
 
 
 def read_slide_types() -> dict[str, Any]:
@@ -67,6 +68,7 @@ def read_user_theme_json(path: Path) -> dict[str, Any]:
 
     Raises:
         OSError: If ``path`` cannot be read.
-        json.JSONDecodeError: If ``path`` does not contain valid JSON.
+        json.JSONDecodeError: If ``path`` does not contain valid JSON
+            (the epy_kepygit reader parses it).
     """
-    return json.loads(path.read_text(encoding="utf-8"))
+    return _door_read_epyson(path)
