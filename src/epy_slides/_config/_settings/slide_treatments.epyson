@@ -61,7 +61,7 @@
     },
     "body": {
       "top": [],
-      "staggered": [["content_slide > h2 + *", "margin-top:7vh; transform:rotate(-0.8deg); transform-origin:left top;"], ["content_slide > .epy-fit > h2 + *", "margin-top:7vh; transform:rotate(-0.8deg); transform-origin:left top;"], ["stagger_item", "margin-left:2.2em;"], ["columns_left", "top:30% !important; left:5% !important; width:40% !important; justify-content:flex-start !important; font-size:calc(1em * 1.55) !important; transform:rotate(-1.2deg);"], ["columns_right", "top:46% !important; left:54% !important; width:38% !important; justify-content:flex-start !important; font-size:calc(1em * 1.0) !important; transform:rotate(0.8deg);"]],
+      "staggered": [["content_slide > h2 + *", "margin-top:12vh; margin-left:7%; transform:rotate(-0.8deg); transform-origin:left top;"], ["content_slide > .epy-fit > h2 + *", "margin-top:12vh; margin-left:7%; transform:rotate(-0.8deg); transform-origin:left top;"], ["stagger_item", "margin-left:2.6em; transform:rotate(0.9deg); transform-origin:left center;"], ["columns_left", "top:30% !important; left:5% !important; width:40% !important; justify-content:flex-start !important; font-size:calc(1em * 1.55) !important; transform:rotate(-1.2deg);"], ["columns_right", "top:46% !important; left:54% !important; width:38% !important; justify-content:flex-start !important; font-size:calc(1em * 1.0) !important; transform:rotate(0.8deg);"]],
       "centered": [["content_page", "display:flex !important; flex-direction:column; height:100% !important;"], ["content_slide > .epy-fit", "flex:1 1 auto; display:flex; flex-direction:column; align-items:center;"], ["content_slide > h2 + *", "margin-top:auto;"], ["content_slide > .epy-fit > h2 + *", "margin-top:auto;"], ["content_slide > :last-child:not(.epy-fit)", "margin-bottom:auto;"], ["content_slide > .epy-fit > :last-child", "margin-bottom:auto;"]]
     },
     "divider": {
@@ -118,6 +118,8 @@
     "diagonal-band": [
       {"geom": "rect", "rect": [-10, 94, 120, 4.5], "fill": "accent", "alpha": 0.9, "rotate": -1.0},
       {"geom": "ellipse", "rect": [86, -16, 30, 46], "fill": "secondary", "alpha": 0.18},
+      {"geom": "ellipse", "rect": [-9, 58, 30, 50], "fill": "accent", "alpha": 0.16},
+      {"geom": "rect", "rect": [62, 80, 24, 3.2], "fill": "secondary", "alpha": 0.55, "rotate": 4},
       {"geom": "dots", "rect": [60, 6, 22, 15], "step": 2.4, "fill": "ink", "alpha": 0.14, "targets": ["reveal"]}
     ],
     "big-band": [
