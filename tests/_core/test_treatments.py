@@ -229,3 +229,24 @@ def test_creative_staggers_its_body_and_the_others_do_not() -> None:
     for theme_id in sorted(t for t in _themes.THEMES if t != "creative"):
         css = _treatments.treatment_css(_themes.THEMES[theme_id])
         assert "slide-two-column .r-right" not in css
+
+
+def test_creative_varies_list_items_without_moving_their_left_edge() -> None:
+    """A flat list keeps one left edge: indentation would read as nesting."""
+    css = _treatments.treatment_css(_themes.THEMES["creative"])
+    blocks = [
+        block
+        for block in css.split("}")
+        if "> ul > li:nth-child(" in block.split("{")[0]
+    ]
+    assert blocks
+    for block in blocks:
+        declarations = block.split("{")[1]
+        assert "rotate(" in declarations
+        properties = {
+            part.split(":")[0].strip()
+            for part in declarations.split(";")
+            if ":" in part
+        }
+        assert properties == {"transform", "transform-origin"}
+        assert "translate" not in declarations
