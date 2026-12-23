@@ -191,7 +191,8 @@ def test_delete_user_theme_missing_is_noop(isolated_user_dir):
 
 def test_user_theme_ids_names_a_corrupt_file(isolated_user_dir):
     isolated_user_dir.mkdir(parents=True, exist_ok=True)
-    (isolated_user_dir / "broken.epyson").write_text("{ not json")
+    broken = isolated_user_dir / "broken.epyson"
+    broken.write_text("{ not json", encoding="utf-8")
     with pytest.raises(epyson.UserThemeError, match="broken.epyson"):
         user_theme_ids()
 
@@ -200,7 +201,7 @@ def test_user_theme_ids_lists_a_good_file(isolated_user_dir):
     isolated_user_dir.mkdir(parents=True, exist_ok=True)
     good = build_epyson(_form_values())
     (isolated_user_dir / "good.epyson").write_text(
-        json.dumps({**good, "layout_name": "good"})
+        json.dumps({**good, "layout_name": "good"}), encoding="utf-8"
     )
     assert "good" in user_theme_ids()
 
