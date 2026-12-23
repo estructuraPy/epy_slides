@@ -11,26 +11,10 @@ shortcuts and citation-style names (IEEE/APA/Chicago) stay in English.
 
 from __future__ import annotations
 
-from collections.abc import Callable
-
-from epy_export.epy_suite_connect import (
-    i18n_is_change as is_change,
-)
-from epy_export.epy_suite_connect import (
-    i18n_lookup as lookup,
-)
-from epy_export.epy_suite_connect import (
-    i18n_notify_observers as notify_observers,
-)
-from epy_export.epy_suite_connect import (
-    i18n_translate_widget as translate_tree,
-)
+from epy_export.epy_suite_connect import Translator
 
 #: Supported languages: code -> endonym shown in the Language menu.
 LANGUAGES: dict[str, str] = {"en": "English", "es": "Español"}
-
-_lang = "en"
-_observers: list[Callable[[], None]] = []
 
 # English -> Spanish. Neutral / professional Spanish (no regional voseo).
 # Keys MUST match the source strings exactly (including the trailing
@@ -512,37 +496,10 @@ _ES: dict[str, str] = {
 }
 
 
-def tr(text: str) -> str:
-    """Return ``text`` in the current language (English is the identity)."""
-    return lookup(text, _lang, _ES)
+TRANSLATOR = Translator({"es": _ES}, LANGUAGES)
 
-
-def set_language(lang: str) -> None:
-    """Switch the active language and relabel every registered widget."""
-    global _lang
-    if not is_change(lang, _lang, LANGUAGES):
-        return
-    _lang = lang
-    notify_observers(_observers)
-
-
-def current_language() -> str:
-    """Return the active language code."""
-    return _lang
-
-
-def on_language_changed(callback: Callable[[], None]) -> None:
-    """Register a relabel callback fired on every language change."""
-    _observers.append(callback)
-
-
-def translate_widget(root) -> None:
-    """Translate the window title and labelled children of a widget tree.
-
-    Reads the current language at call time, so it is meant to be called at
-    the end of a modal dialog's ``__init__`` (dialogs are rebuilt each time
-    they open). Only strings present in ``_ES`` change; everything else
-    passes through unchanged.
-    """
-    translate_tree(root, tr, _lang)
-
+tr = TRANSLATOR.tr
+set_language = TRANSLATOR.set_language
+current_language = TRANSLATOR.current_language
+on_language_changed = TRANSLATOR.on_language_changed
+translate_widget = TRANSLATOR.translate_widget

@@ -216,10 +216,10 @@ def test_the_prose_filter_can_tell_text_from_a_token() -> None:
 def _restore_language():
     """Reset the module language and observers after every test."""
     saved_lang = i18n.current_language()
-    saved_observers = list(i18n._observers)
+    saved_observers = list(i18n.TRANSLATOR.observers)
     yield
-    i18n._lang = saved_lang
-    i18n._observers[:] = saved_observers
+    i18n.TRANSLATOR.language = saved_lang
+    i18n.TRANSLATOR.observers[:] = saved_observers
 
 
 def test_languages_catalogue():
