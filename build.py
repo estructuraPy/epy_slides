@@ -6,7 +6,7 @@ Run from the project root:
 
 This produces the PyInstaller onedir layout under ``dist/epy_slides/``,
 which is the staging folder packaged by the Windows installer
-(``src/epy_slides/epy_suite_connect/_packaging/epy_slides.iss``) and the Linux
+(``src/epy_slides/epy_suite_connect/_installers/epy_slides.iss``) and the Linux
 ``.deb`` builder.
 It is an intermediate build artifact, not a distributable app — the
 shipped deliverables are the ``setup.exe`` and the ``.deb``.
@@ -137,7 +137,7 @@ def _purge_build_artifacts() -> None:
 
 
 ISS = (
-    ROOT / "src" / APP_NAME / "epy_suite_connect" / "_packaging"
+    ROOT / "src" / APP_NAME / "epy_suite_connect" / "_installers"
     / f"{APP_NAME}.iss"
 )
 
@@ -221,7 +221,7 @@ def main() -> int:
     print(f"\nDone. Installer input: {produced}")
     print(
         "Next: build the installer "
-        "(src/epy_slides/epy_suite_connect/_packaging/epy_slides.iss)."
+        "(src/epy_slides/epy_suite_connect/_installers/epy_slides.iss)."
     )
     return 0
 

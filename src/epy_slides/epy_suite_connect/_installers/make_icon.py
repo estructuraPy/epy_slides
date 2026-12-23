@@ -8,7 +8,7 @@ Each ICO frame letterboxes the logo onto a square transparent canvas,
 preserving aspect ratio (centered).  epy_slides.png is NOT overwritten.
 
 Run from the project root:
-    python src/epy_slides/epy_suite_connect/_packaging/make_icon.py
+    python src/epy_slides/epy_suite_connect/_installers/make_icon.py
 """
 
 from __future__ import annotations
@@ -25,7 +25,7 @@ except ImportError as exc:
 SIZES = icon_writer.SIZES
 
 # The icon sources and outputs live in _config/_media/, two parents up
-# from this folder (_packaging -> epy_suite_connect -> epy_slides).
+# from this folder (_installers -> epy_suite_connect -> epy_slides).
 ROOT = Path(__file__).resolve().parents[2]
 OUT_DIR = ROOT / "_config" / "_media"
 SRC_PNG = OUT_DIR / "epy_slides.png"

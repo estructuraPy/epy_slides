@@ -13,7 +13,13 @@ import re
 from pathlib import Path
 
 _ROOT = Path(__file__).resolve().parents[3]
-_PACKAGING = _ROOT / "src" / "epy_slides" / "epy_suite_connect" / "_packaging"
+_PACKAGING = (  # central suite campaign scripts
+    _ROOT.parent
+    / "_coordination"
+    / "01_coordinacion-general"
+    / "tools"
+    / "suite_campaigns"
+)
 _GUARD_FILES = {
     _PACKAGING / "withdrawn_standard_series.txt",
     _PACKAGING / "doc_standard_refs_block.py",

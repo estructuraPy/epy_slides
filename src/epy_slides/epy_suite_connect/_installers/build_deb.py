@@ -11,7 +11,7 @@ A .deb is an ar(1) archive with three members in this exact order:
 The ar format uses fixed 60-byte ASCII headers; see ar(5).
 
 Run from the project root:
-    python src/epy_slides/epy_suite_connect/_packaging/build_deb.py
+    python src/epy_slides/epy_suite_connect/_installers/build_deb.py
 
 Output:
     dist/epy-slides_<version>_all.deb
@@ -22,7 +22,7 @@ O7 EXCEPTION -- zero importers is this module's DESIGNED state, not dead wiring
 ------------------------------------------------------------------------------
 
 This is release tooling, run as a script rather than imported by the library.
-``pyproject.toml`` excludes ``epy_suite_connect/_packaging/`` from both the wheel and the
+``pyproject.toml`` excludes ``epy_suite_connect/_installers/`` from both the wheel and the
 sdist, and ``housekeeper.py`` allowlists the directory for the module-mirror
 gate, so nothing in this repo has a reason to import it.
 
@@ -102,9 +102,9 @@ DESCRIPTION_LONG = """\
 # refuses direct `pip install`).
 DEPENDS = "python3 (>= 3.10), python3-venv"
 
-# PKG_ROOT = epy_suite_connect/_packaging/ (the folder this script lives in).
+# PKG_ROOT = epy_suite_connect/_installers/ (the folder this script lives in).
 PKG_ROOT = Path(__file__).resolve().parent
-# REPO_ROOT = repo root (_packaging -> epy_suite_connect -> epy_slides ->
+# REPO_ROOT = repo root (_installers -> epy_suite_connect -> epy_slides ->
 # src -> root).
 REPO_ROOT = Path(__file__).resolve().parents[4]
 OUT_DIR = REPO_ROOT / "dist"

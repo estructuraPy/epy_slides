@@ -10,7 +10,7 @@ from PySide6.QtWidgets import QApplication, QWidget
 from epy_slides._core import _i18n as i18n
 from epy_slides._design._widgets.app import SlideWindow
 from epy_slides._design._widgets.tab import MarkdownTab
-from epy_slides.epy_suite_connect._packaging import capture_screenshots as cs
+from epy_slides.epy_suite_connect._installers import capture_screenshots as cs
 
 EXPECTED_DIALOG_STEMS = [
     "dlg_new_slide",

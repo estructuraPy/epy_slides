@@ -38,7 +38,7 @@ jobs:
           pip install .[dev] pyinstaller pypandoc-binary pillow
 
       - name: Generate icons
-        run: python src/epy_slides/epy_suite_connect/_packaging/make_icon.py
+        run: python src/epy_slides/epy_suite_connect/_installers/make_icon.py
 
       - name: Build PyInstaller onedir
         run: python build.py
@@ -51,7 +51,7 @@ jobs:
         run: |
           set ISCC="%ProgramFiles(x86)%\Inno Setup 6\ISCC.exe"
           if not exist %ISCC% set ISCC="%ProgramFiles%\Inno Setup 6\ISCC.exe"
-          %ISCC% src\epy_slides\epy_suite_connect\_packaging\epy_slides.iss
+          %ISCC% src\epy_slides\epy_suite_connect\_installers\epy_slides.iss
 
       - name: Upload Windows installer artifact
         uses: actions/upload-artifact@v4
@@ -91,10 +91,10 @@ jobs:
           pip install .[dev] pypandoc-binary pillow
 
       - name: Generate icons
-        run: python src/epy_slides/epy_suite_connect/_packaging/make_icon.py
+        run: python src/epy_slides/epy_suite_connect/_installers/make_icon.py
 
       - name: Build .deb package
-        run: python src/epy_slides/epy_suite_connect/_packaging/build_deb.py
+        run: python src/epy_slides/epy_suite_connect/_installers/build_deb.py
 
       - name: Validate .deb structure (dpkg-deb)
         run: dpkg-deb --info dist/epy-slides_*.deb

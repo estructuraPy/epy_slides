@@ -2,7 +2,7 @@
 ; Version 0.1.4
 ;
 ; Build from the project root AFTER running `python build.py`:
-;   ISCC.exe src\epy_slides\epy_suite_connect\_packaging\epy_slides.iss
+;   ISCC.exe src\epy_slides\epy_suite_connect\_installers\epy_slides.iss
 ;
 ; Output: dist\epy_slides-setup-0.1.4.exe
 ;
@@ -32,7 +32,7 @@
 #define AppId "{{B2C3D4E5-6F70-4811-9A2B-3C4D5E6F7081}"
 #define AppExeName "epy_slides.exe"
 ; Paths are relative to the location of this .iss file
-; (src\epy_slides\epy_suite_connect\_packaging\).
+; (src\epy_slides\epy_suite_connect\_installers\).
 ; DistDir reaches the PyInstaller onedir output at the repo-root dist/,
 ; produced by build.py.
 #define DistDir "..\..\..\..\dist\epy_slides"

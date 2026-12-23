@@ -32,7 +32,7 @@ def _find_pkg_dir(lib_root: Path) -> Path | None:
 _QUALITY_CHECK_AVAILABLE = False
 try:
     _repo_root = LIB_ROOT
-    _qc_path = _repo_root / "src" / "epy_slides" / "epy_suite_connect" / "_packaging" / "quality_check.py"
+    _qc_path = _repo_root.parent / "_coordination" / "01_coordinacion-general" / "tools" / "suite_campaigns" / "quality_check.py"
     if _qc_path.is_file():
         import importlib.util
         _spec = importlib.util.spec_from_file_location("_quality_check", _qc_path)
@@ -63,7 +63,7 @@ def collect_targets(root: Path) -> list[Path]:
 
 
 PACKAGE = "epy_slides"
-PACKAGING_DIR = ("epy_suite_connect", "_packaging")  # suite tooling, outside the mirror
+PACKAGING_DIR = ("epy_suite_connect", "_installers")  # suite tooling, outside the mirror
 # Declared repo-level meta suites: they mirror something that is not a module under src/.
 NON_MODULE_TESTS = frozenset({
     "test_housekeeper.py",
@@ -205,7 +205,7 @@ def _is_mirror_exempt(rel: str) -> bool:
     # five when the disk said fifteen and five. What the clause hid was
     # the one adapter nobody tests: ``_export_virtual_test.py``,
     # byte-identical in seven repos.
-    if "/_packaging/" in rel or name in (
+    if "/_installers/" in rel or name in (
         "download_wheels.py",
         "install_offline.py",
         "__main__.py",
@@ -682,7 +682,7 @@ def audit_no_skipped_tests(lib_root: Path) -> list[str]:
     for py_file in sorted(tests_root.rglob("*.py")):
         if (
             "__pycache__" in py_file.parts
-            or ("epy_suite_connect" in py_file.parts and "_packaging" in py_file.parts)
+            or ("epy_suite_connect" in py_file.parts and "_installers" in py_file.parts)
         ):
             continue
         rel = py_file.relative_to(lib_root)
@@ -924,9 +924,9 @@ def _load_block(name: str, path: Path):
 # --- documented standard ids (referential integrity) -------------------------
 # Imported from the ONE canonical source rather than copied: Rule 13 was rolled
 # out by injection and its copies drifted apart, so the same rule behaved
-# differently per library. See src/epy_slides/epy_suite_connect/_packaging/doc_standard_refs_block.py.
+# differently per library. See _coordination/01_coordinacion-general/tools/suite_campaigns/doc_standard_refs_block.py.
 _SUITE_TOOLING = (
-    Path(__file__).resolve().parent / "src" / "epy_slides" / "epy_suite_connect" / "_packaging"
+    Path(__file__).resolve().parent.parent / "_coordination" / "01_coordinacion-general" / "tools" / "suite_campaigns"
 )
 """The suite's private half, which is OPTIONAL exactly like epy_docs.
 
@@ -942,7 +942,7 @@ failure, because a silently skipped rule is worse than none.
 
 
 _DOC_REFS_BLOCK = (
-    Path(__file__).resolve().parent / "src" / "epy_slides" / "epy_suite_connect" / "_packaging"
+    Path(__file__).resolve().parent.parent / "_coordination" / "01_coordinacion-general" / "tools" / "suite_campaigns"
     / "doc_standard_refs_block.py"
 )
 if _DOC_REFS_BLOCK.exists():
@@ -955,7 +955,7 @@ else:  # pragma: no cover - only when the tooling repo is absent
         if not _SUITE_TOOLING.is_dir():
             return []
         return [
-            "doc-standard-refs: src/epy_slides/epy_suite_connect/_packaging/doc_standard_refs_block.py "
+            "doc-standard-refs: _coordination/01_coordinacion-general/tools/suite_campaigns/doc_standard_refs_block.py "
             "is missing, so documented standard ids were NOT checked. This is a "
             "loud failure on purpose: a silently skipped rule is worse than none."
         ]
@@ -983,7 +983,7 @@ else:  # pragma: no cover - only when the tooling repo is absent
 # its root satisfies it -- epy_towers, with six of them and a non-prefixed
 # `adapters/`, printed "Structure: OK (canonical layout)" and exited 0.
 _CONNECT_LAYOUT_BLOCK = (
-    Path(__file__).resolve().parent / "src" / "epy_slides" / "epy_suite_connect" / "_packaging"
+    Path(__file__).resolve().parent.parent / "_coordination" / "01_coordinacion-general" / "tools" / "suite_campaigns"
     / "connect_layout_block.py"
 )
 if _CONNECT_LAYOUT_BLOCK.exists():
@@ -996,7 +996,7 @@ else:  # pragma: no cover - only when the tooling repo is absent
         if not _SUITE_TOOLING.is_dir():
             return []
         return [
-            "connect-layout: src/epy_slides/epy_suite_connect/_packaging/connect_layout_block.py is "
+            "connect-layout: _coordination/01_coordinacion-general/tools/suite_campaigns/connect_layout_block.py is "
             "missing, so the epy_suite_connect layout was NOT checked. This is "
             "a loud failure on purpose: a silently skipped rule is worse than "
             "none."
@@ -1023,7 +1023,7 @@ else:  # pragma: no cover - only when the tooling repo is absent
 # certified by a fixture under tests/_benchmarks/ are exempt, because there the
 # two numbers come from the clause and from the library inside one test.
 _V_SELFCMP_BLOCK = (
-    Path(__file__).resolve().parent / "src" / "epy_slides" / "epy_suite_connect" / "_packaging"
+    Path(__file__).resolve().parent.parent / "_coordination" / "01_coordinacion-general" / "tools" / "suite_campaigns"
     / "v_selfcomparison_block.py"
 )
 if _V_SELFCMP_BLOCK.exists():
@@ -1036,7 +1036,7 @@ else:  # pragma: no cover - only when the tooling repo is absent
         if not _SUITE_TOOLING.is_dir():
             return []
         return [
-            "v-selfcomparison: src/epy_slides/epy_suite_connect/_packaging/v_selfcomparison_block.py is "
+            "v-selfcomparison: _coordination/01_coordinacion-general/tools/suite_campaigns/v_selfcomparison_block.py is "
             "missing, so the V_ validation rows were NOT checked. This is a loud "
             "failure on purpose: a silently skipped rule is worse than none."
         ]
@@ -1062,7 +1062,7 @@ else:  # pragma: no cover - only when the tooling repo is absent
 # that resolves to something looks exactly like an id that resolves to the
 # right thing until the two are checked against each other.
 _SOURCE_IDS_BLOCK = (
-    Path(__file__).resolve().parent / "src" / "epy_slides" / "epy_suite_connect" / "_packaging"
+    Path(__file__).resolve().parent.parent / "_coordination" / "01_coordinacion-general" / "tools" / "suite_campaigns"
     / "source_ids_block.py"
 )
 if _SOURCE_IDS_BLOCK.exists():
@@ -1078,7 +1078,7 @@ else:  # pragma: no cover - only when the tooling repo is absent
             "ran": True,
             "why": None,
             "violations": [
-                ("src/epy_slides/epy_suite_connect/_packaging/source_ids_block.py", "is missing, so the "
+                ("_coordination/01_coordinacion-general/tools/suite_campaigns/source_ids_block.py", "is missing, so the "
                  "SOURCE.md reference ids were NOT checked. This is a loud failure "
                  "on purpose: a silently skipped rule is worse than none.")
             ],
@@ -1104,7 +1104,7 @@ else:  # pragma: no cover - only when the tooling repo is absent
 # suite document inside a library repo always drifts, because that repo is
 # where the person editing that library is looking.
 _SUITE_MANUAL_BLOCK = (
-    Path(__file__).resolve().parent / "src" / "epy_slides" / "epy_suite_connect" / "_packaging"
+    Path(__file__).resolve().parent.parent / "_coordination" / "01_coordinacion-general" / "tools" / "suite_campaigns"
     / "suite_manual_block.py"
 )
 if _SUITE_MANUAL_BLOCK.exists():
@@ -1120,7 +1120,7 @@ else:  # pragma: no cover - only when the tooling repo is absent
             "ran": True,
             "why": None,
             "violations": [
-                ("src/epy_slides/epy_suite_connect/_packaging/suite_manual_block.py", "is missing, so the "
+                ("_coordination/01_coordinacion-general/tools/suite_campaigns/suite_manual_block.py", "is missing, so the "
                  "suite-manual duplication rule was NOT checked. This is a loud "
                  "failure on purpose: a silently skipped rule is worse than none.")
             ],
@@ -1227,7 +1227,7 @@ def audit_display_side_effects(lib_root: Path) -> list[str]:
     for py_file in sorted(src_dir.rglob("*.py")):
         if (
             "__pycache__" in py_file.parts
-            or ("epy_suite_connect" in py_file.parts and "_packaging" in py_file.parts)
+            or ("epy_suite_connect" in py_file.parts and "_installers" in py_file.parts)
         ):
             continue
         try:
@@ -1308,7 +1308,7 @@ def report_display_side_effects(violations: list[str]) -> None:
 def _load_unit_suffix_block():
     import importlib.util
 
-    block = (LIB_ROOT / "src" / "epy_slides" / "epy_suite_connect" / "_packaging" / "unit_suffix_block.py")
+    block = (LIB_ROOT.parent / "_coordination" / "01_coordinacion-general" / "tools" / "suite_campaigns" / "unit_suffix_block.py")
     if not block.is_file():
         return None
     spec = importlib.util.spec_from_file_location("_epy_unit_suffix_block", block)
@@ -1324,7 +1324,7 @@ def audit_unit_suffixes(lib_root):
     """Physical-catalogue keys holding a magnitude without naming its unit."""
     if _UNIT_SUFFIX_BLOCK is None:
         return [
-            "unit-suffixes: src/epy_slides/epy_suite_connect/_packaging/unit_suffix_block.py is missing, "
+            "unit-suffixes: _coordination/01_coordinacion-general/tools/suite_campaigns/unit_suffix_block.py is missing, "
             "so catalogue units were NOT checked. A silently skipped rule is "
             "worse than none."
         ]
@@ -1385,7 +1385,7 @@ def main() -> None:
             qc_result = _run_qc(LIB_ROOT)
             _print_qr(qc_result, lib_name)
         else:
-            print("\n  --quality requires src/epy_slides/epy_suite_connect/_packaging/quality_check.py")
+            print("\n  --quality requires _coordination/01_coordinacion-general/tools/suite_campaigns/quality_check.py")
 
     # ── Structure audit (basic) ───────────────────────────────────────
     src_dir = LIB_ROOT / "src"

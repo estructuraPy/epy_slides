@@ -7,7 +7,7 @@ program.
 
 Run it headlessly::
 
-    QT_QPA_PLATFORM=offscreen python src/epy_slides/epy_suite_connect/_packaging/capture_screenshots.py
+    QT_QPA_PLATFORM=offscreen python src/epy_slides/epy_suite_connect/_installers/capture_screenshots.py
 
 It writes both the English files (``editor.png`` …) and the Spanish
 variants (``editor_es.png`` …) by toggling the live UI language.
@@ -30,8 +30,8 @@ os.environ.setdefault(
     "QTWEBENGINE_CHROMIUM_FLAGS", "--no-sandbox --disable-gpu"
 )
 
-# Repo root: this script lives at src/epy_slides/epy_suite_connect/_packaging/,
-# so it takes 4 parents to reach the root (_packaging -> epy_suite_connect
+# Repo root: this script lives at src/epy_slides/epy_suite_connect/_installers/,
+# so it takes 4 parents to reach the root (_installers -> epy_suite_connect
 # -> epy_slides -> src -> root).
 ROOT = Path(__file__).resolve().parents[4]
 sys.path.insert(0, str(ROOT / "src"))

@@ -7,7 +7,7 @@
     "**/__pycache__",
     "**/.venv",
     "examples",
-    "src/*/epy_suite_connect/_packaging"
+    "src/*/epy_suite_connect/_installers"
   ],
   "typeCheckingMode": "standard",
   "pythonVersion": "3.10",

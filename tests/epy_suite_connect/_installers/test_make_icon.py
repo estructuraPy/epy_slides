@@ -10,8 +10,8 @@ from typing import Any, cast
 import pytest
 from PIL import Image
 
-from epy_slides.epy_suite_connect._packaging import make_icon
-from epy_slides.epy_suite_connect._packaging.make_icon import (
+from epy_slides.epy_suite_connect._installers import make_icon
+from epy_slides.epy_suite_connect._installers.make_icon import (
     SIZES,
     _letterbox,
     _verify_ico,
@@ -19,7 +19,7 @@ from epy_slides.epy_suite_connect._packaging.make_icon import (
     generate,
 )
 
-MODULE_NAME = "epy_slides.epy_suite_connect._packaging.make_icon"
+MODULE_NAME = "epy_slides.epy_suite_connect._installers.make_icon"
 
 
 def test_letterbox_wide_image_pads_top_and_bottom():
@@ -195,7 +195,7 @@ def test_main_guard_runs_generate_end_to_end(tmp_path, capsys):
     fake_assets_dir.mkdir(parents=True)
     shutil.copyfile(real_src_png, fake_assets_dir / "epy_slides.png")
     fake_init = (
-        fake_package / "epy_suite_connect" / "_packaging" / "make_icon.py"
+        fake_package / "epy_suite_connect" / "_installers" / "make_icon.py"
     )
 
     code = compile(

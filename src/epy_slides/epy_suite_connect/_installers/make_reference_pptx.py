@@ -10,7 +10,7 @@ the exported deck carries the same identity as the live preview.
 
 Run from the project root::
 
-    python src/epy_slides/epy_suite_connect/_packaging/make_reference_pptx.py
+    python src/epy_slides/epy_suite_connect/_installers/make_reference_pptx.py
 
 It writes ``src/epy_slides/_config/_templates/<theme>.pptx`` for
 every bundled theme (the generated files are plain ``.pptx`` decks the
@@ -29,8 +29,8 @@ from pptx.opc.constants import RELATIONSHIP_TYPE as RT
 from pptx.oxml.ns import qn
 from pptx.util import Emu
 
-# Repo root: this module lives at src/epy_slides/epy_suite_connect/_packaging/,
-# so it takes 4 parents to reach the root (_packaging -> epy_suite_connect
+# Repo root: this module lives at src/epy_slides/epy_suite_connect/_installers/,
+# so it takes 4 parents to reach the root (_installers -> epy_suite_connect
 # -> epy_slides -> src -> root).
 ROOT = Path(__file__).resolve().parents[4]
 sys.path.insert(0, str(ROOT / "src"))

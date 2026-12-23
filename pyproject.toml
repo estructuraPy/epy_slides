@@ -54,11 +54,11 @@ build-backend = "hatchling.build"
 packages = ["src/epy_slides"]
 # Each _config/<folder> is a sub-package (it carries an __init__.py), so
 # hatchling walks into it and bundles every asset alongside the .py files.
-# epy_suite_connect/_packaging is dev-only build/release tooling (icon
+# epy_suite_connect/_installers is dev-only build/release tooling (icon
 # generation, installer assemblers, screenshot and reference-deck
 # regeneration scripts); it is excluded so it never ships in the wheel.
 exclude = [
-    "src/epy_slides/epy_suite_connect/_packaging/**",
+    "src/epy_slides/epy_suite_connect/_installers/**",
 ]
 
 [tool.pytest.ini_options]
@@ -69,9 +69,9 @@ addopts = "-ra -q --strict-markers --strict-config --cov --cov-report=term-missi
 [tool.coverage.run]
 source = ["src"]
 branch = true
-omit = ["*/tests/*", "*/__pycache__/*", "*/.venv/*", "*/_archive/*", "*/epy_suite_connect/_packaging/*"]
+omit = ["*/tests/*", "*/__pycache__/*", "*/.venv/*", "*/_archive/*", "*/epy_suite_connect/_installers/*"]
 [tool.ruff]
-extend-exclude = ["src/*/epy_suite_connect/_packaging", ".claude"]
+extend-exclude = ["src/*/epy_suite_connect/_installers", ".claude"]
 line-length = 79
 target-version = "py310"
 
@@ -91,7 +91,7 @@ convention = "google"
 # formatting is not this repository's to set. Nothing else here is exempt --
 # build.py and the tests are this repository's own code and are held to the
 # bar. (This comment used to credit a template at
-# _packaging/_tooling/templates/housekeeper_minimal.py. No such file or
+# _installers/_tooling/templates/housekeeper_minimal.py. No such file or
 # directory exists in any of the thirty-four repos: there is no generator,
 # each repo carries its own copy.)
 "housekeeper.py" = ["E501", "D103"]
@@ -108,4 +108,4 @@ convention = "google"
 "examples/**/*.py" = ["D", "SIM105", "E501"]
 # Installer/build/dev-tooling scripts embed shell heredocs, long literal
 # paths, and late `sys.path.insert`-gated imports.
-"src/epy_slides/epy_suite_connect/_packaging/**/*.py" = ["D", "E402", "E501"]
+"src/epy_slides/epy_suite_connect/_installers/**/*.py" = ["D", "E402", "E501"]

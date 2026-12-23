@@ -11,7 +11,7 @@ from pptx.opc.constants import RELATIONSHIP_TYPE as RT
 from pptx.oxml.ns import qn
 
 from epy_slides._core._themes_base import Theme
-from epy_slides.epy_suite_connect._packaging import make_reference_pptx as mrp
+from epy_slides.epy_suite_connect._installers import make_reference_pptx as mrp
 
 
 def _make_theme(theme_id: str = "test-theme") -> Theme:
