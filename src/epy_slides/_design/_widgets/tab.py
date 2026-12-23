@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import shutil
 import tempfile
+import weakref
 from collections.abc import Callable
 from pathlib import Path
 
@@ -120,6 +121,7 @@ class MarkdownTab(EditorTabMixin, QWidget):
         self._suppress_change = False
         self._theme_css: str = ""
         self._preview_tmp_dir: Path | None = None
+        self._preview_tmp_finalizer: weakref.finalize | None = None
 
         self.editor = QPlainTextEdit(self)
         self._setup_editor()
@@ -664,10 +666,3 @@ class MarkdownTab(EditorTabMixin, QWidget):
         """Record a captured ``epypos=…`` token (ignore empty/None)."""
         if isinstance(pos, str) and pos:
             self._last_pos = pos
-
-    def cleanup_preview_tmp(self) -> None:
-        """Delete the temp dir backing the live preview (call on close)."""
-        tmp = self._preview_tmp_dir
-        if tmp is not None:
-            self._remove_preview_dir(tmp)
-            self._preview_tmp_dir = None

@@ -290,6 +290,10 @@ class _FakeSignal:
     def connect(self, slot, *a, **k):
         self.slot = slot
 
+    def disconnect(self, slot):
+        if self.slot == slot:
+            self.slot = None
+
 
 class _FakePage:
     def __init__(self, *, ready=True, print_ok=True):
@@ -1085,3 +1089,16 @@ def test_insert_callout_without_a_title_placeholder_asks_for_nothing(
     monkeypatch.setattr(QInputDialog, "getText", staticmethod(_never))
     tab.insert_callout("note")
     assert "callout-note" in tab.text()
+
+
+def test_the_preview_cleanup_is_the_mixins_and_the_tab_defines_none(tab):
+    from epy_export.epy_suite_connect import EditorTabMixin
+
+    assert "cleanup_preview_tmp" not in vars(type(tab))
+    assert type(tab).cleanup_preview_tmp is EditorTabMixin.cleanup_preview_tmp
+    assert tab._preview_tmp_finalizer is None
+    tab.set_initial_text("## A\n")
+    assert tab._preview_tmp_finalizer is not None
+    folder = tab._preview_tmp_dir
+    tab.cleanup_preview_tmp()
+    assert tab._preview_tmp_dir is None and not folder.exists()

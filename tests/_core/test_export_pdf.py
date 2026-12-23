@@ -96,6 +96,11 @@ class _FakeSignal:
     def connect(self, slot, *args, **kwargs) -> None:
         self.slot = slot
 
+    def disconnect(self, slot) -> None:
+        """Drop ``slot`` the way a Qt signal does, so retries behave alike."""
+        if self.slot == slot:
+            self.slot = None
+
 
 class _FakePage:
     """Fake QWebEnginePage: synchronous JS + an in-process printToPdf."""
