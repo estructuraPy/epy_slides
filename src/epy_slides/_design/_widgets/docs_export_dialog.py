@@ -11,8 +11,8 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
-from epy_export import DocsExportDialog as _Shared
-from epy_export import RenderWorker as _Worker
+from epy_export.epy_suite_connect import DocsExportDialog as _Shared
+from epy_export.epy_suite_connect import RenderWorker as _Worker
 from PySide6.QtWidgets import QWidget
 
 from epy_slides._core import _i18n as i18n

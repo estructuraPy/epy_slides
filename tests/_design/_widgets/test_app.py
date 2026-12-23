@@ -1773,7 +1773,9 @@ def test_run_gui_boots_and_opens_files(qapp, monkeypatch, tmp_path):
             opened.append(p)
 
     monkeypatch.setattr(app_module, "QApplication", _FakeApp)
-    monkeypatch.setattr("epy_export.apply_theme", lambda _app: None)
+    monkeypatch.setattr(
+        "epy_export.epy_suite_connect.apply_theme", lambda _app: None
+    )
     monkeypatch.setattr(
         app_module, "install_header", lambda *_a, **_k: object()
     )
@@ -1805,7 +1807,9 @@ def test_run_gui_sets_window_icon_when_logo_present(monkeypatch):
             return 3
 
     monkeypatch.setattr(app_module, "QApplication", _FakeApp)
-    monkeypatch.setattr("epy_export.apply_theme", lambda _app: None)
+    monkeypatch.setattr(
+        "epy_export.epy_suite_connect.apply_theme", lambda _app: None
+    )
     monkeypatch.setattr(
         app_module, "install_header", lambda *_a, **_k: object()
     )
@@ -1856,7 +1860,9 @@ def test_run_gui_studio_door_uses_the_shared_launcher(
         return object()
 
     monkeypatch.setattr(app_module, "QApplication", _FakeApp)
-    monkeypatch.setattr("epy_export.apply_theme", lambda _app: None)
+    monkeypatch.setattr(
+        "epy_export.epy_suite_connect.apply_theme", lambda _app: None
+    )
     monkeypatch.setattr(
         app_module, "install_header", lambda *_a, **_k: object()
     )

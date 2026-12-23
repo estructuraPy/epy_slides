@@ -13,14 +13,15 @@ import sys
 from pathlib import Path
 from typing import cast
 
-from epy_export import ORGANIZATION, apply_chrome
 from epy_export.epy_suite_connect import (
+    ORGANIZATION,
     AppHeader,
     EditorWindowMixin,
     FileAssociation,
     Label,
     ThemeController,
     WorkflowGuide,
+    apply_chrome,
     bibtex,
     dispatch_cli,
     file_association,

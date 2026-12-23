@@ -22,18 +22,20 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from epy_export import (
+from epy_export.epy_suite_connect import (
     DOCUMENT_TYPES,
     BackendUnavailableError,
     EngineUnavailableError,
     RenderOptions,
     appearances,
-    available,
     load_backend,
+    read_identity,
     render,
 )
 from epy_export.epy_suite_connect import docs_asset as _shared_docs_asset
-from epy_export.epy_suite_connect import read_identity
+from epy_export.epy_suite_connect import (
+    engine_available as available,
+)
 
 ENGINE_ID = "docs"
 """The engine this bridge speaks for, as the shared catalogue names it."""

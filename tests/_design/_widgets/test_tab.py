@@ -433,15 +433,14 @@ def test_export_pdf_finalize_error_reports_false(tab_2, tmp_path, monkeypatch):
     tab_2.set_initial_text(_DECK)
     monkeypatch.setattr(tab_2, "view", _FakeView())
 
-    # The stamping is epy_export's now, and the tab_2 reaches it there --
-    # so that is where the failure has to be injected. Patching the old
-    # module would pass by patching nothing.
-    import epy_export
+    # The stamping is epy_export's, reached through its door and bound by
+    # name in ``_export_pdf`` -- so that is where the failure is injected.
+    from epy_slides._core import _export_pdf
 
     def boom(*a, **k):
         raise RuntimeError("metadata stamp failed")
 
-    monkeypatch.setattr(epy_export, "add_metadata", boom)
+    monkeypatch.setattr(_export_pdf, "add_metadata", boom)
     out = tmp_path / "err.pdf"
     results: list = []
     tab_2.export_pdf(out, lambda t, ok: results.append(ok))

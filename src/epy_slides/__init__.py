@@ -32,7 +32,7 @@ __author__ = "Ing. Angel Navarro-Mora M.Sc."
 # copy's docstring said outright that it mirrored the first. It is
 # epy_export's now. The call stays explicit and stays HERE, ahead of
 # anything that touches Qt: the ordering is the whole point.
-from epy_export import pin_system_icu
+from epy_export.epy_suite_connect import pin_system_icu
 
 pin_system_icu()
 

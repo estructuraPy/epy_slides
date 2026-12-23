@@ -14,7 +14,6 @@ import tempfile
 from collections.abc import Callable
 from pathlib import Path
 
-import epy_export
 from epy_export.epy_suite_connect import (
     DiagramInsertDialog,
     EditorTabMixin,
@@ -26,6 +25,7 @@ from epy_export.epy_suite_connect import (
     parse_front_matter,
     set_metadata_field,
     snippet_template,
+    write_text_atomic,
 )
 from PySide6.QtCore import (
     QMarginsF,
@@ -220,7 +220,7 @@ class MarkdownTab(EditorTabMixin, QWidget):
             return False
         # Atomic: a save that dies mid-write must not truncate the only
         # copy, and the autosave timer makes that write far more frequent.
-        epy_export.write_text_atomic(self._path, self.editor.toPlainText())
+        write_text_atomic(self._path, self.editor.toPlainText())
         self._set_dirty(False)
         return True
 

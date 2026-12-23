@@ -11,7 +11,11 @@ from __future__ import annotations
 from collections.abc import Callable
 from pathlib import Path
 
-import epy_export
+from epy_export.epy_suite_connect import (
+    add_metadata,
+    add_watermark,
+    scale_pages_to_width,
+)
 
 from epy_slides._core._template import watermark_pdf_params
 
@@ -87,10 +91,10 @@ def stamp_pdf(
             mark = base_dir / watermark
         if mark.is_file():
             ratio, opacity = watermark_pdf_params(meta)
-            epy_export.add_watermark(
+            add_watermark(
                 pdf_path, mark, opacity=opacity, width_ratio=ratio
             )
-    epy_export.add_metadata(
+    add_metadata(
         pdf_path,
         title=meta.get("title", "").strip() or fallback_title,
         author=author,
@@ -249,6 +253,6 @@ def render_deck_pdf(
         raise RuntimeError("PDF export failed (reveal/print did not complete)")
 
     if pdf_target_w is not None:
-        epy_export.scale_pages_to_width(out_path, pdf_target_w)
+        scale_pages_to_width(out_path, pdf_target_w)
 
     stamp_pdf(out_path, meta, base_dir=base_dir)

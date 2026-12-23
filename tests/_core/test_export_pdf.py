@@ -641,11 +641,9 @@ def test_render_deck_pdf_watermark_path_variants(
 def test_stamp_pdf_derives_the_copyright_notice(
     tmp_path, monkeypatch, meta, rights
 ):
-    import epy_export
-
     seen: dict[str, str] = {}
     monkeypatch.setattr(
-        epy_export, "add_metadata", lambda _p, **kw: seen.update(kw)
+        _export_pdf, "add_metadata", lambda _p, **kw: seen.update(kw)
     )
     _export_pdf.stamp_pdf(
         tmp_path / "x.pdf", meta, base_dir=None, fallback_title="Fallback"
