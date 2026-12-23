@@ -35,6 +35,7 @@ from ._studio_hooks import (
 )
 
 __all__ = [
+    "SHIPPED_FIXES",
     "get_suite_info",
     "launch_hint",
     "manifest",
@@ -51,6 +52,12 @@ __all__ = [
 
 if TYPE_CHECKING:
     from epy_slides.deck import SlideDeck
+
+# Fixes the library ships, as module/literal pairs a consumer can look for in
+# the named module's source (the module is a file stem under ``epy_slides``).
+SHIPPED_FIXES: tuple[dict[str, str], ...] = (
+    {"module": "app", "literal": "AUTOSAVE_INTERVAL_MS"},
+)
 
 _LAZY = {
     "SlideDeck": "epy_slides.deck",

@@ -78,7 +78,7 @@ def test_door_templates_are_namespaced_by_this_app(tmp_path):
 
 
 @pytest.mark.parametrize(
-        ("name", "module"),
+    ("name", "module"),
     [
         ("SlideDeck", "epy_slides.deck"),
     ],
@@ -106,3 +106,17 @@ def test_the_version_history_is_the_one_epy_export_publishes():
     assert connect.diff is export_door.kepy_diff
     assert connect.restore is export_door.kepy_restore
     assert connect.version_diff is export_door.kepy_version_diff
+
+
+def test_shipped_fixes_name_a_literal_present_in_their_module() -> None:
+    from pathlib import Path
+
+    import epy_slides
+    from epy_slides.epy_suite_connect import SHIPPED_FIXES
+
+    assert SHIPPED_FIXES
+    root = Path(epy_slides.__file__).parent
+    for fix in SHIPPED_FIXES:
+        files = root.rglob(f"{fix['module']}.py")
+        sources = [p.read_text(encoding="utf-8") for p in files]
+        assert any(fix["literal"] in text for text in sources), fix
