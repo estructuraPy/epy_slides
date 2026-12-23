@@ -45,20 +45,20 @@ from epy_slides.epy_suite_connect._adapters.docs_bridge import docs_asset
 # mapped to the asset id under which ePy Docs, the owner of the styles,
 # publishes the .csl file.
 CSL_STYLES: dict[str, str] = {
-    "ieee":      "csl_ieee",
-    "apa":       "csl_apa",
-    "chicago":   "csl_chicago_author_date",
-    "harvard":   "csl_harvard_cite_them_right",
-    "mla":       "csl_modern_language_association",
-    "acs":       "csl_american_chemical_society",
-    "ama":       "csl_american_medical_association",
+    "ieee": "csl_ieee",
+    "apa": "csl_apa",
+    "chicago": "csl_chicago_author_date",
+    "harvard": "csl_harvard_cite_them_right",
+    "mla": "csl_modern_language_association",
+    "acs": "csl_american_chemical_society",
+    "ama": "csl_american_medical_association",
     "vancouver": "csl_elsevier_vancouver",
-    "nature":    "csl_nature",
-    "science":   "csl_science",
-    "asce":      "csl_american_society_of_civil_engineers",
-    "elsevier":  "csl_elsevier_harvard",
-    "springer":  "csl_springer_basic_author_date",
-    "apsa":      "csl_american_political_science_association",
+    "nature": "csl_nature",
+    "science": "csl_science",
+    "asce": "csl_american_society_of_civil_engineers",
+    "elsevier": "csl_elsevier_harvard",
+    "springer": "csl_springer_basic_author_date",
+    "apsa": "csl_american_political_science_association",
 }
 DEFAULT_CSL_STYLE = "ieee"
 
@@ -98,14 +98,14 @@ def _paginate_references(body: str, per_slide: int) -> str:
     if not match or per_slide < 1:
         return body
     entries = [
-        piece for piece in re.split(r'(?=<div id="ref-)', match.group("inner"))
+        piece
+        for piece in re.split(r'(?=<div id="ref-)', match.group("inner"))
         if piece.strip()
     ]
     if len(entries) <= per_slide:
         return body
     chunks = [
-        entries[i : i + per_slide]
-        for i in range(0, len(entries), per_slide)
+        entries[i : i + per_slide] for i in range(0, len(entries), per_slide)
     ]
     total = len(chunks)
     slides = []
@@ -120,12 +120,10 @@ def _paginate_references(body: str, per_slide: int) -> str:
             f"<h2>{match.group('title')} ({k}/{total})</h2>\n"
             f"{refs_open}{''.join(chunk)}</div>\n</section>"
         )
-    return body[: match.start()] + "\n".join(slides) + body[match.end():]
+    return body[: match.start()] + "\n".join(slides) + body[match.end() :]
 
 
-def _resolve_doc_path(
-    value: str, base_dir: Path | None
-) -> Path | None:
+def _resolve_doc_path(value: str, base_dir: Path | None) -> Path | None:
     """Resolve a path declared in YAML metadata.
 
     ``value`` is interpreted relative to ``base_dir`` (the directory of
@@ -138,9 +136,7 @@ def _resolve_doc_path(
     return candidate if candidate.is_file() else None
 
 
-def _resolve_csl(
-    csl_value: str | None, base_dir: Path | None
-) -> Path | None:
+def _resolve_csl(csl_value: str | None, base_dir: Path | None) -> Path | None:
     """Resolve a YAML ``citation-style:`` value to a .csl file.
 
     Accepts a short name (``ieee`` / ``apa`` / ``chicago``) that maps to
@@ -149,7 +145,7 @@ def _resolve_csl(
     (IEEE). A short name is resolved through ePy Docs, the owner.
 
     Raises:
-        BridgeUnavailableError: A short name was asked and ePy Docs
+        BackendUnavailableError: A short name was asked and ePy Docs
             cannot be reached.
     """
     key = (csl_value or DEFAULT_CSL_STYLE).strip().lower()
@@ -179,9 +175,7 @@ def _citation_options(
     )
 
 
-def _ensure_refs_slide(
-    source: str, metadata: dict[str, str]
-) -> str:
+def _ensure_refs_slide(source: str, metadata: dict[str, str]) -> str:
     """Append a References slide when bibliography is set but absent.
 
     The engine places the generated bibliography into a
@@ -285,9 +279,9 @@ def _resolve_reference_pptx(
     stem = f"{theme_id}_43" if aspect.strip() == "4:3" else theme_id
     for candidate in (stem, theme_id):
         try:
-            anchor = resources.files(
-                "epy_slides._config._templates"
-            ).joinpath(f"{candidate}.pptx")
+            anchor = resources.files("epy_slides._config._templates").joinpath(
+                f"{candidate}.pptx"
+            )
             with resources.as_file(anchor) as path:
                 if Path(path).is_file():
                     return Path(path)

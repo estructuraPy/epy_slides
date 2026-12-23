@@ -25,7 +25,6 @@ from typing import Any
 from epy_export.epy_suite_connect import (
     DOCUMENT_TYPES,
     BackendUnavailableError,
-    EngineUnavailableError,
     RenderOptions,
     appearances,
     load_backend,
@@ -42,11 +41,6 @@ ENGINE_ID = "docs"
 
 IDENTITY_DOOR = "epy_docs.epy_suite_connect"
 """The door through which ePy Docs publishes the layout identities."""
-
-# One condition, one name, matching the rest of the family: a caller
-# cannot know which of two unrelated exception types to catch, so it
-# catches one and the other escapes into a dialog unhandled.
-BridgeUnavailableError = EngineUnavailableError
 
 
 def epy_docs_available() -> bool:
@@ -109,7 +103,7 @@ def _identity_door(layout_id: str) -> Any:
     """Load the identity door of ePy Docs, naming the identity wanted.
 
     Raises:
-        BridgeUnavailableError: Naming what is missing, when ePy Docs
+        BackendUnavailableError: Naming what is missing, when ePy Docs
             cannot be reached.
     """
     try:
@@ -117,7 +111,7 @@ def _identity_door(layout_id: str) -> Any:
             IDENTITY_DOOR, why="read the slide identity (layout and fonts)"
         )
     except BackendUnavailableError as err:
-        raise BridgeUnavailableError(
+        raise BackendUnavailableError(
             f"ePy Docs is required: it is the only owner of the slide "
             f"identities and {layout_id!r} cannot be read without it "
             f"({err}). Install epy_docs, or run inside ePy Studio."
@@ -136,7 +130,7 @@ def docs_asset(asset_id: str) -> Path:
         The absolute path of the file.
 
     Raises:
-        BridgeUnavailableError: Naming what is missing, when ePy Docs
+        BackendUnavailableError: Naming what is missing, when ePy Docs
             cannot be reached.
     """
     door = load_backend(IDENTITY_DOOR, why=f"resolve the asset {asset_id!r}")
@@ -153,7 +147,7 @@ def load_identity(layout_id: str) -> LayoutIdentity:
         The identity, with every font role resolved to catalogue files.
 
     Raises:
-        BridgeUnavailableError: Naming what is missing, when ePy Docs
+        BackendUnavailableError: Naming what is missing, when ePy Docs
             cannot be reached.
     """
     return read_identity(
@@ -197,7 +191,7 @@ def render_document(
         Quarto is missing, so its own answer is not evidence.
 
     Raises:
-        BridgeUnavailableError: When the engine cannot be reached.
+        BackendUnavailableError: When the engine cannot be reached.
         RenderFailedError: When it ran and produced nothing sound.
         ValueError: When no format was asked for, or the layout or the
             document kind is not one the family publishes.
@@ -214,7 +208,7 @@ def render_document(
         # right for a caller ("install it, or choose another engine")
         # and wrong for a reader: this engine is not something you
         # install, it is something you buy.
-        raise BridgeUnavailableError(
+        raise BackendUnavailableError(
             "ePy Docs is not available on this machine. It is a "
             "commercial add-on by ANM Ingenieria "
             "(https://www.anmingenieria.com/)"
@@ -247,12 +241,12 @@ def latex_symbol_categories(language: str) -> tuple[Any, ...]:
         The owner's ``SymbolCategory`` entries (id, name, symbols).
 
     Raises:
-        BridgeUnavailableError: When ePy Docs cannot be reached.
+        BackendUnavailableError: When ePy Docs cannot be reached.
     """
     try:
         door = load_backend(IDENTITY_DOOR, why="read the LaTeX symbol palette")
     except BackendUnavailableError as err:
-        raise BridgeUnavailableError(
+        raise BackendUnavailableError(
             f"ePy Docs is required: it owns the LaTeX symbol palette ({err})."
         ) from err
     return tuple(door.latex_symbol_categories(language))
@@ -278,12 +272,12 @@ def write_diagram_png(
         ``path``.
 
     Raises:
-        BridgeUnavailableError: When ePy Docs cannot be reached.
+        BackendUnavailableError: When ePy Docs cannot be reached.
     """
     try:
         door = load_backend(IDENTITY_DOOR, why="draw a diagram as a picture")
     except BackendUnavailableError as err:
-        raise BridgeUnavailableError(
+        raise BackendUnavailableError(
             f"ePy Docs is required to draw {kind!r} diagrams ({err})."
         ) from err
     return door.diagram_write(kind, source, identity_id, language, path)

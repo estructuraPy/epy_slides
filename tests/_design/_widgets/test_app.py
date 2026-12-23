@@ -960,14 +960,12 @@ def test_open_manual_creates_a_new_tab_when_the_manual_is_gone(
 
 def test_build_assistant_does_nothing_when_unavailable(window_2, monkeypatch):
     """No epy_draft panel means no dock and no panel construction."""
-    from epy_slides.epy_suite_connect._studio_hooks import (
-        assistant as assistant_mod,
-    )
+    import epy_export.epy_suite_connect as assistant_mod
 
-    monkeypatch.setattr(assistant_mod, "available", lambda: False)
+    monkeypatch.setattr(assistant_mod, "assistant_available", lambda: False)
     monkeypatch.setattr(
         assistant_mod,
-        "create_panel",
+        "create_assistant_panel",
         lambda **kwargs: pytest.fail("create_panel must not be reached"),
     )
     window_2._build_assistant()  # must return before building the dock
@@ -977,15 +975,13 @@ def test_build_assistant_lets_a_panel_construction_error_surface(
     window_2, monkeypatch
 ):
     """A broken panel constructor is reported, never silently skipped."""
-    from epy_slides.epy_suite_connect._studio_hooks import (
-        assistant as assistant_mod,
-    )
+    import epy_export.epy_suite_connect as assistant_mod
 
     def _broken_panel(**kwargs):
         raise RuntimeError("assistant exploded")
 
-    monkeypatch.setattr(assistant_mod, "available", lambda: True)
-    monkeypatch.setattr(assistant_mod, "create_panel", _broken_panel)
+    monkeypatch.setattr(assistant_mod, "assistant_available", lambda: True)
+    monkeypatch.setattr(assistant_mod, "create_assistant_panel", _broken_panel)
     with pytest.raises(RuntimeError, match="assistant exploded"):
         window_2._build_assistant()
 

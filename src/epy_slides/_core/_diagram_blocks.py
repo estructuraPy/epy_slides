@@ -27,13 +27,13 @@ __all__ = [
     "drawing_identity",
     "expand_for_html",
     "expand_for_pptx",
-    "route_legacy_fences",
+    "refuse_unknown_fences",
 ]
 
 MERMAID = "mermaid"
-"""The fence language of the old browser-side route."""
+"""A fence language the owner does not draw."""
 NOMNOML = "nomnoml"
-"""The fence language of a notation the owner does not draw."""
+"""A fence language the owner does not draw."""
 
 _FENCE_OPEN_RE = re.compile(r"^[ \t]*`{3,}", re.MULTILINE)
 
@@ -63,40 +63,19 @@ def drawing_identity(theme_id: str | None) -> str:
     return DEFAULT_THEME_ID
 
 
-def route_legacy_fences(source: str) -> str:
-    """Rewrite the old ``mermaid`` fences as the owner's kinds.
+def refuse_unknown_fences(source: str) -> None:
+    """Refuse, by name, a ``mermaid`` or ``nomnoml`` fence.
 
-    The language of a ``mermaid`` fence is not a kind: the owner decides
-    the kind from the source (``diagram_kind_of``) and the fence is
-    rewritten with that kind, so the owner draws it. There is no second
-    vocabulary and no browser-side engine.
+    The owner draws its own kinds only; any other diagram language is an
+    unknown fence, never translated.
 
     Raises:
-        DiagramError: Naming the line of a ``nomnoml`` fence (write it as a
-            ``class`` diagram), or of a ``mermaid`` fence the owner cannot
-            place (the message of the owner says why).
+        DiagramError: Naming the line and the unknown fence language.
     """
-    from epy_export.epy_suite_connect import diagram_owner  # noqa: PLC0415
-
-    owner = diagram_owner()
-    blocks = find_diagram_blocks(source, (MERMAID, NOMNOML))
-    out: list[str] = []
-    cursor = 0
-    for block in blocks:
-        if block.kind == NOMNOML:
-            raise DiagramError(
-                f"line {block.line}: a nomnoml diagram is not drawn; "
-                "write it as a class diagram (a ```class fence)"
-            )
-        try:
-            kind = owner.diagram_kind_of(block.source)
-        except ValueError as error:
-            raise DiagramError(f"line {block.line}: {error}") from error
-        out.append(source[cursor : block.start])
-        out.append(f"```{kind}\n{block.source}\n```")
-        cursor = block.end
-    out.append(source[cursor:])
-    return "".join(out)
+    for block in find_diagram_blocks(source, (MERMAID, NOMNOML)):
+        raise DiagramError(
+            f"line {block.line}: unknown diagram fence {block.kind!r}"
+        )
 
 
 def _has_fence(source: str) -> bool:
@@ -118,8 +97,9 @@ def expand_for_html(source: str, theme_id: str | None, language: str) -> str:
         return source
     from epy_export.epy_suite_connect import diagram_owner  # noqa: PLC0415
 
+    refuse_unknown_fences(source)
     return expand_diagram_blocks(
-        route_legacy_fences(source),
+        source,
         diagram_owner(),
         drawing_identity(theme_id),
         language,
@@ -140,7 +120,7 @@ def expand_for_pptx(
         return source
     from epy_export.epy_suite_connect import diagram_owner  # noqa: PLC0415
 
-    source = route_legacy_fences(source)
+    refuse_unknown_fences(source)
     blocks = find_diagram_blocks(source, diagram_owner().diagram_kinds())
     out: list[str] = []
     cursor = 0

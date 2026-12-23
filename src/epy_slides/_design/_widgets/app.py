@@ -1074,14 +1074,14 @@ class SlideWindow(EditorWindowMixin, QMainWindow):
 
     def _build_assistant(self) -> None:
         """Add the shared assistant beside the step guide."""
-        from epy_slides.epy_suite_connect._studio_hooks.assistant import (
-            available,
-            create_panel,
+        from epy_export.epy_suite_connect import (  # noqa: PLC0415
+            assistant_available,
+            create_assistant_panel,
         )
 
-        if not available():
+        if not assistant_available():
             return
-        panel = create_panel(
+        panel = create_assistant_panel(
             app_id="epy_slides",
             profile="You edit a slide deck source. Keep one idea per "
             "slide, preserve the deck's structure, and return Markdown "

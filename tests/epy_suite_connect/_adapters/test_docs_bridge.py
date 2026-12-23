@@ -5,6 +5,7 @@ from pathlib import Path
 
 import pytest
 from epy_export import DOCUMENT_TYPES, RenderOptions, appearances, backends
+from epy_export.epy_suite_connect import BackendUnavailableError
 
 from epy_slides.epy_suite_connect._adapters import docs_bridge
 
@@ -146,7 +147,7 @@ def test_an_absent_engine_says_it_is_an_add_on(
     monkeypatch.delenv(backends.ENV_DOCS_PYTHON, raising=False)
     source = tmp_path / "charla.md"
     source.write_text("# T\n", encoding="utf-8")
-    with pytest.raises(docs_bridge.BridgeUnavailableError) as raised:
+    with pytest.raises(BackendUnavailableError) as raised:
         docs_bridge.render_document(
             source_path=source,
             layout="corporate",
@@ -158,12 +159,6 @@ def test_an_absent_engine_says_it_is_an_add_on(
     message = str(raised.value)
     assert "commercial add-on" in message
     assert "anmingenieria.com" in message
-
-
-def test_one_condition_carries_one_name() -> None:
-    from epy_export import EngineUnavailableError
-
-    assert docs_bridge.BridgeUnavailableError is EngineUnavailableError
 
 
 def test_the_bridge_never_names_the_engine_itself() -> None:
@@ -186,7 +181,7 @@ def test_reading_an_identity_without_the_engine_says_it_is_required(
         raise BackendUnavailableError(f"{why} needs {module}")
 
     monkeypatch.setattr(docs_bridge, "load_backend", absent)
-    with pytest.raises(docs_bridge.BridgeUnavailableError) as raised:
+    with pytest.raises(BackendUnavailableError) as raised:
         docs_bridge.load_identity("corporate")
     message = str(raised.value)
     assert "ePy Docs is required" in message
@@ -212,7 +207,7 @@ def test_write_diagram_png_names_the_missing_engine(
         raise docs_bridge.BackendUnavailableError(f"{name} is absent")
 
     monkeypatch.setattr(docs_bridge, "load_backend", refuse)
-    with pytest.raises(docs_bridge.BridgeUnavailableError, match="ePy Docs"):
+    with pytest.raises(BackendUnavailableError, match="ePy Docs"):
         docs_bridge.write_diagram_png(
             "flowchart", "a", "corporate", "en", tmp_path / "d.png"
         )
@@ -233,5 +228,5 @@ def test_the_latex_palette_names_the_missing_engine(
         raise docs_bridge.BackendUnavailableError(f"{name} is absent")
 
     monkeypatch.setattr(docs_bridge, "load_backend", refuse)
-    with pytest.raises(docs_bridge.BridgeUnavailableError, match="ePy Docs"):
+    with pytest.raises(BackendUnavailableError, match="ePy Docs"):
         docs_bridge.latex_symbol_categories("en")

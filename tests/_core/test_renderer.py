@@ -6,6 +6,7 @@ import zipfile
 from pathlib import Path
 
 import pytest
+from epy_export.epy_suite_connect import BackendUnavailableError
 
 from epy_slides._core import _renderer as renderer
 from epy_slides._core import _themes as themes
@@ -68,9 +69,7 @@ def test_citation_options_empty_when_no_bib():
 
 
 def test_citation_options_empty_when_bib_missing(tmp_path):
-    options = _citation_options(
-        {"bibliography": "nonexistent.bib"}, tmp_path
-    )
+    options = _citation_options({"bibliography": "nonexistent.bib"}, tmp_path)
     assert options == (None, None)
 
 
@@ -106,9 +105,7 @@ def test_citation_options_pass_a_house_style_as_a_path(tmp_path):
 
 
 def test_ensure_refs_slide_appends_when_missing():
-    source = (
-        "---\nbibliography: refs.bib\n---\n\n## Slide A\n\ntext\n"
-    )
+    source = "---\nbibliography: refs.bib\n---\n\n## Slide A\n\ntext\n"
     meta = {"bibliography": "refs.bib"}
     result = _ensure_refs_slide(source, meta)
     assert "## References" in result
@@ -200,10 +197,10 @@ def test_resolve_csl_relative_missing_is_none(tmp_path):
 
 def test_resolve_csl_refuses_when_epy_docs_is_unreachable(monkeypatch):
     def absent(module, *, why):
-        raise docs_bridge.BridgeUnavailableError(f"{why} needs {module}")
+        raise BackendUnavailableError(f"{why} needs {module}")
 
     monkeypatch.setattr(docs_bridge, "load_backend", absent)
-    with pytest.raises(docs_bridge.BridgeUnavailableError):
+    with pytest.raises(BackendUnavailableError):
         _resolve_csl("ieee", None)
 
 
@@ -225,12 +222,11 @@ def test_resolve_reference_pptx_resource_error_returns_none(monkeypatch):
 
 
 def test_export_pptx_with_diagram_and_incremental(qapp, tmp_path):
-    # A deck with an old mermaid fence and incremental: true: the owner
-    # decides the kind, draws the picture, and the incremental flag and the
-    # temp-dir cleanup still run.
+    # A deck with an owner fence and incremental: true: the owner draws the
+    # picture, and the incremental flag and the temp-dir cleanup still run.
     src = (
         "---\ntitle: Diag\nincremental: true\n---\n\n"
-        "## Flow\n\n```mermaid\nflowchart LR\nA-->B\n```\n"
+        "## Flow\n\n```flowchart\nflowchart LR\nA-->B\n```\n"
     )
     out = tmp_path / "diag.pptx"
     export_pptx(src, out, base_dir=tmp_path, theme_id="corporate")
