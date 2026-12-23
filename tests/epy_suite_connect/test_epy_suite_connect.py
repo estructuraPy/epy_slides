@@ -109,14 +109,11 @@ def test_the_version_history_is_the_one_epy_export_publishes():
 
 
 def test_shipped_fixes_name_a_literal_present_in_their_module() -> None:
-    from pathlib import Path
+    import inspect
 
-    import epy_slides
     from epy_slides.epy_suite_connect import SHIPPED_FIXES
 
     assert SHIPPED_FIXES
-    root = Path(epy_slides.__file__).parent
     for fix in SHIPPED_FIXES:
-        files = root.rglob(f"{fix['module']}.py")
-        sources = [p.read_text(encoding="utf-8") for p in files]
-        assert any(fix["literal"] in text for text in sources), fix
+        module = importlib.import_module(fix["module"])
+        assert fix["literal"] in inspect.getsource(module), fix

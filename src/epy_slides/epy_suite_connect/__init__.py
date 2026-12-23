@@ -54,9 +54,12 @@ if TYPE_CHECKING:
     from epy_slides.deck import SlideDeck
 
 # Fixes the library ships, as module/literal pairs a consumer can look for in
-# the named module's source (the module is a file stem under ``epy_slides``).
+# the named module's source (the module is a full dotted import path).
 SHIPPED_FIXES: tuple[dict[str, str], ...] = (
-    {"module": "app", "literal": "AUTOSAVE_INTERVAL_MS"},
+    {
+        "module": "epy_slides._design._widgets.app",
+        "literal": "AUTOSAVE_INTERVAL_MS",
+    },
 )
 
 _LAZY = {
