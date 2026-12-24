@@ -11,30 +11,29 @@ built from their own, smaller payload.
 
 from __future__ import annotations
 
-import json
 import re
 from pathlib import Path
 from typing import Any
 
 from epy_export.epy_suite_connect import (
-    chrome_contrast_text as _contrast_text,
-)
-from epy_export.epy_suite_connect import (
-    chrome_hex_to_rgb as _hex_to_rgb,
-)
-from epy_export.epy_suite_connect import (
+    ThemeError,
+    UserTheme,
     chrome_is_dark,
     identity_colours,
     identity_theme_vars,
     list_user_theme_files,
+    read_theme_file,
     themed_qss,
     write_user_theme_json,
+)
+from epy_export.epy_suite_connect import (
+    chrome_contrast_text as _contrast_text,
 )
 from epy_export.epy_suite_connect import (
     chrome_rgb_to_hex as _rgb_to_hex,
 )
 
-from epy_slides._core import _loader, _treatments
+from epy_slides._core import _treatments
 from epy_slides._core._themes_base import FontFace, Theme
 from epy_slides.epy_suite_connect._adapters import docs_bridge
 
@@ -72,33 +71,29 @@ def is_dark(color: str | list[int] | tuple[int, int, int] | None) -> bool:
 # ---------------------------------------------------------------- load
 
 
-def _font_stack(family: dict[str, Any]) -> str:
-    """Build a CSS ``font-family`` value from a user-theme font family."""
-    primary = family.get("primary", "Calibri")
-    fallback = family.get("fallback", "Arial, sans-serif")
-    return f'"{primary}", {fallback}'
+_TEXT_FALLBACK = "Arial, sans-serif"
+_CODE_FALLBACK = "monospace"
+"""The CSS fallback stacks of a stored theme that names none."""
 
 
-def _pt(scales: dict[str, Any], role: str, default_size: float) -> tuple[
-    str, str
-]:
+def _font_stack(fonts: dict[str, Any], role: str) -> str:
+    """Build a CSS ``font-family`` value for ``role`` (``text``/``code``)."""
+    fallback = _CODE_FALLBACK if role == "code" else _TEXT_FALLBACK
+    return f'"{fonts[role]}", {fonts.get(f"{role}_fallback", fallback)}'
+
+
+def _pt(scales: dict[str, Any], role: str) -> tuple[str, str]:
     """Return ``("Npt", "weight")`` from a typography ``scales`` entry."""
-    entry = scales.get(role, {})
-    size = entry.get("size", default_size)
-    weight = str(entry.get("weight", "400"))
-    return f"{float(size):g}pt", weight
+    entry = scales[role]
+    return f"{float(entry['size']):g}pt", str(entry["weight"])
 
 
 def _callout_vars(callouts: dict[str, Any]) -> dict[str, str]:
-    """Resolve a user theme's per-callout colours into background/border."""
+    """Resolve a stored theme's per-callout colours into css variables."""
     out: dict[str, str] = {}
-    types = callouts.get("types", {})
     for kind in _CALLOUT_KINDS:
-        if kind not in types:
-            continue
-        tdef = types[kind]
-        out[f"callout-{kind}-bg"] = _coerce_hex(tdef["bg"])
-        out[f"callout-{kind}-border"] = _coerce_hex(tdef["border"])
+        out[f"callout-{kind}-bg"] = callouts[kind]["bg"]
+        out[f"callout-{kind}-border"] = callouts[kind]["border"]
     return out
 
 
@@ -155,52 +150,59 @@ def theme_from_identity(identity: docs_bridge.LayoutIdentity) -> Theme:
     )
 
 
-def _theme_from_raw(raw: dict[str, Any], default_id: str) -> Theme:
-    """Build a :class:`Theme` from a user theme's ``.epyson`` mapping.
+def _theme_from_user(user: UserTheme) -> Theme:
+    """Build a :class:`Theme` from a stored suite theme.
 
-    An explicit ``display_name`` in the file is honoured (so editor-made
-    themes keep their exact name); otherwise it is derived from the id.
-    The ``treatment`` names which identity's slide treatment the theme is
-    presented with.
+    A deck theme needs the optional blocks of the suite's shape: the
+    ``typography`` block (with its ``heading_color`` and ``mark_color``)
+    and the ``callouts`` block. ``document_layout`` names the identity
+    whose slide treatment the theme is presented with.
+
+    Raises:
+        UserThemeError: Naming the theme and the part, when the stored
+            theme leaves one out.
     """
-    layout_id = raw.get("layout_name") or default_id
-    display_name = (
-        raw.get("display_name")
-        or layout_id.replace("-", " ").replace("_", " ").title()
-    )
+    layout_id = user.id
+    display_name = user.name
+    typography, callouts = user.typography, user.callouts
+    if typography is None or callouts is None:
+        raise UserThemeError(
+            f"user theme {layout_id} needs a typography and a callouts "
+            "block; save it again from the theme editor"
+        )
+    for key in ("heading_color", "mark_color"):
+        if key not in typography:
+            raise UserThemeError(
+                f"user theme {layout_id}: typography declares no {key!r}"
+            )
 
     # ---- fonts ------------------------------------------------------
-    families = raw["font_families"]
-    fam_text = _font_stack(families[raw["font_family_ref"]])
-    fam_code = _font_stack(families["mono_code"])
+    fam_text = _font_stack(typography["fonts"], "text")
+    fam_code = _font_stack(typography["fonts"], "code")
 
     # ---- typography -------------------------------------------------
-    scales = raw["typography"]["scales"]
-    h1s, h1w = _pt(scales, "h1", 24)
-    h2s, h2w = _pt(scales, "h2", 20)
-    h3s, h3w = _pt(scales, "h3", 18)
-    h4s, h4w = _pt(scales, "h4", 16)
-    h5s, h5w = _pt(scales, "h5", 14)
-    h6s, h6w = _pt(scales, "h6", 12)
-    body_size, body_weight = _pt(scales, "text", 12)
-    caption_size, _ = _pt(scales, "caption", 10)
+    scales = typography["scales"]
+    h1s, h1w = _pt(scales, "h1")
+    h2s, h2w = _pt(scales, "h2")
+    h3s, h3w = _pt(scales, "h3")
+    h4s, h4w = _pt(scales, "h4")
+    h5s, h5w = _pt(scales, "h5")
+    h6s, h6w = _pt(scales, "h6")
+    body_size, body_weight = _pt(scales, "text")
+    caption_size, _ = _pt(scales, "caption")
 
     # ---- palette ----------------------------------------------------
-    pal = raw["palette"]
-    page = pal["page"]
-    code_pal = pal["code"]
-    colors = pal["colors"]
-
-    bg = _rgb_to_hex(page["background"])
-    fg = _rgb_to_hex(page["text"])
-    header_color = _rgb_to_hex(page["header_color"])
-    border = _rgb_to_hex(pal["border_color"])
-    caption_color = _rgb_to_hex(pal["caption_color"])
-    code_bg = _rgb_to_hex(code_pal["background"])
-    code_fg = _rgb_to_hex(code_pal["text"])
-    accent_strong = _rgb_to_hex(colors["primary"])
-    accent_link = _rgb_to_hex(colors["secondary"])
-    accent_yellow = _rgb_to_hex(colors["quaternary"])
+    pal = user.palette
+    bg = pal["surface"]
+    fg = pal["text"]
+    header_color = typography["heading_color"]
+    border = pal["border"]
+    caption_color = pal["muted"]
+    code_bg = pal["surface_alt"]
+    code_fg = fg
+    accent_strong = pal["primary"]
+    accent_link = pal["accent"]
+    accent_yellow = typography["mark_color"]
 
     css_vars: dict[str, str] = {
         "fg": fg,
@@ -236,7 +238,7 @@ def _theme_from_raw(raw: dict[str, Any], default_id: str) -> Theme:
         "h6-size": h6s, "h6-weight": h6w,
         "caption-size": caption_size,
     }
-    css_vars.update(_callout_vars(raw["callouts"]))
+    css_vars.update(_callout_vars(callouts))
 
     qt_palette: dict[str, str] = {
         "Window": bg,
@@ -270,7 +272,7 @@ def _theme_from_raw(raw: dict[str, Any], default_id: str) -> Theme:
         qt_palette=qt_palette,
         css_vars=css_vars,
         roles=roles,
-        treatment=raw["treatment"],
+        treatment=user.document_layout,
     )
 
 
@@ -304,88 +306,38 @@ class UserThemeError(ValueError):
     """A user theme file cannot be used; the message names file and fix."""
 
 
-def _read_user_theme(path: Path) -> dict[str, Any]:
-    """Read a user theme file, naming the file when it cannot be read."""
-    try:
-        return _loader.read_user_theme_json(path)
-    except (json.JSONDecodeError, OSError) as err:
-        raise UserThemeError(
-            f"user theme {path} cannot be read ({err}); repair the file "
-            "or delete it from the themes folder"
-        ) from err
-
-
 def load_user_theme(path: Path) -> Theme:
     """Build a :class:`Theme` from a user ``.epyson`` file on disk.
 
+    The file is read through the export door in the suite's theme shape.
+
     Raises:
-        UserThemeError: Naming the file and the fix, when it is not valid
-            JSON or lacks a declaration the theme needs (a theme saved
-            before the identities existed has no ``treatment``; see
-            :func:`migrate_user_theme`).
+        UserThemeError: Naming the file and the key, when it is in no
+            shape the door reads or lacks a part a deck theme needs.
     """
-    raw = _read_user_theme(path)
     try:
-        return _theme_from_raw(raw, path.stem)
-    except KeyError as err:
-        raise UserThemeError(
-            f"user theme {path} declares no {err.args[0]!r}; add it, or "
-            "for a missing 'treatment' call "
-            f"migrate_user_theme({str(path)!r}, treatment_id) with the id "
-            "of the identity whose slide treatment it should use"
-        ) from err
-
-
-def migrate_user_theme(path: Path, treatment_id: str) -> None:
-    """Declare the slide treatment of an older user theme file.
-
-    User themes saved before the identities existed carry no
-    ``treatment``. This writes ``treatment_id`` into the file so it loads.
-
-    Args:
-        path: The user theme ``.epyson`` file, rewritten in place.
-        treatment_id: One of the identities ePy Docs publishes.
-
-    Raises:
-        UserThemeError: When the file cannot be read, or ``treatment_id``
-            is not an identity (the message lists the identities).
-    """
-    offered = docs_bridge.list_layouts()
-    if treatment_id not in offered:
-        raise UserThemeError(
-            f"{treatment_id!r} is not an identity; choose one of: "
-            + ", ".join(offered)
-        )
-    raw = _read_user_theme(path)
-    raw["treatment"] = treatment_id
-    write_user_theme_json(path, raw)
+        user = read_theme_file(path)
+    except ThemeError as err:
+        raise UserThemeError(str(err)) from err
+    return _theme_from_user(user)
 
 
 def user_theme_ids() -> set[str]:
     """Return the ids of themes that live in the user directory."""
-    ids: set[str] = set()
-    for path in list_user_theme_files(user_themes_dir()):
-        raw = _read_user_theme(path)
-        ids.add(raw.get("layout_name") or path.stem)
-    return ids
+    return {path.stem for path in list_user_theme_files(user_themes_dir())}
 
 
 def save_user_theme(payload: dict[str, Any]) -> str:
     """Persist an ``.epyson`` ``payload`` as a user theme; return its id.
 
-    The file stem and the ``layout_name`` are both set from the slugified
-    name so the saved id is stable and matches the filename.
+    The file stem and the ``id`` are both set from the slugified name so
+    the saved id is stable and matches the filename.
     """
-    layout_id = payload.get("layout_name") or _safe_stem(
-        payload.get("display_name", "custom-theme")
-    )
-    layout_id = _safe_stem(layout_id)
-    payload = {**payload, "layout_name": layout_id}
+    layout_id = _safe_stem(payload.get("id") or payload["display_name"])
+    payload = {**payload, "id": layout_id}
     directory = user_themes_dir()
     directory.mkdir(parents=True, exist_ok=True)
-    write_user_theme_json(
-        directory / f"{layout_id}.epyson", payload
-    )
+    write_user_theme_json(directory / f"{layout_id}.epyson", payload)
     return layout_id
 
 
@@ -395,51 +347,25 @@ def delete_user_theme(theme_id: str) -> None:
 
 
 def build_epyson(values: dict[str, Any]) -> dict[str, Any]:
-    """Assemble an ``.epyson`` payload from theme-editor form values.
+    """Assemble a theme payload in the suite's shape.
 
-    ``values`` keys: ``display_name``; the hex colors ``page_bg``,
-    ``text``, ``heading``, ``primary``, ``secondary``, ``border``,
-    ``code_bg``, ``mark``; the font family names ``text_font`` and
-    ``code_font``; ``scales`` (``role -> {"size": float, "weight": str}``
-    for h1..h6, text, caption); and ``callouts``
-    (``kind -> {"bg": hex, "border": hex}``); ``treatment`` is the id of
-    the slide treatment the theme is presented with. ``muted`` (optional) is
-    the caption colour; a theme that names none captions in its text colour.
+    ``values`` keys: ``display_name``; ``colors`` (the eight palette
+    colours); ``document_layout`` (the identity whose slide treatment the
+    theme is presented with); ``typography`` (``fonts``, ``scales``,
+    ``heading_color``, ``mark_color``); and ``callouts``
+    (``kind -> {"bg": hex, "border": hex}``). ``id`` (optional) names the
+    stored theme.
     """
-    def rgb(hex_color: str) -> list[int]:
-        return list(_hex_to_rgb(hex_color))
-
-    return {
+    payload = {
         "display_name": values["display_name"],
-        "treatment": values["treatment"],
-        "font_family_ref": "default",
-        "font_families": {
-            "default": {"primary": values["text_font"],
-                        "fallback": "Arial, sans-serif"},
-            "mono_code": {"primary": values["code_font"],
-                          "fallback": "monospace"},
-        },
-        "typography": {"scales": {
-            role: {"size": spec["size"], "weight": spec["weight"]}
-            for role, spec in values["scales"].items()
-        }},
-        "palette": {
-            "page": {"background": rgb(values["page_bg"]),
-                     "text": rgb(values["text"]),
-                     "header_color": rgb(values["heading"])},
-            "code": {"background": rgb(values["code_bg"]),
-                     "text": rgb(values["text"])},
-            "border_color": rgb(values["border"]),
-            "caption_color": rgb(values.get("muted", values["text"])),
-            "colors": {"primary": rgb(values["primary"]),
-                       "secondary": rgb(values["secondary"]),
-                       "quaternary": rgb(values["mark"])},
-        },
-        "callouts": {"types": {
-            kind: {"bg": spec["bg"], "border": spec["border"]}
-            for kind, spec in values["callouts"].items()
-        }},
+        "palette": values["colors"],
+        "document_layout": values["document_layout"],
+        "typography": values["typography"],
+        "callouts": values["callouts"],
     }
+    if "id" in values:
+        payload["id"] = values["id"]
+    return payload
 
 
 # ------------------------------------------------------- catalogue

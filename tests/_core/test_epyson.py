@@ -57,25 +57,26 @@ def test_contrast_text_picks_white_on_dark():
     assert _contrast_text("#000000") == "#FFFFFF"
 
 
-def test_font_stack_uses_defaults():
-    assert _font_stack({}) == '"Calibri", Arial, sans-serif'
+def test_font_stack_uses_the_declared_fallback():
+    fonts = {"text": "Georgia", "text_fallback": "serif"}
+    assert _font_stack(fonts, "text") == '"Georgia", serif'
 
 
-def test_font_stack_uses_given_primary_and_fallback():
-    stack = _font_stack({"primary": "Georgia", "fallback": "serif"})
-    assert stack == '"Georgia", serif'
+def test_font_stack_defaults_per_role():
+    fonts = {"text": "Georgia", "code": "Consolas"}
+    assert _font_stack(fonts, "text") == '"Georgia", Arial, sans-serif'
+    assert _font_stack(fonts, "code") == '"Consolas", monospace'
 
 
 def test_pt_returns_size_and_weight():
-    size, weight = _pt({"h1": {"size": 24, "weight": 700}}, "h1", 12)
+    size, weight = _pt({"h1": {"size": 24, "weight": 700}}, "h1")
     assert size == "24pt"
     assert weight == "700"
 
 
-def test_pt_uses_defaults_when_role_missing():
-    size, weight = _pt({}, "h1", 18)
-    assert size == "18pt"
-    assert weight == "400"
+def test_pt_names_a_missing_role():
+    with pytest.raises(KeyError, match="h1"):
+        _pt({}, "h1")
 
 
 def test_is_dark_none_is_light():
@@ -125,39 +126,101 @@ def test_every_identity_embeds_its_font_files():
 def _form_values() -> dict:
     return {
         "display_name": "My Theme",
-        "page_bg": "#FFFFFF",
-        "text": "#101010",
-        "heading": "#00217E",
-        "primary": "#0050C8",
-        "secondary": "#0969DA",
-        "border": "#C8C8C8",
-        "code_bg": "#F5F5F5",
-        "mark": "#CA9A24",
-        "text_font": "Calibri",
-        "code_font": "Consolas",
-        "scales": {
-            "h1": {"size": 24.0, "weight": "700"},
-            "text": {"size": 12.0, "weight": "400"},
+        "colors": {
+            "primary": "#0050c8",
+            "accent": "#0969da",
+            "surface": "#ffffff",
+            "surface_alt": "#f5f5f5",
+            "text": "#101010",
+            "muted": "#666666",
+            "border": "#c8c8c8",
+            "on_primary": "#ffffff",
+        },
+        "document_layout": "creative",
+        "typography": {
+            "fonts": {"text": "Calibri", "code": "Consolas"},
+            "scales": {
+                role: {"size": 12.0 + i, "weight": 700 if i < 6 else 400}
+                for i, role in enumerate(
+                    ("h1", "h2", "h3", "h4", "h5", "h6", "text", "caption")
+                )
+            },
+            "heading_color": "#00217e",
+            "mark_color": "#ca9a24",
         },
         "callouts": {
-            "note": {"bg": "#EAF2FB", "border": "#2F6FBF"},
+            kind: {"bg": "#eaf2fb", "border": "#2f6fbf"}
+            for kind in ("note", "tip", "warning", "important", "caution")
         },
-        "treatment": "creative",
     }
 
 
-def test_build_epyson_shape_and_round_trip():
+def test_build_epyson_is_the_suite_theme_shape():
     payload = build_epyson(_form_values())
-    assert payload["display_name"] == "My Theme"
-    assert payload["palette"]["page"]["background"] == [255, 255, 255]
-    assert payload["palette"]["colors"]["primary"] == [0, 80, 200]
-    assert payload["font_families"]["default"]["primary"] == "Calibri"
-    assert payload["callouts"]["types"]["note"]["bg"] == "#EAF2FB"
-    # The payload must load back into a coherent Theme.
-    theme = epyson._theme_from_raw(payload, "my-theme")
+    assert set(payload) == {
+        "display_name",
+        "palette",
+        "document_layout",
+        "typography",
+        "callouts",
+    }
+    assert payload["palette"]["primary"] == "#0050c8"
+    assert payload["document_layout"] == "creative"
+    assert payload["typography"]["heading_color"] == "#00217e"
+    assert build_epyson({**_form_values(), "id": "mine"})["id"] == "mine"
+
+
+def _loaded(tmp_path, payload) -> Theme:
+    path = tmp_path / "my-theme.epyson"
+    path.write_text(json.dumps(payload), encoding="utf-8")
+    return load_user_theme(path)
+
+
+def test_a_stored_theme_loads_into_a_coherent_theme(tmp_path):
+    theme = _loaded(tmp_path, build_epyson(_form_values()))
+    assert theme.id == "my-theme"
     assert theme.display_name == "My Theme"
-    assert theme.css_vars["callout-note-bg"] == "#EAF2FB"
+    assert theme.css_vars["callout-note-bg"] == "#eaf2fb"
+    assert theme.css_vars["heading-color"] == "#00217e"
+    assert theme.css_vars["mark-bg"] == "#ca9a24"
+    assert theme.css_vars["bg"] == "#ffffff"
+    assert theme.css_vars["font-family-code"] == '"Consolas", monospace'
+    assert theme.css_vars["h1-size"] == "12pt"
     assert theme.treatment == "creative"
+
+
+def test_a_theme_without_typography_or_callouts_is_refused(tmp_path):
+    for part in ("typography", "callouts"):
+        payload = build_epyson(_form_values())
+        del payload[part]
+        with pytest.raises(epyson.UserThemeError, match="my-theme"):
+            _loaded(tmp_path, payload)
+
+
+def test_a_theme_without_a_heading_or_mark_colour_is_refused(tmp_path):
+    for key in ("heading_color", "mark_color"):
+        payload = build_epyson(_form_values())
+        del payload["typography"][key]
+        with pytest.raises(epyson.UserThemeError, match=key):
+            _loaded(tmp_path, payload)
+
+
+OLD_SLIDES_SHAPE = {
+    "display_name": "Old",
+    "treatment": "corporate",
+    "font_family_ref": "default",
+    "font_families": {"default": {"primary": "Calibri", "fallback": "Arial"}},
+    "typography": {"scales": {}},
+    "palette": {"page": {"background": [255, 255, 255]}},
+    "callouts": {"types": {}},
+}
+
+
+def test_the_old_slides_shape_is_refused_by_file_and_key(tmp_path):
+    path = tmp_path / "old.epyson"
+    path.write_text(json.dumps(OLD_SLIDES_SHAPE), encoding="utf-8")
+    with pytest.raises(epyson.UserThemeError, match=r"old\.epyson.*treatment"):
+        load_user_theme(path)
 
 
 def test_user_theme_ids_empty_when_no_dir(isolated_user_dir):
@@ -189,19 +252,10 @@ def test_delete_user_theme_missing_is_noop(isolated_user_dir):
     delete_user_theme("does-not-exist")  # must not raise
 
 
-def test_user_theme_ids_names_a_corrupt_file(isolated_user_dir):
-    isolated_user_dir.mkdir(parents=True, exist_ok=True)
-    broken = isolated_user_dir / "broken.epyson"
-    broken.write_text("{ not json", encoding="utf-8")
-    with pytest.raises(epyson.UserThemeError, match="broken.epyson"):
-        user_theme_ids()
-
-
 def test_user_theme_ids_lists_a_good_file(isolated_user_dir):
     isolated_user_dir.mkdir(parents=True, exist_ok=True)
-    good = build_epyson(_form_values())
     (isolated_user_dir / "good.epyson").write_text(
-        json.dumps({**good, "layout_name": "good"}), encoding="utf-8"
+        json.dumps(build_epyson(_form_values())), encoding="utf-8"
     )
     assert "good" in user_theme_ids()
 
@@ -236,7 +290,7 @@ def test_load_all_themes_offers_the_owners_identities(monkeypatch):
     assert set(themes) == set(epy_export.appearances())
 
 
-def test_load_all_themes_names_a_corrupt_user_theme(tmp_path, monkeypatch):
+def test_load_all_themes_names_a_refused_user_theme(tmp_path, monkeypatch):
     user_dir = tmp_path / "themes"
     user_dir.mkdir()
     (user_dir / "broken.epyson").write_text("{ not json", encoding="utf-8")
@@ -244,33 +298,6 @@ def test_load_all_themes_names_a_corrupt_user_theme(tmp_path, monkeypatch):
     with pytest.raises(epyson.UserThemeError) as err:
         epyson.load_all_themes()
     assert "broken.epyson" in str(err.value)
-    assert "delete" in str(err.value)
-
-
-def test_a_theme_without_a_treatment_points_at_the_migration(tmp_path):
-    raw = build_epyson(_form_values())
-    del raw["treatment"]
-    path = tmp_path / "old.epyson"
-    path.write_text(json.dumps(raw), encoding="utf-8")
-    with pytest.raises(epyson.UserThemeError) as err:
-        load_user_theme(path)
-    assert "'treatment'" in str(err.value)
-    assert "migrate_user_theme" in str(err.value)
-    epyson.migrate_user_theme(path, "corporate")
-    assert load_user_theme(path).treatment == "corporate"
-
-
-def test_migrating_to_an_unknown_identity_lists_the_identities(tmp_path):
-    path = tmp_path / "old.epyson"
-    path.write_text("{}", encoding="utf-8")
-    with pytest.raises(epyson.UserThemeError, match="corporate"):
-        epyson.migrate_user_theme(path, "nowhere")
-
-
-def test_migrating_an_unreadable_file_names_it(tmp_path):
-    path = tmp_path / "gone.epyson"
-    with pytest.raises(epyson.UserThemeError, match="gone.epyson"):
-        epyson.migrate_user_theme(path, "corporate")
 
 
 def test_apply_palette_font_fallback_and_unknown_role(qapp, monkeypatch):
@@ -304,10 +331,8 @@ def test_apply_palette_font_fallback_and_unknown_role(qapp, monkeypatch):
 def test_callout_vars_resolves_a_user_themes_colours():
     out = epyson._callout_vars(
         {
-            "types": {
-                kind: {"bg": "#EAF2FB", "border": "#2F6FBF"}
-                for kind in epyson._CALLOUT_KINDS
-            }
+            kind: {"bg": "#EAF2FB", "border": "#2F6FBF"}
+            for kind in epyson._CALLOUT_KINDS
         }
     )
     assert out["callout-note-bg"] == "#EAF2FB"

@@ -6,39 +6,21 @@ between the shared model and the payload a deck theme is stored as (the
 ``.epyson`` of :func:`epy_slides._core._epyson.build_epyson`), so the shared
 menu, gallery and editor replace the editor this library used to carry.
 
-The mapping, field by field:
+The shared model is the stored payload: the eight-colour ``palette``, the
+``document_layout`` (the identity whose slide treatment the theme is
+presented with), the ``typography`` block (fonts, scales, ``heading_color``,
+``mark_color``) and the ``callouts`` block, exactly the shape every theme of
+the suite is stored in. Nothing is translated on the way in or out.
 
-========================  ==========================================
-shared model              slides payload
-========================  ==========================================
-``surface``               ``palette.page.background``
-``text``                  ``palette.page.text``
-``primary``               ``palette.colors.primary``
-``accent``                ``palette.colors.secondary`` (link colour)
-``surface_alt``           ``palette.code.background``
-``muted``                 ``palette.caption_color``
-``border``                ``palette.border_color``
-``on_primary``            derived by contrast, never stored
-``document_layout``       ``treatment`` (the identity whose slide
-                          treatment the theme is presented with)
-``typography.fonts``      ``font_families``
-``typography.scales``     ``typography.scales``
-``typography.heading``    ``palette.page.header_color``
-``typography.mark``       ``palette.colors.quaternary``
-``callouts``              ``callouts.types``
-========================  ==========================================
-
-Every field of the slides payload has a place in the shared model, so no
-extension of the shared editor is needed. A theme saved with its typography
-or callouts section off follows its identity: the store writes the values
-the identity itself sets, because a deck theme always carries them.
+A theme saved with its typography or callouts section off follows its
+identity: the store writes the values the identity itself sets, because a
+deck theme always carries them.
 
 It imports no Qt.
 """
 
 from __future__ import annotations
 
-import dataclasses
 from typing import Any
 
 from epy_export.epy_suite_connect import (
@@ -118,40 +100,6 @@ def _identity_blocks(
     return typography, callouts
 
 
-def _values(
-    name: str,
-    colors: dict[str, str],
-    layout: str,
-    typography: dict[str, Any],
-    callouts: dict[str, dict[str, str]],
-) -> dict[str, Any]:
-    """Return the form values ``build_epyson`` reads, from the shared model."""
-    fonts = typography["fonts"]
-    return {
-        "display_name": name,
-        "treatment": layout,
-        "page_bg": colors["surface"],
-        "text": colors["text"],
-        "muted": colors["muted"],
-        "heading": typography["heading_color"],
-        "primary": colors["primary"],
-        "secondary": colors["accent"],
-        "border": colors["border"],
-        "code_bg": colors["surface_alt"],
-        "mark": typography["mark_color"],
-        "text_font": fonts["text"],
-        "code_font": fonts["code"],
-        "scales": {
-            role: {
-                "size": typography["scales"][role]["size"],
-                "weight": str(typography["scales"][role]["weight"]),
-            }
-            for role in SCALE_ROLES
-        },
-        "callouts": callouts,
-    }
-
-
 class SlidesThemeStore:
     """The ``ThemeStore`` of this application."""
 
@@ -192,10 +140,7 @@ class SlidesThemeStore:
         path = _epyson.user_themes_dir() / f"{theme_id}.epyson"
         if not path.is_file():
             return None
-        user = read_theme_file(path)
-        return dataclasses.replace(
-            user, document_layout=themes.THEMES[theme_id].treatment
-        )
+        return read_theme_file(path)
 
     def save(
         self,
@@ -222,17 +167,18 @@ class SlidesThemeStore:
         inherited_typography, inherited_callouts = _identity_blocks(
             document_layout
         )
-        payload = themes.build_epyson(
-            _values(
-                clean,
-                colors,
-                document_layout,
-                inherited_typography if typography is None else typography,
-                inherited_callouts if callouts is None else callouts,
-            )
-        )
+        values: dict[str, Any] = {
+            "display_name": clean,
+            "colors": colors,
+            "document_layout": document_layout,
+            "typography": (
+                inherited_typography if typography is None else typography
+            ),
+            "callouts": inherited_callouts if callouts is None else callouts,
+        }
         if theme_id is not None:
-            payload["layout_name"] = theme_id
+            values["id"] = theme_id
+        payload = themes.build_epyson(values)
         saved = themes.save_user_theme(payload)
         themes.reload()
         return saved

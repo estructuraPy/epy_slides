@@ -11,7 +11,6 @@ identities themselves are not read here: ePy Docs owns them.
 from __future__ import annotations
 
 from importlib import resources
-from pathlib import Path
 from typing import Any
 
 from epy_kepygit.epy_suite_connect import read_epyson as _door_read_epyson
@@ -56,19 +55,3 @@ def read_slide_treatments() -> dict[str, Any]:
     """Load the per-identity slide treatments and their style parts."""
     return read_epyson(TREATMENTS_PACKAGE, "slide_treatments.epyson")
 
-
-def read_user_theme_json(path: Path) -> dict[str, Any]:
-    """Load and parse a user theme ``.epyson`` file from disk.
-
-    Args:
-        path: Path to the user theme file.
-
-    Returns:
-        Parsed JSON content.
-
-    Raises:
-        OSError: If ``path`` cannot be read.
-        json.JSONDecodeError: If ``path`` does not contain valid JSON
-            (the epy_kepygit reader parses it).
-    """
-    return _door_read_epyson(path)

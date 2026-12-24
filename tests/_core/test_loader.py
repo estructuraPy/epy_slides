@@ -1,7 +1,5 @@
 from __future__ import annotations
 
-import json
-
 import pytest
 
 from epy_slides._core import _loader
@@ -28,18 +26,3 @@ def test_read_slide_treatments_holds_one_treatment_per_identity():
     assert data["setting_id"] == "slide_treatments"
     assert "corporate" in data["treatments"]
 
-
-def test_read_user_theme_json_reads_a_theme_file(tmp_path):
-    """A user theme file on disk parses back into its payload."""
-    path = tmp_path / "custom.epyson"
-    payload = {"layout_name": "custom", "display_name": "Custom"}
-    path.write_text(json.dumps(payload), encoding="utf-8")
-    assert _loader.read_user_theme_json(path) == payload
-
-
-def test_read_user_theme_json_bad_json_raises(tmp_path):
-    """Malformed JSON on disk raises JSONDecodeError, not silently ignored."""
-    path = tmp_path / "broken.epyson"
-    path.write_text("{not valid json", encoding="utf-8")
-    with pytest.raises(json.JSONDecodeError):
-        _loader.read_user_theme_json(path)
