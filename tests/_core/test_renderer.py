@@ -391,16 +391,18 @@ def test_watermark_opacity_override():
     assert "opacity: 0.3" in css
 
 
-def test_citation_options_without_a_resolvable_style_pick_the_default(
-    tmp_path,
-):
+def test_citation_options_refuse_a_style_that_resolves_to_nothing(tmp_path):
+    from epy_export.epy_suite_connect import CitationStyleError
+
     (tmp_path / "refs.bib").write_text("@misc{k, title={T}}", encoding="utf-8")
-    found, style = _citation_options(
-        {"bibliography": "refs.bib", "citation-style": "missing-style.csl"},
-        tmp_path,
-    )
-    assert found is not None
-    assert style is None
+    with pytest.raises(CitationStyleError, match="missing-style.csl"):
+        _citation_options(
+            {
+                "bibliography": "refs.bib",
+                "citation-style": "missing-style.csl",
+            },
+            tmp_path,
+        )
 
 
 # ---- every slide type, rendered to reveal.js -------------------------------

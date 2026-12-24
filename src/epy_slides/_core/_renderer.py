@@ -164,6 +164,10 @@ def _citation_options(
 
     Returns:
         ``(bibliography file or None, style id / .csl path or None)``.
+
+    Raises:
+        CitationStyleError: The document names a style that is neither a
+            declared style id nor a ``.csl`` file.
     """
     return citation_options(
         metadata,
