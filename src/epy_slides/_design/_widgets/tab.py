@@ -21,9 +21,12 @@ from epy_export.epy_suite_connect import (
     PreviewView,
     bibtex,
     diagram_owner,
+    dom_fit_script,
+    dom_overflow_script,
     error_page,
     next_label_suffix,
     parse_front_matter,
+    require_dom_fits,
     set_metadata_field,
     snippet_template,
     write_text_atomic,
@@ -59,7 +62,12 @@ from epy_slides._core._diagram_blocks import (
     document_language,
     drawing_identity,
 )
-from epy_slides._core._export_pdf import stamp_pdf
+from epy_slides._core._export_pdf import (
+    PAGE_BOX,
+    require_printed_slides_fit,
+    slide_min_font_pt,
+    stamp_pdf,
+)
 from epy_slides._core._renderer import render_revealjs
 from epy_slides._design._widgets.checklist_dialog import ChecklistDialog
 from epy_slides._design._widgets.equation_dialog import EquationDialog
@@ -120,6 +128,8 @@ class MarkdownTab(EditorTabMixin, QWidget):
         self._dirty = False
         self._suppress_change = False
         self._theme_css: str = ""
+        self.export_error: str = ""
+        """Why the last export was refused; empty when it was not."""
         self._preview_tmp_dir: Path | None = None
         self._preview_tmp_finalizer: weakref.finalize | None = None
 
@@ -469,6 +479,8 @@ class MarkdownTab(EditorTabMixin, QWidget):
         self,
         target: Path,
         on_done: Callable[[Path, bool], None] | None = None,
+        *,
+        identity: str,
     ) -> None:
         """Export the deck to ``target`` as a PDF via reveal's print mode.
 
@@ -476,12 +488,15 @@ class MarkdownTab(EditorTabMixin, QWidget):
         reveal lays one slide per page, waits for reveal init and MathJax,
         prints with a slide-sized landscape page (zero margins), then
         stamps PDF metadata (including the copyright notice) and the
-        optional grayscale watermark before delivering the file.
+        optional grayscale watermark before delivering the file. A deck with
+        anything crossing its slide is not delivered; :attr:`export_error`
+        says what crosses.
 
         Args:
             target: Destination ``.pdf`` path.
             on_done: Optional callback ``(target, ok)`` invoked when the
                 export finishes (success or failure).
+            identity: The identity whose layout the theme carries.
         """
         text = self.editor.toPlainText()
         # Stop the live-preview debounce so a pending re-render cannot fire
@@ -492,6 +507,8 @@ class MarkdownTab(EditorTabMixin, QWidget):
         meta = parse_front_matter(text)
         base_dir = self._path.parent if self._path is not None else None
         title = self._path.name if self._path is not None else UNTITLED
+        self.export_error = ""
+        min_font_pt = slide_min_font_pt(identity, meta)
 
         width_in, height_in = self._slide_inches(meta)
         export_html = render_revealjs(
@@ -514,9 +531,11 @@ class MarkdownTab(EditorTabMixin, QWidget):
                     stamp_pdf(
                         out_pdf, meta, base_dir=base_dir, fallback_title=title
                     )
+                    require_printed_slides_fit(out_pdf)
                     target.parent.mkdir(parents=True, exist_ok=True)
                     shutil.move(str(out_pdf), str(target))
-            except (OSError, RuntimeError):
+            except (OSError, RuntimeError) as exc:
+                self.export_error = str(exc)
                 result_ok = False
             finally:
                 shutil.rmtree(tmp_dir, ignore_errors=True)
@@ -533,11 +552,32 @@ class MarkdownTab(EditorTabMixin, QWidget):
                 str(out_pdf), self._slide_page_layout(width_in, height_in)
             )
 
+        def check(answer: object) -> None:
+            try:
+                require_dom_fits(
+                    lambda _script: answer, PAGE_BOX, source=title
+                )
+            except RuntimeError as exc:
+                self.export_error = str(exc)
+                finalize(False)
+                return
+            do_print()
+
+        def measure(_scaled: object) -> None:
+            self.view.page().runJavaScript(
+                dom_overflow_script(PAGE_BOX), check
+            )
+
+        def fit() -> None:
+            self.view.page().runJavaScript(
+                dom_fit_script(PAGE_BOX, min_font_pt), measure
+            )
+
         def on_loaded(ok: bool) -> None:
             if not ok:
                 finalize(False)
                 return
-            self._wait_for_export_ready(do_print)
+            self._wait_for_export_ready(fit)
 
         self.view.loadFinished.connect(
             on_loaded, Qt.ConnectionType.SingleShotConnection

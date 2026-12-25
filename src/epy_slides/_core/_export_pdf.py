@@ -12,12 +12,52 @@ from collections.abc import Callable
 from pathlib import Path
 
 from epy_export.epy_suite_connect import (
+    LayoutOverflowError,
     add_metadata,
     add_watermark,
+    find_pdf_overflows,
+    fit_dom_elements,
+    page_text_block,
+    require_dom_fits,
     scale_pages_to_width,
 )
 
 from epy_slides._core._template import watermark_pdf_params
+
+PAGE_BOX = ".pdf-page"
+"""The box of one printed slide in reveal's print layout."""
+
+
+def slide_min_font_pt(identity: str, meta: dict[str, str]) -> float:
+    """Return the smallest size a scaled element of a slide may take.
+
+    Args:
+        identity: The identity whose layout the theme carries.
+        meta: The deck's front matter, for its aspect ratio.
+    """
+    aspect = (meta.get("aspect-ratio") or "16:9").strip()
+    format_id = "slides_43" if aspect == "4:3" else "slides"
+    return page_text_block(identity, format_id)[2]
+
+
+def require_printed_slides_fit(pdf_path: Path) -> None:
+    """Refuse a printed deck with text or pictures off its slides.
+
+    Drawings are left out: a theme's ornaments leave the slide by design, and
+    what a slide holds was already measured before printing.
+
+    Raises:
+        LayoutOverflowError: Naming slide, element and overshoot.
+    """
+    found = [
+        item
+        for item in find_pdf_overflows(
+            pdf_path, margins_mm=(0.0, 0.0, 0.0, 0.0), two_sided=False
+        )
+        if item.kind != "drawing"
+    ]
+    if found:
+        raise LayoutOverflowError(str(pdf_path), found)
 
 
 def _readiness_report(js: Callable[[str], object]) -> str:
@@ -91,9 +131,7 @@ def stamp_pdf(
             mark = base_dir / watermark
         if mark.is_file():
             ratio, opacity = watermark_pdf_params(meta)
-            add_watermark(
-                pdf_path, mark, opacity=opacity, width_ratio=ratio
-            )
+            add_watermark(pdf_path, mark, opacity=opacity, width_ratio=ratio)
     add_metadata(
         pdf_path,
         title=meta.get("title", "").strip() or fallback_title,
@@ -112,9 +150,16 @@ def render_deck_pdf(
     *,
     base_dir: Path | None,
     theme_css: str,
+    identity: str,
     timeout_ms: int = 60000,
 ) -> None:
-    """Render slide Markdown ``source`` to a one-slide-per-page PDF."""
+    """Render slide Markdown ``source`` to a one-slide-per-page PDF.
+
+    Raises:
+        RuntimeError: When the deck never became ready or did not print.
+        LayoutOverflowError: When anything crosses its slide, naming the
+            slide, the element and the overshoot; no PDF is left behind.
+    """
     from epy_export.epy_suite_connect import (  # noqa: PLC0415
         parse_front_matter,
     )
@@ -171,8 +216,10 @@ def render_deck_pdf(
         QPageSize.SizeMatchPolicy.ExactMatch,
     )
     layout = QPageLayout(
-        size, QPageLayout.Orientation.Portrait,
-        QMarginsF(0, 0, 0, 0), QPageLayout.Unit.Inch,
+        size,
+        QPageLayout.Orientation.Portrait,
+        QMarginsF(0, 0, 0, 0),
+        QPageLayout.Unit.Inch,
     )
 
     state = {"printed": False, "ok": False}
@@ -183,12 +230,12 @@ def render_deck_pdf(
         while timer.elapsed() < ms:
             app.processEvents(QEventLoop.ProcessEventsFlag.AllEvents, 30)
 
-    def js(expr: str) -> object:
+    def js(expr: str, wait_ms: int = 4000) -> object:
         box: dict[str, object] = {"v": None}
         page.runJavaScript(expr, lambda v: box.__setitem__("v", v))
         timer = QElapsedTimer()
         timer.start()
-        while box["v"] is None and timer.elapsed() < 4000:
+        while box["v"] is None and timer.elapsed() < wait_ms:
             app.processEvents(QEventLoop.ProcessEventsFlag.AllEvents, 30)
         return box["v"]
 
@@ -228,6 +275,15 @@ def render_deck_pdf(
             raise RuntimeError(_readiness_report(js))
         pump(200)
 
+        # Measuring a long deck takes longer than reading a flag.
+        def measure(expr: str) -> object:
+            return js(expr, timeout_ms)
+
+        fit_dom_elements(
+            measure, PAGE_BOX, min_font_pt=slide_min_font_pt(identity, meta)
+        )
+        require_dom_fits(measure, PAGE_BOX, source=out_path.name)
+
         def on_printed(_p: str, ok: bool) -> None:
             state["ok"] = ok
             state["printed"] = True
@@ -237,8 +293,7 @@ def render_deck_pdf(
         print_clock = QElapsedTimer()
         print_clock.start()
         while (
-            not state["printed"]
-            and print_clock.elapsed() < timeout_ms + 10000
+            not state["printed"] and print_clock.elapsed() < timeout_ms + 10000
         ):
             app.processEvents(QEventLoop.ProcessEventsFlag.AllEvents, 30)
     finally:
@@ -256,3 +311,8 @@ def render_deck_pdf(
         scale_pages_to_width(out_path, pdf_target_w)
 
     stamp_pdf(out_path, meta, base_dir=base_dir)
+    try:
+        require_printed_slides_fit(out_path)
+    except RuntimeError:
+        out_path.unlink()
+        raise

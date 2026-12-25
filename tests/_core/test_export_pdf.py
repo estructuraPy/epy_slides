@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import ast
+import json
 import re
 import struct
 import zlib
@@ -87,6 +88,24 @@ def _write_real_pdf(path: str) -> None:
         doc.save(str(path))
 
 
+def _dom_answer(expr, otherwise, found=()):
+    """Answer the fitting and overflow probes as a page that fits would."""
+    if "scaled" in expr:
+        return 0
+    if "JSON.stringify" in expr:
+        return json.dumps({"pages": 1, "found": list(found)})
+    return otherwise
+
+
+_CROSSING = {
+    "page": 1,
+    "kind": "table",
+    "excerpt": "wide",
+    "edge": "right",
+    "excess": 40.0,
+}
+
+
 class _FakeSignal:
     """A minimal Qt-signal stand-in that stores the connected slot."""
 
@@ -108,9 +127,9 @@ class _FakePage:
     def __init__(self) -> None:
         self.pdfPrintingFinished = _FakeSignal()  # noqa: N815 (Qt name)
 
-    def runJavaScript(self, _expr, callback) -> None:  # noqa: N802
+    def runJavaScript(self, expr, callback) -> None:  # noqa: N802
         # The readiness probe and any other JS resolve to True at once.
-        callback(True)
+        callback(_dom_answer(expr, True))
 
     def printToPdf(self, path, _layout) -> None:  # noqa: N802
         _write_real_pdf(path)
@@ -214,7 +233,7 @@ class _DeferredPage:
             self._ready_calls += 1
             value = self._ready_calls >= 2
         else:
-            value = True
+            value = _dom_answer(expr, True)
         self.app.queue.append(lambda: callback(value))
 
     def printToPdf(self, path, _layout) -> None:  # noqa: N802
@@ -291,7 +310,12 @@ def test_render_deck_pdf_writes_pdf_and_stamps_metadata(
 ):
     out = tmp_path / "deck.pdf"
     _export_pdf.render_deck_pdf(
-        _DECK, out, base_dir=tmp_path, theme_css="", timeout_ms=2000
+        _DECK,
+        out,
+        base_dir=tmp_path,
+        theme_css="",
+        identity="corporate",
+        timeout_ms=2000,
     )
     assert out.is_file()
 
@@ -305,10 +329,15 @@ def test_render_deck_pdf_writes_pdf_and_stamps_metadata(
 def test_render_deck_pdf_4x3_aspect_ratio(qapp, patched_qt, tmp_path):
     # The 4:3 branch picks a 10x7.5in page; only the page-size selection
     # differs, so assert the export still produces a readable PDF.
-    deck = "---\ntitle: Wide\naspect-ratio: \"4:3\"\n---\n\n## A\n\nx\n"
+    deck = '---\ntitle: Wide\naspect-ratio: "4:3"\n---\n\n## A\n\nx\n'
     out = tmp_path / "fourthree.pdf"
     _export_pdf.render_deck_pdf(
-        deck, out, base_dir=tmp_path, theme_css="", timeout_ms=2000
+        deck,
+        out,
+        base_dir=tmp_path,
+        theme_css="",
+        identity="corporate",
+        timeout_ms=2000,
     )
     assert out.is_file()
 
@@ -319,19 +348,20 @@ def test_render_deck_pdf_applies_watermark(qapp, patched_qt, tmp_path):
 
     wm = tmp_path / "wm.png"
     Image.new("RGBA", (8, 8), (200, 0, 0, 128)).save(wm)
-    deck = (
-        "---\ntitle: Marked\nwatermark: wm.png\n---\n\n## A\n\nx\n"
-    )
+    deck = "---\ntitle: Marked\nwatermark: wm.png\n---\n\n## A\n\nx\n"
     out = tmp_path / "marked.pdf"
     _export_pdf.render_deck_pdf(
-        deck, out, base_dir=tmp_path, theme_css="", timeout_ms=2000
+        deck,
+        out,
+        base_dir=tmp_path,
+        theme_css="",
+        identity="corporate",
+        timeout_ms=2000,
     )
     assert out.is_file()
 
 
-def test_render_deck_pdf_raises_when_print_fails(
-    qapp, monkeypatch, tmp_path
-):
+def test_render_deck_pdf_raises_when_print_fails(qapp, monkeypatch, tmp_path):
     # A page whose printToPdf never reports success must raise RuntimeError.
     from PySide6 import QtWebEngineWidgets, QtWidgets
 
@@ -356,13 +386,16 @@ def test_render_deck_pdf_raises_when_print_fails(
     out = tmp_path / "nope.pdf"
     with pytest.raises(RuntimeError):
         _export_pdf.render_deck_pdf(
-            _DECK, out, base_dir=tmp_path, theme_css="", timeout_ms=200
+            _DECK,
+            out,
+            base_dir=tmp_path,
+            theme_css="",
+            identity="corporate",
+            timeout_ms=200,
         )
 
 
-def test_render_deck_pdf_drives_polling_loops(
-    qapp, monkeypatch, tmp_path
-):
+def test_render_deck_pdf_drives_polling_loops(qapp, monkeypatch, tmp_path):
     # Drive the asynchronous poll loops: the deferred view resolves its
     # load/JS/print signals only on processEvents, so every ``while ...
     # processEvents`` body iterates at least once before completing.
@@ -379,14 +412,17 @@ def test_render_deck_pdf_drives_polling_loops(
     )
     out = tmp_path / "polled.pdf"
     _export_pdf.render_deck_pdf(
-        _DECK, out, base_dir=tmp_path, theme_css="", timeout_ms=5000
+        _DECK,
+        out,
+        base_dir=tmp_path,
+        theme_css="",
+        identity="corporate",
+        timeout_ms=5000,
     )
     assert out.is_file()
 
 
-def test_render_deck_pdf_constructs_app_when_none(
-    qapp, monkeypatch, tmp_path
-):
+def test_render_deck_pdf_constructs_app_when_none(qapp, monkeypatch, tmp_path):
     # When QApplication.instance() is None the function constructs one;
     # patch the class to a fake so no second real app is created.
     from PySide6 import QtWebEngineWidgets, QtWidgets
@@ -405,7 +441,12 @@ def test_render_deck_pdf_constructs_app_when_none(
     monkeypatch.setattr(QtWidgets, "QApplication", _FakeAppClass)
     out = tmp_path / "made.pdf"
     _export_pdf.render_deck_pdf(
-        _DECK, out, base_dir=tmp_path, theme_css="", timeout_ms=2000
+        _DECK,
+        out,
+        base_dir=tmp_path,
+        theme_css="",
+        identity="corporate",
+        timeout_ms=2000,
     )
     assert out.is_file()
 
@@ -470,7 +511,12 @@ def test_a_deck_that_never_becomes_ready_is_never_printed(
     out = tmp_path / "blank.pdf"
     with pytest.raises(RuntimeError):
         _export_pdf.render_deck_pdf(
-            _DECK, out, base_dir=tmp_path, theme_css="", timeout_ms=200
+            _DECK,
+            out,
+            base_dir=tmp_path,
+            theme_css="",
+            identity="corporate",
+            timeout_ms=200,
         )
     assert page.print_calls == 0, "a deck with no slides was printed"
     assert not out.exists()
@@ -489,6 +535,7 @@ def test_the_failure_names_which_signal_was_missing(
             tmp_path / "blank.pdf",
             base_dir=tmp_path,
             theme_css="",
+            identity="corporate",
             timeout_ms=200,
         )
     message = str(raised.value)
@@ -506,7 +553,7 @@ def test_the_deck_waits_for_its_fonts_before_printing(
     class _Page(_FakePage):
         def runJavaScript(self, expr, callback) -> None:  # noqa: N802
             probes.append(expr)
-            callback(True)
+            callback(_dom_answer(expr, True))
 
     page = _Page()
 
@@ -525,7 +572,11 @@ def test_the_deck_waits_for_its_fonts_before_printing(
     )
     _patch_core(monkeypatch, page)
     _export_pdf.render_deck_pdf(
-        _DECK, tmp_path / "f.pdf", base_dir=tmp_path, theme_css="",
+        _DECK,
+        tmp_path / "f.pdf",
+        base_dir=tmp_path,
+        theme_css="",
+        identity="corporate",
         timeout_ms=2000,
     )
     seen.extend(p for p in probes if "document.fonts.status" in p)
@@ -561,7 +612,11 @@ def test_each_render_gets_its_own_off_the_record_profile(
         QtWidgets.QApplication, "instance", staticmethod(lambda: _FakeApp())
     )
     _export_pdf.render_deck_pdf(
-        _DECK, tmp_path / "p.pdf", base_dir=tmp_path, theme_css="",
+        _DECK,
+        tmp_path / "p.pdf",
+        base_dir=tmp_path,
+        theme_css="",
+        identity="corporate",
         timeout_ms=2000,
     )
     assert built == [()], "the profile must be built without a name"
@@ -574,7 +629,12 @@ def test_a_ready_deck_is_still_printed(qapp, patched_qt, tmp_path):
     # tests above and retires the export.
     out = tmp_path / "ready.pdf"
     _export_pdf.render_deck_pdf(
-        _DECK, out, base_dir=tmp_path, theme_css="", timeout_ms=2000
+        _DECK,
+        out,
+        base_dir=tmp_path,
+        theme_css="",
+        identity="corporate",
+        timeout_ms=2000,
     )
     assert out.is_file()
 
@@ -601,6 +661,7 @@ def test_a_held_temporary_file_does_not_replace_the_outcome(
             tmp_path / "blank.pdf",
             base_dir=tmp_path,
             theme_css="",
+            identity="corporate",
             timeout_ms=200,
         )
     assert "never became ready" in str(raised.value)
@@ -628,7 +689,12 @@ def test_render_deck_pdf_watermark_path_variants(
     deck = f"---\ntitle: Marked\nwatermark: '{value}'\n---\n\n## A\n\nx\n"
     out = tmp_path / "marked.pdf"
     _export_pdf.render_deck_pdf(
-        deck, out, base_dir=tmp_path, theme_css="", timeout_ms=2000
+        deck,
+        out,
+        base_dir=tmp_path,
+        theme_css="",
+        identity="corporate",
+        timeout_ms=2000,
     )
     assert out.is_file()
 
@@ -767,3 +833,70 @@ def test_each_type_prints_its_regions_where_the_catalogue_puts_them(
 def test_the_title_page_prints_the_deck_properties(all_types_pdf):
     text = all_types_pdf[0].get_text()
     assert "All types" in text and "A specimen" in text
+
+
+def test_a_slide_that_crosses_its_box_is_refused_and_not_printed(
+    qapp, patched_qt, tmp_path
+):
+    patched_qt.page().runJavaScript = lambda expr, callback: callback(
+        _dom_answer(expr, True, [_CROSSING])
+    )
+    out = tmp_path / "deck.pdf"
+    with pytest.raises(RuntimeError, match="table"):
+        _export_pdf.render_deck_pdf(
+            _DECK,
+            out,
+            base_dir=tmp_path,
+            theme_css="",
+            identity="corporate",
+            timeout_ms=2000,
+        )
+    assert not out.exists()
+
+
+def test_a_printed_page_that_leaves_the_sheet_is_not_left_behind(
+    qapp, patched_qt, tmp_path, monkeypatch
+):
+    def refuse(*_a, **_k):
+        raise RuntimeError("off the sheet")
+
+    monkeypatch.setattr(_export_pdf, "require_printed_slides_fit", refuse)
+    out = tmp_path / "deck.pdf"
+    with pytest.raises(RuntimeError, match="off the sheet"):
+        _export_pdf.render_deck_pdf(
+            _DECK,
+            out,
+            base_dir=tmp_path,
+            theme_css="",
+            identity="corporate",
+            timeout_ms=2000,
+        )
+    assert not out.exists()
+
+
+@pytest.mark.parametrize("aspect", ["16:9", "4:3"])
+def test_the_smallest_slide_size_comes_from_the_layout(aspect):
+    size = _export_pdf.slide_min_font_pt("corporate", {"aspect-ratio": aspect})
+    assert size > 0
+
+
+@pytest.mark.parametrize(
+    ("draw", "refused"),
+    [("text", True), ("ornament", False)],
+)
+def test_a_printed_slide_refuses_text_off_it_but_not_an_ornament(
+    tmp_path, draw, refused
+):
+    out = tmp_path / "s.pdf"
+    with fitz.open() as doc:
+        page = doc.new_page(width=720, height=405)
+        if draw == "text":
+            page.insert_text((690, 100), "runs off the slide", fontsize=20)
+        else:
+            page.draw_circle((720, 0), 90, fill=(0.5, 0.5, 0.5))
+        doc.save(out)
+    if refused:
+        with pytest.raises(RuntimeError, match="overflow"):
+            _export_pdf.require_printed_slides_fit(out)
+    else:
+        _export_pdf.require_printed_slides_fit(out)

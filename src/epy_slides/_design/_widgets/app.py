@@ -907,13 +907,17 @@ class SlideWindow(EditorWindowMixin, QMainWindow):
         started = False
         try:
             self.statusBar().showMessage(i18n.tr("Exporting PDF..."), 0)
-            tab.export_pdf(target, self._on_pdf_done)
+            tab.export_pdf(
+                target,
+                lambda path, ok: self._on_pdf_done(path, ok, tab.export_error),
+                identity=self._current_theme.treatment,
+            )
             started = True
         finally:
             if not started:
                 self._exports_in_flight -= 1
 
-    def _on_pdf_done(self, path: Path, ok: bool) -> None:
+    def _on_pdf_done(self, path: Path, ok: bool, detail: str = "") -> None:
         """Report the result of an asynchronous PDF export."""
         try:
             if ok:

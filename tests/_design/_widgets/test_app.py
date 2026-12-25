@@ -1275,7 +1275,9 @@ def test_pdf_export_keeps_counter_raised_until_done(
     _save_dialog(monkeypatch, out)
     handed: list[Path] = []
     monkeypatch.setattr(
-        tab, "export_pdf", lambda target, _on_done: handed.append(target)
+        tab,
+        "export_pdf",
+        lambda target, _on_done, *, identity: handed.append(target),
     )
     warnings: list[str] = []
     monkeypatch.setattr(
@@ -1304,7 +1306,7 @@ def test_pdf_export_lowers_counter_when_hand_off_raises(
     tab = _open(win, tmp_path / "deck.md")
     _save_dialog(monkeypatch, tmp_path / "deck.pdf")
 
-    def _boom(_target: Path, _on_done: Any) -> None:
+    def _boom(_target: Path, _on_done: Any, *, identity: str) -> None:
         raise RuntimeError("render failed")
 
     monkeypatch.setattr(tab, "export_pdf", _boom)
@@ -1412,7 +1414,7 @@ def test_export_pdf_stops_the_render_debounce(
         assert tab._render_timer.isActive()
         # No Chromium load: the export stops at the hand-off to the view.
         monkeypatch.setattr(tab.view, "load", lambda *_args: None)
-        tab.export_pdf(tmp_path / "deck.pdf")
+        tab.export_pdf(tmp_path / "deck.pdf", identity="corporate")
         assert not tab._render_timer.isActive()
     finally:
         tab.cleanup_preview_tmp()
@@ -1623,7 +1625,7 @@ def test_export_pdf_invokes_tab_export(window_3, tmp_path, monkeypatch):
     )
     captured: dict = {}
 
-    def fake_export_pdf(self, target, on_done):
+    def fake_export_pdf(self, target, on_done, *, identity):
         captured["target"] = target
         on_done(target, True)
 
@@ -1644,7 +1646,7 @@ def test_export_pdf_appends_extension(window_3, tmp_path, monkeypatch):
     monkeypatch.setattr(
         MarkdownTab,
         "export_pdf",
-        lambda self, target, on_done: captured.update(t=target),
+        lambda self, target, on_done, *, identity: captured.update(t=target),
     )
     window_3._export_pdf()
     assert captured["t"] == target.with_suffix(".pdf")

@@ -6,6 +6,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- A PDF export with anything crossing its slide is refused, naming slide,
+  element and overshoot; wide equations and tables are first scaled down to
+  the layout's smallest legible size. `render_deck_pdf` and the editor's
+  `export_pdf` require the theme's `identity`.
+
 ### Removed
 
 - **Pandoc and `pypandoc-binary` are gone.** The reveal.js slides and the

@@ -1,10 +1,11 @@
 from __future__ import annotations
 
+import json
 import types
 
 import pytest
 from epy_export.epy_suite_connect import DiagramInsertDialog, diagram_owner
-from PySide6.QtCore import QSettings
+from PySide6.QtCore import QObject, QSettings, QTimer, Signal
 from PySide6.QtWidgets import QDialog, QFileDialog, QInputDialog, QLabel
 
 from epy_slides._design._widgets import tab as tab_module
@@ -300,9 +301,15 @@ class _FakePage:
         self.pdfPrintingFinished = _FakeSignal()  # noqa: N815 (Qt name)
         self._ready = ready
         self._print_ok = print_ok
+        self.found: list = []
 
-    def runJavaScript(self, _expr, callback):  # noqa: N802
-        callback(self._ready)
+    def runJavaScript(self, expr, callback):  # noqa: N802
+        if "scaled" in expr:
+            callback(0)
+        elif "JSON.stringify" in expr:
+            callback(json.dumps({"pages": 1, "found": self.found}))
+        else:
+            callback(self._ready)
 
     def printToPdf(self, path, _layout):  # noqa: N802
         if self._print_ok:
@@ -315,29 +322,41 @@ class _FakePage:
             slot(path, self._print_ok)
 
 
-class _FakeView:
+class _FakeView(QObject):
+    """A web view as the tab and its preview cleanup see it.
+
+    A real ``QObject`` with a real ``loadFinished`` signal, so names,
+    ``destroyed`` and single-shot connections behave as Qt's do.
+    """
+
+    loadFinished = Signal(bool)  # noqa: N815 (Qt name)
+
     def __init__(self, *, load_ok=True, ready=True, print_ok=True):
-        self.loadFinished = _FakeSignal()  # noqa: N815 (Qt name)
+        super().__init__()
         self._page = _FakePage(ready=ready, print_ok=print_ok)
         self._load_ok = load_ok
 
     def page(self):
         return self._page
 
+    def _report_later(self, ok):
+        """Report a load from the event loop, as the engine does."""
+        self._timer = QTimer()
+        self._timer.setSingleShot(True)
+        self._timer.timeout.connect(lambda: self.loadFinished.emit(ok))
+        self._timer.start(0)
+
     def setUrl(self, _url):  # noqa: N802 (Qt name)
-        """Accept the blank page the preview cleanup navigates to."""
+        """Load the blank page the preview cleanup navigates to."""
+        self._report_later(True)
+
+    def load(self, _url):
+        self._report_later(self._load_ok)
+        self.loadFinished.emit(self._load_ok)
 
     def history(self):
         """Return a history whose ``clear`` has nothing to clear."""
         return types.SimpleNamespace(clear=lambda: None)
-
-    def load(self, _url):
-        slot = self.loadFinished.slot
-        # Single-shot: clear before firing so the re-render inside finalize
-        # (which calls load() again) does not re-enter the export flow.
-        self.loadFinished.slot = None
-        if slot is not None:
-            slot(self._load_ok)
 
 
 @pytest.fixture
@@ -368,7 +387,11 @@ def test_export_pdf_success_writes_target(tab_2, tmp_path, monkeypatch):
     monkeypatch.setattr(tab_2, "view", _FakeView())
     out = tmp_path / "out.pdf"
     results: list = []
-    tab_2.export_pdf(out, lambda target, ok: results.append((target, ok)))
+    tab_2.export_pdf(
+        out,
+        lambda target, ok: results.append((target, ok)),
+        identity="corporate",
+    )
     assert out.is_file()
     assert results == [(out, True)]
     import fitz
@@ -390,7 +413,7 @@ def test_export_pdf_derives_copyright_from_author_and_date(
     )
     monkeypatch.setattr(tab_2, "view", _FakeView())
     out = tmp_path / "c.pdf"
-    tab_2.export_pdf(out)
+    tab_2.export_pdf(out, identity="corporate")
     assert out.is_file()
 
 
@@ -401,7 +424,7 @@ def test_export_pdf_copyright_author_only_no_year(
     tab_2.set_initial_text("---\ntitle: D\nauthor: ANM\n---\n\n## A\n\nx\n")
     monkeypatch.setattr(tab_2, "view", _FakeView())
     out = tmp_path / "c2.pdf"
-    tab_2.export_pdf(out)
+    tab_2.export_pdf(out, identity="corporate")
     assert out.is_file()
 
 
@@ -417,7 +440,9 @@ def test_export_pdf_with_watermark(tab_2, tmp_path, monkeypatch):
     monkeypatch.setattr(tab_2, "view", _FakeView())
     out = tmp_path / "wm.pdf"
     results: list = []
-    tab_2.export_pdf(out, lambda t, ok: results.append(ok))
+    tab_2.export_pdf(
+        out, lambda t, ok: results.append(ok), identity="corporate"
+    )
     assert out.is_file()
     assert results == [True]
 
@@ -427,7 +452,9 @@ def test_export_pdf_load_failure_reports_false(tab_2, tmp_path, monkeypatch):
     monkeypatch.setattr(tab_2, "view", _FakeView(load_ok=False))
     out = tmp_path / "fail.pdf"
     results: list = []
-    tab_2.export_pdf(out, lambda t, ok: results.append(ok))
+    tab_2.export_pdf(
+        out, lambda t, ok: results.append(ok), identity="corporate"
+    )
     assert results == [False]
     assert not out.exists()
 
@@ -447,7 +474,9 @@ def test_export_pdf_finalize_error_reports_false(tab_2, tmp_path, monkeypatch):
     monkeypatch.setattr(_export_pdf, "add_metadata", boom)
     out = tmp_path / "err.pdf"
     results: list = []
-    tab_2.export_pdf(out, lambda t, ok: results.append(ok))
+    tab_2.export_pdf(
+        out, lambda t, ok: results.append(ok), identity="corporate"
+    )
     assert results == [False]
 
 
@@ -456,7 +485,9 @@ def test_export_pdf_print_failure_reports_false(tab_2, tmp_path, monkeypatch):
     monkeypatch.setattr(tab_2, "view", _FakeView(print_ok=False))
     out = tmp_path / "pfail.pdf"
     results: list = []
-    tab_2.export_pdf(out, lambda t, ok: results.append(ok))
+    tab_2.export_pdf(
+        out, lambda t, ok: results.append(ok), identity="corporate"
+    )
     assert results == [False]
 
 
@@ -475,7 +506,9 @@ def test_export_pdf_readiness_times_out_then_prints(
     monkeypatch.setattr(tab_2, "view", _FakeView(ready=False))
     out = tmp_path / "timeout.pdf"
     results: list = []
-    tab_2.export_pdf(out, lambda t, ok: results.append(ok))
+    tab_2.export_pdf(
+        out, lambda t, ok: results.append(ok), identity="corporate"
+    )
     # Print still ran and produced the PDF.
     assert out.is_file()
     assert results == [True]
@@ -1074,7 +1107,7 @@ def test_export_pdf_skips_a_watermark_that_does_not_exist(
         tab_2._path = tmp_path / "deck.md"
     monkeypatch.setattr(tab_2, "view", _FakeView())
     out = tmp_path / "plain.pdf"
-    tab_2.export_pdf(out)
+    tab_2.export_pdf(out, identity="corporate")
     assert out.is_file()
 
 
@@ -1102,3 +1135,28 @@ def test_the_preview_cleanup_is_the_mixins_and_the_tab_defines_none(tab):
     folder = tab._preview_tmp_dir
     tab.cleanup_preview_tmp()
     assert tab._preview_tmp_dir is None and not folder.exists()
+
+
+def test_export_pdf_refuses_a_slide_that_crosses_its_box(
+    tab_2, tmp_path, monkeypatch
+):
+    tab_2.set_initial_text(_DECK)
+    view = _FakeView()
+    view.page().found = [
+        {
+            "page": 1,
+            "kind": "table",
+            "excerpt": "wide",
+            "edge": "right",
+            "excess": 40.0,
+        }
+    ]
+    monkeypatch.setattr(tab_2, "view", view)
+    out = tmp_path / "over.pdf"
+    results: list = []
+    tab_2.export_pdf(
+        out, lambda t, ok: results.append(ok), identity="corporate"
+    )
+    assert results == [False]
+    assert "table" in tab_2.export_error
+    assert not out.exists()

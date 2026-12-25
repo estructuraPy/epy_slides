@@ -67,7 +67,12 @@ class SlideDeck:
         return out
 
     def to_pdf(self, path: str | Path, *, timeout_ms: int = 60000) -> Path:
-        """Write a one-slide-per-page PDF (reveal print; needs PySide6)."""
+        """Write a one-slide-per-page PDF (reveal print; needs PySide6).
+
+        Raises:
+            LayoutOverflowError: When anything crosses its slide.
+        """
+        from epy_slides._core import _themes as themes  # noqa: PLC0415
         from epy_slides._core._export_pdf import (
             render_deck_pdf,  # noqa: PLC0415
         )
@@ -78,6 +83,7 @@ class SlideDeck:
             out,
             base_dir=self.base_dir,
             theme_css=self._theme_css(),
+            identity=themes.get(self.theme_id).treatment,
             timeout_ms=timeout_ms,
         )
         return out

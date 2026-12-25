@@ -132,12 +132,15 @@ def test_to_pdf_delegates_to_render_deck_pdf(qapp, tmp_path, monkeypatch):
     # headless renderer (the real Chromium print is mocked at the boundary).
     captured: dict = {}
 
-    def fake_render(source, out, *, base_dir, theme_css, timeout_ms):
+    def fake_render(
+        source, out, *, base_dir, theme_css, identity, timeout_ms
+    ):
         captured.update(
             source=source,
             out=out,
             base_dir=base_dir,
             theme_css=theme_css,
+            identity=identity,
             timeout_ms=timeout_ms,
         )
         Path(out).write_bytes(b"%PDF-1.4\n")
@@ -154,6 +157,7 @@ def test_to_pdf_delegates_to_render_deck_pdf(qapp, tmp_path, monkeypatch):
     assert captured["out"] == out
     assert captured["base_dir"] == tmp_path
     assert captured["timeout_ms"] == 1234
+    assert captured["identity"] == "minimal"
     # The theme CSS for "minimal" is resolved and passed through.
     assert "--r-background-color" in captured["theme_css"]
 
